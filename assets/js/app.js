@@ -1,0 +1,1843 @@
+/* 삼둥말씀 앱 로직
+   - 해시 라우터 + history 스택(뒤로가기 = 시트 → 이전 화면 순서)
+   - 개역한글 66권 lazy load / 주석 / 형광펜·북마크·메모 / 통독 / 기도 / 은혜나눔 / 말씀카드
+   - 모든 사용자 기록은 localStorage (smd.v1) */
+(() => {
+  'use strict';
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const LS_KEY = 'smd.v1';
+  const BOOKS = window.SMD_BOOKS || [];
+  const BMAP = {};
+  BOOKS.forEach(b => { BMAP[b.id] = b; });
+  const CMT = (() => {
+    const src = Object.assign({}, window.SMD_COMMENTARY_OT || {}, window.SMD_COMMENTARY_NT || {});
+    const out = {};
+    Object.keys(src).forEach(k => {
+      const m = /^([a-z0-9]+?)(\d+)$/.exec(k);
+      out[m ? `${m[1]}.${m[2]}` : k] = src[k];
+    });
+    return out;
+  })();
+  const QUIZ = window.SMD_QUIZ || [];
+  const HYMNS = window.SMD_HYMNS || [];
+  const HEROES = window.SMD_HEROES || [];
+  const BOARDS = window.SMD_COMMUNITY_BOARDS || [];
+  const SEED = window.SMD_COMMUNITY_SEED || [];
+  const REPLIES = window.SMD_COUNSEL_REPLIES || [];
+  const FALLBACK = window.SMD_COUNSEL_FALLBACK || null;
+
+  const FLAGS = ['', 'yellow', 'green', 'pink', 'blue', 'purple'];
+  const HL_LABEL = { yellow: '노랑', green: '초록', pink: '분홍', blue: '파랑', purple: '보라' };
+
+  /* ── 저장소 ───────────────────────────── */
+  const DEFAULTS = {
+    v: 1, fs: 2, trans: 'kr',
+    highlight: {}, bookmarks: [], notes: {}, read: {},
+    prayers: [], gratitude: [],
+    posts: [], votes: {}, comments: {},
+    quizBest: 0,
+    plan: { type: 'year', start: '' },
+    lastRead: { b: 'psa', c: 23 },
+    heroOffset: 0, todayOffset: 0, todayOffsetDay: 0
+  };
+
+  function loadState() {
+    let raw = null;
+    try { raw = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch (e) { raw = null; }
+    const s = Object.assign({}, DEFAULTS, raw || {});
+    s.highlight = s.highlight || {}; s.notes = s.notes || {}; s.read = s.read || {};
+    s.prayers = s.prayers || []; s.gratitude = s.gratitude || [];
+    s.posts = s.posts || []; s.votes = s.votes || {}; s.comments = s.comments || {};
+    s.bookmarks = s.bookmarks || [];
+    s.plan = Object.assign({ type: 'year', start: '' }, s.plan || {});
+    s.lastRead = Object.assign({ b: 'psa', c: 23 }, s.lastRead || {});
+    return s;
+  }
+  let S = loadState();
+  let saveTimer = null;
+  function save() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(() => {
+      try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { /* 용량 초과 등 */ }
+    }, 80);
+  }
+
+  /* ── 자주 쓰는 값 ─────────────────────── */
+  const pad = n => String(n).padStart(2, '0');
+  function todayKey(d = new Date()) { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+  function dayNumber(d = new Date()) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function won(n) { return n.toLocaleString('ko-KR'); }
+  function dateKo(str) {
+    if (!str) return '';
+    const [y, m, d] = str.split('-').map(Number);
+    return `${y}.${pad(m)}.${pad(d)}`;
+  }
+  function relDate(str) {
+    if (!str) return '';
+    const t = new Date(str + 'T00:00:00');
+    const diff = Math.round((new Date(todayKey() + 'T00:00:00') - t) / 86400000);
+    if (diff <= 0) return '오늘';
+    if (diff === 1) return '어제';
+    if (diff < 7) return `${diff}일 전`;
+    return dateKo(str);
+  }
+  const DAYS = ['주일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'];
+
+  /* ── 본문 로드 ────────────────────────── */
+  const bookCache = {};
+  async function loadBook(id) {
+    if (bookCache[id]) return bookCache[id];
+    const res = await fetch(`data/bible/${id}.json`);
+    if (!res.ok) throw new Error('본문을 불러오지 못했습니다');
+    const j = await res.json();
+    bookCache[id] = j;
+    return j;
+  }
+  function refLabel(b, c, v) {
+    const bk = BMAP[b];
+    return `${bk ? bk.short : b} ${c}${v ? ':' + v : ''}`;
+  }
+  function bskLink(b, c) {
+    const bk = BMAP[b];
+    return `https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${bk ? bk.bsk : 'gen'}&chap=${c}`;
+  }
+  function youLink(b, c) {
+    const bk = BMAP[b];
+    return `https://www.bible.com/ko/bible/88/${bk ? bk.usfm : 'GEN'}.${c}`;
+  }
+  const GP_LINK = 'https://gpbible.godpeople.com/';
+  const CHANNEL = 'https://www.youtube.com/@%EB%B9%9B%EB%93%A0%EA%B0%95';
+
+  /* ── 정적 데이터(오늘의 말씀·묵상 도우미) ── */
+  let TODAY = null, MOODS = null, staticPromise = null;
+  function ensureStatic() {
+    if (!staticPromise) {
+      staticPromise = Promise.all([
+        TODAY ? Promise.resolve(TODAY) : fetch('data/today.json').then(r => r.json()).then(j => (TODAY = j.items)),
+        MOODS ? Promise.resolve(MOODS) : fetch('data/moods.json').then(r => r.json()).then(j => (MOODS = j.moods))
+      ]).then(([t, m]) => { TODAY = t; MOODS = m; });
+    }
+    return staticPromise;
+  }
+  function todayItem() {
+    if (!TODAY || !TODAY.length) return null;
+    const dn = dayNumber();
+    if (S.todayOffsetDay !== dn) { S.todayOffsetDay = dn; S.todayOffset = 0; }
+    const i = ((dn % TODAY.length) + TODAY.length + (S.todayOffset || 0)) % TODAY.length;
+    return TODAY[i];
+  }
+  function heroItem() {
+    if (!HEROES.length) return null;
+    const i = ((dayNumber() % HEROES.length) + HEROES.length + (S.heroOffset || 0)) % HEROES.length;
+    return HEROES[i];
+  }
+
+  /* ── 통독 계획 ────────────────────────── */
+  function allChapters() {
+    const out = [];
+    BOOKS.forEach(b => { for (let c = 1; c <= b.chapters; c++) out.push({ b: b.id, c }); });
+    return out;
+  }
+  const PLAN_LIST = {
+    year: { name: '1년 1독', desc: '매일 3-4장, 365일이면 성경 전체를 한 번 읽습니다.', days: 365, build: () => { const all = allChapters(); const out = []; for (let d = 0; d < 365; d++) out.push(all.slice(Math.floor(d * all.length / 365), Math.floor((d + 1) * all.length / 365))); return out; } },
+    nt90: { name: '90일 신약', desc: '신약 260장을 90일 동안 읽습니다.', days: 90, build: () => { const all = allChapters().filter(x => BMAP[x.b].testament === 'new'); const out = []; for (let d = 0; d < 90; d++) out.push(all.slice(Math.floor(d * all.length / 90), Math.floor((d + 1) * all.length / 90))); return out; } },
+    ps30: { name: '시편 30일', desc: '하루 5편씩, 한 달이면 시편 150편을 다 읽습니다.', days: 30, build: () => { const out = []; for (let d = 0; d < 30; d++) { const arr = []; for (let i = 1; i <= 5; i++) arr.push({ b: 'psa', c: d * 5 + i }); out.push(arr); } return out; } }
+  };
+  const planCache = {};
+  function planDays(type) {
+    if (!planCache[type]) planCache[type] = PLAN_LIST[type].build();
+    return planCache[type];
+  }
+  function planStart() {
+    if (!S.plan.start) { S.plan.start = todayKey(); save(); }
+    return S.plan.start;
+  }
+  function planDayIndex() {
+    const start = new Date(planStart() + 'T00:00:00');
+    const now = new Date(todayKey() + 'T00:00:00');
+    const diff = Math.floor((now - start) / 86400000);
+    const total = planDays(S.plan.type).length;
+    return Math.max(0, Math.min(total - 1, diff));
+  }
+  function planProgress() {
+    const days = planDays(S.plan.type);
+    const total = days.reduce((a, d) => a + d.length, 0);
+    let done = 0;
+    days.forEach(d => d.forEach(x => { if (S.read[x.b + '.' + x.c]) done++; }));
+    return { done, total, pct: total ? Math.round(done / total * 100) : 0 };
+  }
+  function markRead(b, c, on) {
+    const k = b + '.' + c;
+    if (on) S.read[k] = todayKey(); else delete S.read[k];
+    save();
+  }
+  function isRead(b, c) { return !!S.read[b + '.' + c]; }
+
+  /* ── 라우터 ───────────────────────────── */
+  const view = $('#view');
+  let renderToken = 0;
+  function parseRoute() {
+    let h = location.hash.replace(/^#\/?/, '');
+    if (!h) h = 'home';
+    const [pathPart, query] = h.split('?');
+    const p = pathPart.split('/').filter(Boolean);
+    return { p, q: new URLSearchParams(query || '') };
+  }
+  function go(hash, opts = {}) {
+    if (location.hash === hash && !opts.force) { render(); return; }
+    history.pushState({ view: hash }, '', hash);
+    render();
+    if (!opts.keepScroll) window.scrollTo(0, 0);
+  }
+  function tabOf(p) {
+    const k = p[0] || 'home';
+    if (k === 'bible') return 'bible';
+    if (k === 'plan') return 'plan';
+    if (k === 'praise') return 'praise';
+    if (k === 'share') return 'share';
+    if (k === 'me' || k === 'card' || k === 'quiz') return 'me';
+    return 'home';
+  }
+  function setTab(p) {
+    const t = tabOf(p);
+    $$('.tab').forEach(el => {
+      if (el.dataset.tab === t) el.setAttribute('aria-current', 'page');
+      else el.removeAttribute('aria-current');
+    });
+  }
+
+  /* ── 시트(모달) 스택 ──────────────────── */
+  const sheetLayer = $('#sheetLayer');
+  const sheetEl = $('#sheet');
+  let sheetStack = [];
+  let sheetAfterClose = null;
+  function renderSheet() {
+    if (!sheetStack.length) { sheetLayer.hidden = true; sheetEl.innerHTML = ''; return; }
+    const cur = sheetStack[sheetStack.length - 1];
+    sheetLayer.hidden = false;
+    sheetEl.innerHTML = cur.html;
+    sheetEl.scrollTop = 0;
+    sheetEl.setAttribute('tabindex', '-1');
+    try { sheetEl.focus({ preventScroll: true }); } catch (e) {}
+    if (cur.after) { const fn = cur.after; cur.after = null; fn(sheetEl); }
+  }
+  function openSheet(html, after) {
+    sheetStack.push({ html, after });
+    renderSheet();
+    history.pushState({ sheet: sheetStack.length }, '', location.hash);
+    document.body.style.overflow = 'hidden';
+  }
+  function closeSheet() {
+    if (!sheetStack.length) return;
+    history.back();
+  }
+  function popSheet() {
+    sheetStack.pop();
+    if (!sheetStack.length) { document.body.style.overflow = ''; if (sheetAfterClose) { const f = sheetAfterClose; sheetAfterClose = null; f(); } }
+    renderSheet();
+  }
+  function replaceSheet(html, after) {
+    if (!sheetStack.length) return openSheet(html, after);
+    sheetStack[sheetStack.length - 1] = { html, after };
+    renderSheet();
+  }
+  let pendingGo = null;
+  window.addEventListener('popstate', () => {
+    if (sheetStack.length) {
+      popSheet();
+      if (!sheetStack.length && pendingGo) { const g = pendingGo; pendingGo = null; go(g); }
+      return;
+    }
+    render();
+  });
+  document.addEventListener('click', e => {
+    const closer = e.target.closest('[data-sheet-close]');
+    if (closer) { e.preventDefault(); closeSheet(); return; }
+    const el = e.target.closest('[data-act]');
+    if (!el) return;
+    const act = el.dataset.act;
+    if (act === 'noop') return;
+    handleAction(act, el, e);
+  });
+  document.addEventListener('submit', e => {
+    const form = e.target.closest('form[data-form]');
+    if (!form) return;
+    e.preventDefault();
+    handleForm(form.dataset.form, form);
+  });
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.toggle('over-sheet', sheetStack.length > 0);
+    t.classList.add('show');
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.classList.remove('show'), 2100);
+  }
+  function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    return Promise.resolve(legacyCopy(text));
+  }
+  function legacyCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      return true;
+    } catch (e) { return false; }
+  }
+  function download(name, text, type = 'application/json') {
+    const blob = new Blob([text], { type: type + ';charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  }
+
+  /* ── 공용 조각 ────────────────────────── */
+  function verseHtml(v) {
+    return v.verses.map(x => `<span class="vline"><span class="vnum">${x.v}</span>${esc(x.t)}</span>`).join('');
+  }
+  function todayVersesHtml(item) {
+    return item.verses.map(x => `<span class="vline"><span class="vnum">${x.v}</span>${esc(x.t)}</span>`).join('');
+  }
+  function ringSvg(pct) {
+    const r = 25, c = 2 * Math.PI * r, off = c * (1 - pct / 100);
+    return `<svg width="58" height="58" viewBox="0 0 58 58" aria-hidden="true">
+      <circle cx="29" cy="29" r="${r}" fill="none" stroke="#EFE0C7" stroke-width="6"/>
+      <circle cx="29" cy="29" r="${r}" fill="none" stroke="#B0781F" stroke-width="6" stroke-linecap="round"
+        stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/>
+    </svg>`;
+  }
+  const EMPTY = (ic, txt) => `<div class="empty"><span class="e-ic">${ic}</span>${txt}</div>`;
+
+  /* ── 홈 ───────────────────────────────── */
+  function pageHome() {
+    const item = todayItem();
+    const hero = heroItem();
+    const plan = planProgress();
+    const days = planDays(S.plan.type);
+    const di = planDayIndex();
+    const todayCh = days[di] || [];
+    const allPosts = communityPosts();
+    const recent = allPosts.slice(0, 2);
+    const readToday = todayCh.filter(x => isRead(x.b, x.c)).length;
+
+    view.innerHTML = `
+      <div class="greeting">
+        <div class="greeting-img"><img src="assets/images/family.jpg" alt="삼둥말씀 가족 캐릭터" width="62" height="62"></div>
+        <div class="greeting-txt">
+          <span class="hello">${dateKo(todayKey())} ${DAYS[new Date().getDay()]}</span>
+          <h1>오늘도 말씀과 함께</h1>
+          <p>가족이 함께 읽는 하루의 말씀</p>
+        </div>
+      </div>
+
+      ${item ? todayCard(item) : `<div class="card"><div class="empty">오늘의 말씀을 준비하고 있습니다.</div></div>`}
+
+      <div class="quick">
+        <button type="button" data-act="go" data-go="#/bible"><span class="qi">📖</span>성경 읽기</button>
+        <button type="button" data-act="go" data-go="#/plan"><span class="qi">🕊</span>통독·기도</button>
+        <button type="button" data-act="go" data-go="#/plan?t=prayer"><span class="qi">🙏</span>기도 제목</button>
+        <button type="button" data-act="go" data-go="#/share"><span class="qi">💬</span>은혜나눔</button>
+      </div>
+
+      <section class="section">
+        <div class="section-head"><h2>오늘의 통독</h2><button class="more" type="button" data-act="go" data-go="#/plan">전체 보기 ›</button></div>
+        <div class="card">
+          <div class="plan-mini">
+            <div class="ring">${ringSvg(plan.pct)}<span class="pct">${plan.pct}%</span></div>
+            <div class="pm-t">
+              <h3>${PLAN_LIST[S.plan.type].name} · ${di + 1}일째</h3>
+              <p>오늘 ${todayCh.length}장 중 ${readToday}장 읽음 · 전체 ${plan.done}/${plan.total}장</p>
+            </div>
+          </div>
+          <div class="today-actions">
+            <button class="btn btn-primary btn-sm" type="button" data-act="go" data-go="#/bible/${todayCh[0] ? todayCh[0].b : 'gen'}/${todayCh[0] ? todayCh[0].c : 1}">오늘 분량 읽기</button>
+            <button class="btn btn-sm" type="button" data-act="go" data-go="#/plan">진도 체크</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>지금 마음에 말씀 한 줄</h2></div>
+        <div class="chips">
+          ${(MOODS || []).map(m => `<button class="chip" type="button" data-act="mood" data-key="${m.key}">${m.emoji} ${esc(m.label)}</button>`).join('')}
+        </div>
+        <form class="mood-ask" data-form="mood-ask">
+          <input name="text" placeholder="지금 마음을 한 줄로 적어 보세요 (예: 아이 걱정)" maxlength="60" aria-label="지금 마음">
+          <button type="submit">말씀 듣기</button>
+        </form>
+      </section>
+
+      ${hero ? heroCard(hero) : ''}
+
+      <section class="section">
+        <div class="section-head"><h2>은혜나눔</h2><button class="more" type="button" data-act="go" data-go="#/share">모두 보기 ›</button></div>
+        ${recent.map(p => postCard(p, true)).join('') || EMPTY('💬', '첫 글을 남겨 보세요.')}
+      </section>
+
+      <section class="section">
+        <div class="card card-tight" style="display:flex;align-items:center;gap:12px">
+          <div style="font-size:1.5rem">🏅</div>
+          <div style="flex:1;min-width:0">
+            <b style="font-size:.9rem">오늘의 성경 퀴즈</b>
+            <p style="margin:2px 0 0;font-size:.77rem;color:var(--ink-2)">10문제로 말씀을 되새겨 보세요${S.quizBest ? ` · 최고 ${S.quizBest}/10` : ''}</p>
+          </div>
+          <button class="btn btn-sm" type="button" data-act="go" data-go="#/quiz">시작</button>
+        </div>
+      </section>
+
+      <p class="reader-hint">개역한글(1961, 퍼블릭 도메인) 본문 · 대한성서공회 표기</p>
+    `;
+  }
+
+  function todayCard(item) {
+    return `
+      <article class="card today">
+        <div class="today-top">
+          <span class="today-label">오늘의 말씀</span>
+          <span class="tag">${esc(item.tag)}</span>
+        </div>
+        <h2>${esc(item.title)}</h2>
+        <div class="verse-body">${todayVersesHtml(item)}</div>
+        <div class="ref">${esc(item.label)} · 개역한글</div>
+        <div class="easy">${esc(item.easy)}</div>
+        <details class="today-more">
+          <summary>가족 기도 · 오늘의 실천 <span class="chev">▾</span></summary>
+          <div class="prayer"><b>가족 기도</b>${esc(item.prayer)}</div>
+          <div class="action"><b>오늘의 실천</b> · ${esc(item.action)}</div>
+        </details>
+        <div class="today-actions">
+          <button class="btn btn-primary btn-sm" type="button" data-act="card" data-b="${item.book}" data-c="${item.chapter}" data-v="${item.range}">말씀카드</button>
+          <button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${item.book}/${item.chapter}">성경에서 읽기</button>
+          <button class="btn btn-sm" type="button" data-act="today-next">다음 말씀 ›</button>
+        </div>
+      </article>`;
+  }
+
+  function heroCard(h) {
+    const idx = HEROES.indexOf(h);
+    return `
+      <section class="section">
+        <div class="section-head">
+          <h2>오늘의 믿음의 선배</h2>
+          <button class="more" type="button" data-act="heroes-all">전체 어록 ›</button>
+        </div>
+        <article class="card" style="background:linear-gradient(165deg,#FFFDF8,#F9EEDC);border-color:#EEDCBC">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:8px;flex-wrap:wrap">
+            <span class="tag">${esc(h.era)}</span>
+            <span style="font-size:.72rem;color:var(--ink-3);font-weight:700">${esc(h.role)}</span>
+            <span style="margin-left:auto;font-size:.68rem;color:var(--ink-3)">${idx + 1} / ${HEROES.length}</span>
+          </div>
+          <div style="font-family:var(--serif);font-size:1.02rem;line-height:1.85;color:#5A3E16">“${esc(h.quote)}”</div>
+          <div style="font-size:.72rem;color:var(--ink-3);margin-top:6px">— ${esc(h.name)} · ${esc(h.source)}</div>
+          <div style="border-top:1px dashed var(--line-2);margin:11px 0 9px"></div>
+          <p style="margin:0 0 7px;font-size:.84rem;color:var(--ink-2);line-height:1.7"><b style="color:#7A5216">사역</b> · ${esc(h.ministry)}</p>
+          <p style="margin:0;font-size:.84rem;color:#4C3B28;line-height:1.7"><b style="color:var(--sage)">오늘의 묵상</b> · ${esc(h.point)}</p>
+          <div class="today-actions">
+            <button class="btn btn-sm" type="button" data-act="hero-prev">‹ 이전 선배</button>
+            <button class="btn btn-sm" type="button" data-act="hero-next">다음 선배 ›</button>
+            <button class="btn btn-sm" type="button" data-act="heroes-all">전체 어록</button>
+          </div>
+        </article>
+      </section>`;
+  }
+
+  /* ── 묵상 도우미 시트 ─────────────────── */
+  function openMoodSheet(key, echo) {
+    ensureStatic().then(() => {
+      const m = (MOODS || []).find(x => x.key === key);
+      if (!m) return;
+      const echoHtml = echo ? `<div class="mood-echo">“${esc(echo)}”<br><span>그 마음에 이 말씀을 드립니다.</span></div>` : '';
+      openSheet(`
+        <div class="sheet-grab"></div>
+        <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+        <h2>${m.emoji} ${esc(m.label)}</h2>
+        <p class="sub">말씀 한 줄과 짧은 기도로 마음을 내려놓아 보세요.</p>
+        ${echoHtml}
+        <p style="font-size:.9rem;color:#4A3B2E;line-height:1.8;margin:0 0 14px">${esc(m.message)}</p>
+        ${m.verses.map(v => `
+          <div class="card card-tight" style="margin-bottom:9px">
+            <div style="font-size:.72rem;font-weight:800;color:var(--gold-dark);margin-bottom:5px">${esc(v.label)}</div>
+            <div class="verse-body" style="font-size:.97rem">${verseHtml(v)}</div>
+            <div class="today-actions">
+              <button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${v.book}/${v.chapter}" data-close="1">본문 보기</button>
+              <button class="btn btn-sm" type="button" data-act="card" data-b="${v.book}" data-c="${v.chapter}" data-v="${v.range}">말씀카드</button>
+            </div>
+          </div>`).join('')}
+        <div class="today" style="margin-top:4px">
+          <div class="today-label">짧은 기도</div>
+          <p style="margin:7px 0 0;font-size:.9rem;line-height:1.8;color:#4A3B2E">${esc(m.prayer)}</p>
+        </div>
+        <p style="font-size:.85rem;color:var(--ink-2);margin:12px 0 0"><b style="color:var(--gold-dark)">생각해 보기</b> · ${esc(m.question)}</p>
+        <p style="font-size:.85rem;color:var(--ink-2);margin:6px 0 0"><b style="color:var(--sage)">작은 실천</b> · ${esc(m.action)}</p>
+        <div class="today-actions">
+          <button class="btn btn-sm btn-block" type="button" data-act="prayer-new" data-title="${esc(m.label)} 기도">기도 제목으로 담기</button>
+        </div>
+      `);
+    });
+  }
+
+  /* ── 성경 읽기 ────────────────────────── */
+  async function pageBible(route) {
+    const b = route.p[1] && BMAP[route.p[1]] ? route.p[1] : S.lastRead.b;
+    const book = BMAP[b] || BOOKS[18];
+    let c = parseInt(route.p[2], 10);
+    if (!c || c < 1 || c > book.chapters) c = Math.min(S.lastRead.c || 1, book.chapters);
+    if (S.lastRead.b !== b || S.lastRead.c !== c) { S.lastRead = { b, c }; save(); }
+    const token = ++renderToken;
+    const mode = S.trans || 'kr';
+
+    view.innerHTML = readerShell(book, c, mode) + `<div id="readerBody"></div>`;
+    const body = $('#readerBody');
+    body.innerHTML = `<div class="empty">본문을 불러오는 중입니다…</div>`;
+    let data;
+    try {
+      data = await loadBook(b);
+    } catch (err) {
+      body.innerHTML = `<div class="card"><b>본문을 불러오지 못했습니다.</b><p style="font-size:.85rem;color:var(--ink-2)">인터넷 연결을 확인한 뒤 다시 시도해 주세요.</p></div>`;
+      return;
+    }
+    if (token !== renderToken) return;
+    const verses = data.chapters[c - 1] || [];
+    const cm = CMT[b + '.' + c];
+    let html = '';
+    if (mode === 'kr') html = readerKr(b, c, verses, cm);
+    else if (mode === 'easy') html = readerEasy(b, c, cm);
+    else if (mode === 'note') html = readerNote(b, c, cm);
+    else html = readerNiv(b, c);
+    body.innerHTML = html + chapterNav(b, c);
+  }
+
+  function readerShell(book, c, mode) {
+    return `
+      <div class="reader-top">
+        <div class="reader-bar">
+          <button class="reader-title" type="button" data-act="pick-book">
+            <span>${esc(book.name)} ${c}장</span><span class="chev">▾</span>
+          </button>
+          <button class="icon-btn" type="button" data-act="pick-chapter" aria-label="장 선택" title="장 선택">☰</button>
+          <button class="icon-btn" type="button" data-act="toggle-bm-ch" aria-label="현재 장 북마크" title="현재 장 북마크">☆</button>
+        </div>
+        <div class="seg" role="tablist">
+          <button role="tab" aria-selected="${mode === 'kr'}" type="button" data-act="trans" data-mode="kr">개역한글</button>
+          <button role="tab" aria-selected="${mode === 'easy'}" type="button" data-act="trans" data-mode="easy">쉬운 풀이</button>
+          <button role="tab" aria-selected="${mode === 'note'}" type="button" data-act="trans" data-mode="note">주석</button>
+          <button role="tab" aria-selected="${mode === 'niv'}" type="button" data-act="trans" data-mode="niv">개역개정</button>
+        </div>
+      </div>`;
+  }
+
+  function readerKr(b, c, verses, cm) {
+    const rows = verses.map((t, i) => {
+      const v = i + 1;
+      const k = `${b}.${c}.${v}`;
+      const hl = S.highlight[k] ? ` hl-${S.highlight[k]}` : '';
+      const bm = S.bookmarks.some(x => x.b === b && x.c === c && x.v === v);
+      const note = S.notes[k];
+      return `
+        <div class="vrow${bm ? ' mark-bm' : ''}" data-act="verse" data-b="${b}" data-c="${c}" data-v="${v}" role="button" tabindex="0" aria-label="${v}절">
+          <span class="vn">${v}</span>
+          <span class="vt"><span class="${hl.trim()}">${esc(t)}</span></span>
+        </div>
+        ${note ? `<div class="vnote">✎ ${esc(note)}</div>` : ''}`;
+    }).join('');
+    return `
+      ${cm ? `<div class="oneline"><small>이 장의 한 줄 · ${esc(cm.title)}</small>${esc(cm.oneLine)}</div>` : ''}
+      <div class="verses">${rows}</div>
+      <p class="reader-hint">절을 누르면 형광펜·북마크·메모를 할 수 있어요.</p>`;
+  }
+
+  function readerEasy(b, c, cm) {
+    if (!cm) return noCommentary(b, c, '쉬운 풀이');
+    return `
+      <div class="doc">
+        <div class="oneline"><small>이 장의 한 줄 · ${esc(cm.title)}</small>${esc(cm.oneLine)}</div>
+        <h3>쉬운 말로 읽기</h3>
+        <div class="easy-block">${cm.easy.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+        <h3>절별로 짚어 보기</h3>
+        <div class="maplist">
+          ${(cm.map || []).map(m => `<button type="button" data-act="jump-verse" data-b="${b}" data-c="${c}" data-v="${parseInt(m.v, 10)}"><b>${esc(m.v)}절</b>${esc(m.t)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="notice" style="margin-top:14px">
+        <b>쉬운 풀이</b>는 삼둥말씀이 정리한 해설입니다. 성경 본문을 대신하지 않으며, 개역한글 본문과 함께 읽도록 만들었습니다.
+      </div>`;
+  }
+
+  function readerNote(b, c, cm) {
+    if (!cm) return noCommentary(b, c, '주석');
+    return `
+      <div class="doc">
+        <div class="oneline"><small>이 장의 한 줄 · ${esc(cm.title)}</small>${esc(cm.oneLine)}</div>
+        <h3>배경</h3>
+        <p>${esc(cm.background)}</p>
+        <h3>핵심 교훈</h3>
+        <ul class="pointlist">${(cm.points || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+        <h3>적용</h3>
+        <ul class="pointlist">${(cm.apply || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+        <h3>절별 주석</h3>
+        <div class="notelist">
+          ${(cm.notes || []).map(n => `<div class="note"><b>${esc(n.v)}절</b><span>${esc(n.t)}</span></div>`).join('')}
+        </div>
+      </div>
+      <div class="notice" style="margin-top:14px">
+        이 주석은 삼둥말씀이 성경 본문을 읽도록 돕기 위해 직접 정리한 해설입니다. 교단의 공식 해석과 다를 수 있으니, 본문과 함께 스스로 분별하며 읽어 주세요.
+      </div>`;
+  }
+
+  function noCommentary(b, c, what) {
+    const list = Object.keys(CMT).map(k => {
+      const [bb, cc] = k.split('.');
+      return `<button class="chip" type="button" data-act="go" data-go="#/bible/${bb}/${cc}" data-close="1">${esc(BMAP[bb].short)} ${cc}장</button>`;
+    }).join('');
+    return `
+      <div class="card">
+        <b>이 장의 ${what}은 준비하고 있습니다</b>
+        <p style="font-size:.86rem;color:var(--ink-2);line-height:1.75;margin:7px 0 12px">
+          삼둥말씀은 주요 장부터 정성껏 ${what}을 채워 가고 있습니다. 지금은 개역한글 본문과 개역개정 링크로 함께 읽어 보세요.
+        </p>
+        <div class="linklist">
+          <a class="linkrow" href="${bskLink(b, c)}" target="_blank" rel="noopener">
+            <span class="lic">📘</span><span><b>대한성서공회 개역개정 ${c}장</b><small>공식 성경플랫폼에서 바로 보기</small></span><span class="ext">↗</span>
+          </a>
+        </div>
+        <div style="margin-top:13px">
+          <div style="font-size:.78rem;font-weight:800;color:var(--ink-2);margin-bottom:7px">${what}이 있는 장 (${Object.keys(CMT).length}장)</div>
+          <div class="chips">${list}</div>
+        </div>
+      </div>`;
+  }
+
+  function readerNiv(b, c) {
+    const book = BMAP[b];
+    return `
+      <div class="card">
+        <b>개역개정으로 읽기</b>
+        <p style="font-size:.86rem;color:var(--ink-2);line-height:1.75;margin:7px 0 13px">
+          개역개정은 대한성서공회의 저작권 본문입니다. 삼둥말씀은 전문을 복제하지 않고, 공식 사이트의
+          <b>${esc(book.name)} ${c}장</b>으로 바로 연결합니다.
+        </p>
+        <div class="linklist">
+          <a class="linkrow" href="${bskLink(b, c)}" target="_blank" rel="noopener">
+            <span class="lic">📘</span><span><b>대한성서공회 · 개역개정 ${c}장</b><small>공식 성경플랫폼 (무료 열람)</small></span><span class="ext">↗</span>
+          </a>
+          <a class="linkrow" href="${youLink(b, c)}" target="_blank" rel="noopener">
+            <span class="lic">🎧</span><span><b>YouVersion · ${esc(book.name)} ${c}장</b><small>개역한글 본문과 음성 · 개역개정은 YouVersion에 없습니다</small></span><span class="ext">↗</span>
+          </a>
+          <a class="linkrow" href="${GP_LINK}" target="_blank" rel="noopener">
+            <span class="lic">📱</span><span><b>갓피플성경 앱</b><small>개역개정 역본을 앱에서 볼 수 있습니다</small></span><span class="ext">↗</span>
+          </a>
+        </div>
+        <div class="notice" style="margin-top:13px">
+          <b>왜 링크로 연결하나요?</b> 개역개정의 저작권은 대한성서공회에 있어 전문을 앱에 담을 수 없습니다.
+          대신 공식 사이트로 정확히 연결해 언제든 같은 장을 이어 읽을 수 있게 했습니다.
+        </div>
+      </div>`;
+  }
+
+  function chapterNav(b, c) {
+    const book = BMAP[b];
+    const prevC = c > 1 ? c - 1 : null;
+    const nextC = c < book.chapters ? c + 1 : null;
+    const prevBook = prevC ? null : (book.order > 1 ? BOOKS[book.order - 2] : null);
+    const nextBook = nextC ? null : (book.order < BOOKS.length ? BOOKS[book.order] : null);
+    return `
+      <div class="chapter-nav">
+        ${prevC ? `<button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${b}/${prevC}">‹ ${prevC}장</button>`
+        : prevBook ? `<button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${prevBook.id}/${prevBook.chapters}">‹ ${esc(prevBook.short)} ${prevBook.chapters}장</button>` : '<span></span>'}
+        ${nextC ? `<button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${b}/${nextC}">${nextC}장 ›</button>`
+        : nextBook ? `<button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${nextBook.id}/1">${esc(nextBook.short)} 1장 ›</button>` : '<span></span>'}
+      </div>
+      <div class="reader-hint">${esc(book.name)} ${c}장 · 개역한글 · 형광펜과 메모는 이 기기에 저장됩니다</div>`;
+  }
+
+  /* 책/장 선택 */
+  function openBookPicker() {
+    const cur = S.lastRead;
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>성경 책 선택</h2>
+      <p class="sub">구약 39권 · 신약 27권</p>
+      <form class="mood-ask" data-form="jump" style="margin:0 0 10px">
+        <input name="q" placeholder="빠른 이동 (예: 요한복음 3, 시 23)" aria-label="빠른 이동">
+        <button type="submit">이동</button>
+      </form>
+      <div class="book-list">
+        <div style="font-size:.74rem;font-weight:800;color:var(--ink-3);margin:6px 4px">구약</div>
+        ${BOOKS.filter(b => b.testament === 'old').map(bookRow(cur)).join('')}
+        <div style="font-size:.74rem;font-weight:800;color:var(--ink-3);margin:12px 4px 6px">신약</div>
+        ${BOOKS.filter(b => b.testament === 'new').map(bookRow(cur)).join('')}
+      </div>
+    `);
+  }
+  function bookRow(cur) {
+    return b => `
+      <div class="book-row">
+        <span class="bn">${esc(b.short)}</span>
+        <button type="button" data-act="go" data-go="#/bible/${b.id}/${b.id === cur.b ? cur.c : 1}" data-close="1" ${b.id === cur.b ? 'style="color:#8C5B12"' : ''}>${esc(b.name)}</button>
+        <span class="bch">${b.chapters}장</span>
+      </div>`;
+  }
+  function openChapterPicker() {
+    const { b, c } = S.lastRead;
+    const book = BMAP[b];
+    const cells = [];
+    for (let i = 1; i <= book.chapters; i++) {
+      const rd = isRead(b, i);
+      cells.push(`<button type="button" class="${i === c ? 'cur' : rd ? 'read' : ''}" data-act="go" data-go="#/bible/${b}/${i}" data-close="1">${i}</button>`);
+    }
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>${esc(book.name)} · 장 선택</h2>
+      <p class="sub">읽은 장은 연한 색으로 표시됩니다</p>
+      <div class="chapter-grid">${cells.join('')}</div>
+    `);
+  }
+
+  /* 절 시트 */
+  async function openVerseSheet(b, c, v) {
+    const data = await loadBook(b);
+    const t = (data.chapters[c - 1] || [])[v - 1];
+    if (!t) return;
+    const k = `${b}.${c}.${v}`;
+    const cur = S.highlight[k] || '';
+    const bm = S.bookmarks.some(x => x.b === b && x.c === c && x.v === v);
+    const note = S.notes[k] || '';
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>${refLabel(b, c, v)}</h2>
+      <p class="sub">개역한글</p>
+      <div class="vsel"><span class="vnum">${v}</span>${esc(t)}</div>
+      <div class="act-grid">
+        <button class="act ${bm ? 'on' : ''}" type="button" data-act="toggle-bm" data-b="${b}" data-c="${c}" data-v="${v}"><span class="ai">${bm ? '★' : '☆'}</span>북마크</button>
+        <button class="act ${note ? 'on' : ''}" type="button" data-act="note-edit" data-b="${b}" data-c="${c}" data-v="${v}"><span class="ai">✎</span>메모</button>
+        <button class="act" type="button" data-act="copy-verse" data-b="${b}" data-c="${c}" data-v="${v}"><span class="ai">⧉</span>복사</button>
+        <button class="act" type="button" data-act="card" data-b="${b}" data-c="${c}" data-v="${v}"><span class="ai">🖼</span>말씀카드</button>
+      </div>
+      <div style="font-size:.76rem;font-weight:800;color:var(--ink-2);margin-bottom:7px">형광펜</div>
+      <div class="hl-row">
+        ${FLAGS.map(f => `<button class="hl-dot ${f ? '' : 'none'} ${cur === f ? 'sel' : ''}" type="button" data-act="set-hl" data-b="${b}" data-c="${c}" data-v="${v}" data-color="${f}" aria-label="${f ? HL_LABEL[f] : '지우기'}"></button>`).join('')}
+      </div>
+      <button class="btn btn-block btn-sm" type="button" data-act="prayer-new" data-title="${refLabel(b, c, v)} 말씀 기도" data-body="${esc(t)}">이 말씀으로 기도 제목 만들기</button>
+      ${note ? `<div class="vnote" style="margin:12px 0 0 0">✎ ${esc(note)}</div>` : ''}
+    `);
+  }
+
+  function openNoteEditor(b, c, v) {
+    const k = `${b}.${c}.${v}`;
+    const cur = S.notes[k] || '';
+    replaceSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>${refLabel(b, c, v)} 메모</h2>
+      <p class="sub">나만 보는 묵상 메모입니다 · 이 기기에 저장</p>
+      <form data-form="note" data-b="${b}" data-c="${c}" data-v="${v}">
+        <div class="field">
+          <textarea name="text" placeholder="오늘 이 말씀이 내게 말하는 것…" style="min-height:120px">${esc(cur)}</textarea>
+        </div>
+        <div class="today-actions">
+          <button class="btn btn-primary" type="submit">저장</button>
+          ${cur ? `<button class="btn" type="button" data-act="note-del" data-b="${b}" data-c="${c}" data-v="${v}">삭제</button>` : ''}
+        </div>
+      </form>
+    `);
+  }
+
+  /* ── 통독·기도 ────────────────────────── */
+  function pagePlan(route) {
+    const t = route.q.get('t') || 'read';
+    view.innerHTML = `
+      <div class="page-head">
+        <h1>통독·기도</h1>
+        <p>말씀을 읽고, 기도로 이어 가는 하루</p>
+      </div>
+      <div class="plantabs" role="tablist">
+        <button role="tab" aria-selected="${t === 'read'}" type="button" data-act="go" data-go="#/plan">통독</button>
+        <button role="tab" aria-selected="${t === 'prayer'}" type="button" data-act="go" data-go="#/plan?t=prayer">기도 제목</button>
+        <button role="tab" aria-selected="${t === 'gratitude'}" type="button" data-act="go" data-go="#/plan?t=gratitude">감사 일기</button>
+      </div>
+      ${t === 'prayer' ? planPrayer() : t === 'gratitude' ? planGratitude() : planRead()}
+    `;
+  }
+
+  function planRead() {
+    const plan = planProgress();
+    const days = planDays(S.plan.type);
+    const di = planDayIndex();
+    const todayCh = days[di] || [];
+    const readCount = todayCh.filter(x => isRead(x.b, x.c)).length;
+    return `
+      <div class="card plan-card">
+        <h2>${PLAN_LIST[S.plan.type].name}</h2>
+        <p class="sub">${PLAN_LIST[S.plan.type].desc}</p>
+        <div class="chips" style="margin-bottom:10px">
+          ${Object.keys(PLAN_LIST).map(k => `<button class="chip ${k === S.plan.type ? 'on' : ''}" type="button" data-act="plan-type" data-type="${k}">${PLAN_LIST[k].name}</button>`).join('')}
+        </div>
+        <div class="progress"><i style="width:${plan.pct}%"></i></div>
+        <div class="progress-meta"><span>전체 ${plan.done} / ${plan.total}장</span><span>${plan.pct}%</span></div>
+        <div class="daybox">
+          <div class="dhead">
+            <b>${di + 1}일째 · 오늘의 분량</b>
+            <small>${readCount}/${todayCh.length}장 완료</small>
+          </div>
+          ${todayCh.map(x => `
+            <div class="chk ${isRead(x.b, x.c) ? 'done' : ''}" data-act="read-toggle" data-b="${x.b}" data-c="${x.c}" role="button" tabindex="0">
+              <span class="box">✓</span>
+              <span class="t">${esc(BMAP[x.b].name)} ${x.c}장</span>
+              <button class="go" type="button" data-act="go" data-go="#/bible/${x.b}/${x.c}">읽기 ›</button>
+            </div>`).join('')}
+        </div>
+        <div class="today-actions">
+          <button class="btn btn-sm" type="button" data-act="plan-start">오늘부터 다시 시작</button>
+          <button class="btn btn-sm" type="button" data-act="go" data-go="#/plan?t=prayer">기도 제목 쓰기</button>
+        </div>
+      </div>
+      <div class="card">
+        <b style="font-size:.9rem">통독 안내</b>
+        <p class="stat-line" style="margin:6px 0 0">
+          체크한 장은 이 기기에 저장됩니다. 하루 분량을 놓쳐도 괜찮아요. 오늘 분량부터 다시 이어가면 됩니다.
+          성경은 모두 66권 1,189장이며, 개역한글 본문을 앱 안에서 바로 읽을 수 있습니다.
+        </p>
+      </div>`;
+  }
+
+  function planPrayer() {
+    const items = S.prayers.slice().sort((a, b) => (a.answered ? 1 : 0) - (b.answered ? 1 : 0) || (b.created || '').localeCompare(a.created || ''));
+    const open = items.filter(p => !p.answered);
+    const done = items.filter(p => p.answered);
+    return `
+      <div class="card">
+        <form class="prayer-form" data-form="prayer">
+          <div class="field">
+            <label for="pTitle">기도 제목</label>
+            <input id="pTitle" name="title" placeholder="예) 아이들의 새 학기를 위해" maxlength="80" required>
+          </div>
+          <div class="field">
+            <label for="pBody">내용 (선택)</label>
+            <textarea id="pBody" name="body" placeholder="구체적으로 적어 두면 응답을 더 선명하게 기억할 수 있어요."></textarea>
+          </div>
+          <div class="field">
+            <label for="pCat">분류</label>
+            <select id="pCat" name="cat">
+              <option>가족</option><option>건강</option><option>일·사역</option><option>감사</option><option>기타</option>
+            </select>
+          </div>
+          <button class="btn btn-primary" type="submit">🙏 기도 제목 저장</button>
+        </form>
+      </div>
+      <div class="section">
+        <div class="section-head"><h2>기도 중 (${open.length})</h2></div>
+        ${open.length ? open.map(prayerItem).join('') : EMPTY('🕊', '아직 기도 제목이 없습니다.<br>오늘 마음에 있는 것을 적어 보세요.')}
+      </div>
+      ${done.length ? `
+      <div class="section">
+        <div class="section-head"><h2>응답된 기도 (${done.length})</h2></div>
+        ${done.map(prayerItem).join('')}
+      </div>` : ''}
+      <p class="reader-hint">기도 제목과 응답 기록은 이 기기에 저장됩니다. 내 묵상 → 백업에서 파일로 보관할 수 있어요.</p>`;
+  }
+
+  function prayerItem(p) {
+    return `
+      <div class="pitem ${p.answered ? 'answered' : ''}">
+        <div class="pt">
+          <b>${esc(p.title)}</b>
+          ${p.answered ? '<span class="badge-ans">응답됨</span>' : `<span class="tag">${esc(p.cat || '기도')}</span>`}
+        </div>
+        <div class="pdate">${dateKo((p.created || '').slice(0, 10))}${p.answered ? ` · 응답 ${dateKo(p.answeredAt)}` : ''}</div>
+        ${p.body ? `<p>${esc(p.body)}</p>` : ''}
+        <div class="pfoot">
+          <button class="btn btn-sm" type="button" data-act="prayer-answer" data-id="${p.id}">${p.answered ? '기도 중으로 되돌리기' : '응답됨으로 표시'}</button>
+          <button class="btn btn-sm" type="button" data-act="prayer-del" data-id="${p.id}">삭제</button>
+        </div>
+      </div>`;
+  }
+
+  function planGratitude() {
+    const items = S.gratitude.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    const streak = gratitudeStreak();
+    return `
+      <div class="card">
+        <form class="prayer-form" data-form="gratitude">
+          <div class="field">
+            <label for="gDate">날짜</label>
+            <input id="gDate" name="date" type="date" value="${todayKey()}" required>
+          </div>
+          <div class="field">
+            <label for="gText">오늘 감사한 일</label>
+            <textarea id="gText" name="text" placeholder="작은 것 하나면 충분합니다. 예) 아이가 웃으며 학교에 갔다." required></textarea>
+          </div>
+          <button class="btn btn-primary" type="submit">감사 일기 저장</button>
+        </form>
+      </div>
+      <div class="section">
+        <div class="section-head"><h2>감사 기록 ${items.length ? `(${items.length})` : ''}</h2>${streak ? `<span style="font-size:.75rem;color:var(--ink-3);font-weight:700">연속 ${streak}일</span>` : ''}</div>
+        <div class="card">
+          ${items.length ? items.map(g => `
+            <div class="gitem">
+              <div class="gd"><b>${(g.date || '').slice(8, 10)}</b>${(g.date || '').slice(5, 7)}월</div>
+              <p>${esc(g.text)}</p>
+              <button class="btn btn-sm" type="button" data-act="gratitude-del" data-id="${g.id}" style="flex:0 0 auto;align-self:flex-start">✕</button>
+            </div>`).join('') : EMPTY('🌻', '감사 일기를 쓰면 마음의 눈이 밝아집니다.')}
+        </div>
+      </div>`;
+  }
+  function gratitudeStreak() {
+    const set = new Set(S.gratitude.map(g => g.date));
+    let n = 0;
+    const d = new Date(todayKey() + 'T00:00:00');
+    for (;;) {
+      const k = todayKey(d);
+      if (set.has(k)) { n++; d.setDate(d.getDate() - 1); } else break;
+    }
+    return n;
+  }
+
+  /* ── 찬양 ─────────────────────────────── */
+  let praiseTag = '전체';
+  function pagePraise() {
+    const tags = window.SMD_HYMN_TAGS || ['전체'];
+    const list = praiseTag === '전체' ? HYMNS : HYMNS.filter(h => h.tag === praiseTag);
+    view.innerHTML = `
+      <div class="page-head">
+        <h1>찬양</h1>
+        <p>@빛든강 찬양 채널 · 유튜브에서 바로 듣기</p>
+      </div>
+      <div class="channel-hero">
+        <span class="ch-logo" aria-hidden="true">🎶</span>
+        <span style="min-width:0;flex:1">
+          <h2>빛든강 (LightRiver)</h2>
+          <p>찬양·CCM·오케스트라 연주 · 성탄과 수면 기도곡</p>
+        </span>
+        <a class="ch-cta" href="${CHANNEL}" target="_blank" rel="noopener">채널 열기 ↗</a>
+      </div>
+      <div class="chips" style="margin-top:13px">
+        ${tags.map(t => `<button class="chip ${t === praiseTag ? 'on' : ''}" type="button" data-act="praise-tag" data-tag="${t}">${t}</button>`).join('')}
+      </div>
+      <div class="hymn-grid">
+        ${list.map(h => `
+          <a class="hymn" href="https://www.youtube.com/watch?v=${h.id}" target="_blank" rel="noopener">
+            <span class="thumb">
+              <img src="https://i.ytimg.com/vi/${h.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
+              <span class="play"><i>▶</i></span>
+            </span>
+            <span class="h-t">
+              <b>${esc(h.title)}</b>
+              <small>${esc(h.sub)}</small>
+              <span class="tag">${esc(h.tag)}</span>
+            </span>
+          </a>`).join('')}
+      </div>
+      <div class="notice" style="margin-top:14px">
+        유튜브 앱이나 웹으로 열립니다. 이동통신 데이터를 사용할 수 있으니 Wi-Fi에서 들으시길 권합니다.
+        찬양을 들으며 기도 제목을 함께 올려 보세요.
+      </div>
+      <div class="today-actions">
+        <button class="btn btn-sm" type="button" data-act="go" data-go="#/plan?t=prayer">기도 제목으로 이어가기</button>
+      </div>`;
+  }
+
+  /* ── 은혜나눔 ─────────────────────────── */
+  let shareBoard = '';
+  function communityPosts() {
+    const all = SEED.concat(S.posts);
+    return all.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
+  }
+  function boardOf(key) { return BOARDS.find(b => b.key === key) || BOARDS[0]; }
+  function votesOf(id) { return S.votes[id] || {}; }
+  function amensOf(p) { return (p.amens || 0) + (votesOf(p.id).amen ? 1 : 0); }
+  function prayersOf(p) { return (p.prayers || 0) + (votesOf(p.id).prayer ? 1 : 0); }
+  function commentsOf(p) { return (p.comments || []).concat(S.comments[p.id] || []); }
+
+  function pageShare(route) {
+    const boardKey = route.p[1] || shareBoard || '';
+    shareBoard = boardKey;
+    const tab = boardKey || 'all';
+    const list = communityPosts().filter(p => !boardKey || p.board === boardKey);
+    view.innerHTML = `
+      <div class="page-head">
+        <h1>은혜나눔</h1>
+        <p>신앙상담 · 간증 · 합심기도 · 우리 교회 자랑</p>
+      </div>
+      <div class="board-grid">
+        ${BOARDS.map(b => `
+          <button class="board ${tab === b.key ? 'on' : ''}" type="button" data-act="go" data-go="#/share/${b.key}">
+            <span class="b-ic">${b.emoji}</span>
+            <b>${esc(b.label)}</b>
+            <small>${esc(b.desc)}</small>
+          </button>`).join('')}
+      </div>
+      <div class="board-tabs" role="tablist">
+        <button role="tab" aria-selected="${tab === 'all'}" type="button" data-act="go" data-go="#/share">전체</button>
+        ${BOARDS.map(b => `<button role="tab" aria-selected="${tab === b.key}" type="button" data-act="go" data-go="#/share/${b.key}">${b.emoji} ${esc(b.short || b.label)}</button>`).join('')}
+      </div>
+      <div class="test-banner">💡 예시 글은 <b>예시</b> 표시가 있습니다. 글·아멘·댓글은 로그인 없이 내 기기에 저장됩니다.</div>
+      <div class="today-actions" style="margin:0 0 12px">
+        <button class="btn btn-primary btn-sm" type="button" data-act="post-new" data-board="${boardKey || 'counsel'}">✎ 글쓰기</button>
+        <button class="btn btn-sm" type="button" data-act="share-export">내 글 내보내기</button>
+      </div>
+      ${list.length ? list.map(p => postCard(p)).join('') : EMPTY('💬', '이 게시판의 첫 글을 남겨 보세요.')}
+      <div class="notice" style="margin-top:12px">
+        <b>알려 드립니다</b> · 지금은 이 기기(브라우저)에만 저장되는 구조입니다. 다른 사람과 실시간으로 나누려면
+        Firebase·Supabase 같은 무료 백엔드 연결이 필요합니다. 필요하시면 다음 단계로 붙여 드릴 수 있어요.
+      </div>`;
+  }
+
+  function postCard(p, mini = false) {
+    const b = boardOf(p.board);
+    const mine = !p.sample;
+    return `
+      <article class="post" data-act="open-post" data-id="${esc(p.id)}" role="button" tabindex="0">
+        <div class="p-top">
+          <span class="tag" style="background:#F3E9D8;color:#7A5B2E">${b.emoji} ${esc(b.label)}</span>
+          <span class="who">${esc(p.author)}</span>
+          <span class="when">${relDate(p.date)}</span>
+          ${p.sample ? '<span class="sample-b">예시</span>' : '<span class="sample-b" style="background:#E4EFD6;color:#4F6B3F">내 글</span>'}
+        </div>
+        <h3>${esc(p.title)}</h3>
+        <p>${esc(p.body)}</p>
+        <div class="p-foot">
+          <span>🙏 기도 ${prayersOf(p)}</span>
+          <span>💛 아멘 ${amensOf(p)}</span>
+          <span>💬 ${commentsOf(p).length}</span>
+        </div>
+      </article>`;
+  }
+
+  function openPost(id, replace) {
+    const p = communityPosts().find(x => String(x.id) === String(id));
+    if (!p) return;
+    const html = postSheetHtml(p);
+    if (replace && sheetStack.length) replaceSheet(html);
+    else openSheet(html);
+  }
+
+  function postSheetHtml(p) {
+    const b = boardOf(p.board);
+    const v = votesOf(p.id);
+    const cs = commentsOf(p);
+    return `
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <div class="post-detail">
+        <span class="tag" style="background:#F3E9D8;color:#7A5B2E">${b.emoji} ${esc(b.label)}</span>
+        ${p.sample ? '<span class="sample-b" style="margin-left:5px">예시 글</span>' : ''}
+        <h2>${esc(p.title)}</h2>
+        <div class="meta">${esc(p.author)} · ${dateKo(p.date)}</div>
+        <div class="body">${esc(p.body)}</div>
+        <div class="vote-row">
+          <button class="btn btn-sm ${v.prayer ? 'on' : ''}" type="button" data-act="vote" data-id="${esc(p.id)}" data-kind="prayer">🙏 함께 기도해요 ${prayersOf(p)}</button>
+          <button class="btn btn-sm ${v.amen ? 'on' : ''}" type="button" data-act="vote" data-id="${esc(p.id)}" data-kind="amen">💛 아멘 ${amensOf(p)}</button>
+        </div>
+        ${p.board === 'counsel' ? counselBlock(p) : ''}
+        <div class="section-head" style="margin:16px 0 6px"><h2 style="font-size:.9rem">댓글 ${cs.length}</h2></div>
+        ${cs.length ? cs.map(c => `<div class="comment"><div class="cwho">${esc(c.author)} <span style="font-weight:600;color:var(--ink-3)">${relDate(c.date)}</span></div><div class="cbody">${esc(c.body)}</div></div>`).join('') : `<p style="font-size:.82rem;color:var(--ink-3);margin:0 0 8px">첫 댓글을 남겨 주세요.</p>`}
+        <form data-form="comment" data-id="${esc(p.id)}" style="margin-top:10px">
+          <div class="field">
+            <textarea name="body" placeholder="따뜻한 한마디를 남겨 주세요." style="min-height:64px" required></textarea>
+          </div>
+          <div class="today-actions">
+            <button class="btn btn-primary btn-sm" type="submit">댓글 남기기</button>
+            <button class="btn btn-sm" type="button" data-act="share-post" data-id="${esc(p.id)}">공유</button>
+          </div>
+        </form>
+        ${p.sample ? `<div class="notice" style="margin-top:12px">이 글은 앱을 처음 열었을 때 쓸쓸하지 않도록 준비한 <b>예시 글</b>입니다. 실제 사용자가 쓴 글이 아닙니다.</div>`
+        : `<div class="notice" style="margin-top:12px">내가 쓴 글입니다. 이 기기에 저장되어 있으며, 백업으로 내보낼 수 있습니다.
+            <div style="margin-top:9px"><button class="btn btn-sm" type="button" data-act="post-del" data-id="${esc(p.id)}">이 글 삭제</button></div></div>`}
+      </div>
+    `;
+  }
+
+  function counselBlock(p) {
+    const reply = p.aiReply || matchCounsel(p.title + ' ' + p.body);
+    if (!reply) return '';
+    return `
+      <div class="ai-reply">
+        <div class="aih">✝ 말씀 위로 답글 · ${esc(reply.title)}</div>
+        <p>${esc(reply.text)}</p>
+        <div class="refs">${reply.refs.map(r => {
+          const m = /^([a-z0-9]+?)(\d+):(.+)$/.exec(r);
+          const bb = m ? m[1] : '', cc = m ? m[2] : 1;
+          return `<button class="chip" type="button" data-act="go" data-go="#/bible/${bb}/${cc}" data-close="1">${refLabelFromRef(r)}</button>`;
+        }).join('')}</div>
+      </div>`;
+  }
+
+  function refLabelFromRef(ref) {
+    const m = /^([a-z0-9]+?)(\d+):(.+)$/.exec(ref);
+    if (!m) return ref;
+    return refLabel(m[1], m[2], m[3]);
+  }
+  function matchCounsel(text) {
+    if (!REPLIES.length) return FALLBACK;
+    let best = null, bestScore = 0;
+    REPLIES.forEach(r => {
+      let score = 0;
+      r.key.forEach(k => { if (text.includes(k)) score += k.length; });
+      if (score > bestScore) { bestScore = score; best = r; }
+    });
+    return best || FALLBACK;
+  }
+  function randomReply() {
+    if (!REPLIES.length) return FALLBACK;
+    return REPLIES[Math.floor(Math.random() * REPLIES.length)];
+  }
+
+  function openPostEditor(boardKey) {
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>은혜나눔 글쓰기</h2>
+      <p class="sub">로그인 없이 쓸 수 있고, 내 기기에 저장됩니다.</p>
+      <form data-form="post">
+        <div class="field">
+          <label for="npBoard">게시판</label>
+          <select id="npBoard" name="board">
+            ${BOARDS.map(b => `<option value="${b.key}" ${b.key === boardKey ? 'selected' : ''}>${b.emoji} ${esc(b.label)}</option>`).join('')}
+          </select>
+        </div>
+        <div class="field">
+          <label for="npAuthor">이름(닉네임)</label>
+          <input id="npAuthor" name="author" placeholder="예) 감사맘" maxlength="20" value="나">
+        </div>
+        <div class="field">
+          <label for="npTitle">제목</label>
+          <input id="npTitle" name="title" placeholder="나누고 싶은 이야기의 제목" maxlength="80" required>
+        </div>
+        <div class="field">
+          <label for="npBody">내용</label>
+          <textarea id="npBody" name="body" placeholder="편하게 적어 주세요. 신앙상담은 등록하면 말씀 위로 답글이 함께 붙습니다." style="min-height:130px" required></textarea>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">등록하기</button>
+      </form>
+      <div class="notice" style="margin-top:12px">개인정보(연락처·주소 등)는 적지 않으시길 권합니다. 이 글은 이 기기에만 저장됩니다.</div>
+    `);
+  }
+
+  /* ── 내 묵상 ──────────────────────────── */
+  function pageMe(route) {
+    const sub = route.p[1] || '';
+    if (sub) return pageMeSub(sub);
+    const hlCount = Object.keys(S.highlight).filter(k => S.highlight[k]).length;
+    const noteCount = Object.keys(S.notes).length;
+    const readCount = Object.keys(S.read).length;
+    view.innerHTML = `
+      <div class="me-hero">
+        <img class="me-watermark" src="assets/images/couple.jpg" alt="" aria-hidden="true">
+        <h1>내 묵상</h1>
+        <p>말씀 앞에 남긴 나의 기록들</p>
+        <div class="stat-grid">
+          <div class="stat"><b>${S.bookmarks.length}</b><span>북마크</span></div>
+          <div class="stat"><b>${hlCount}</b><span>형광펜</span></div>
+          <div class="stat"><b>${noteCount}</b><span>메모</span></div>
+          <div class="stat"><b>${readCount}</b><span>읽은 장</span></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:12px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <div style="flex:1">
+            <b style="font-size:.92rem">글씨 크기</b>
+            <p style="margin:2px 0 0;font-size:.77rem;color:var(--ink-2)">어르신도 편하게 읽도록</p>
+          </div>
+          <button class="icon-btn" type="button" data-act="font-down" aria-label="글씨 작게">A−</button>
+          <span style="font-size:.8rem;font-weight:800;color:var(--gold-dark);min-width:38px;text-align:center">${['작게', '보통', '크게', '아주 크게'][S.fs - 1] || '보통'}</span>
+          <button class="icon-btn" type="button" data-act="font-up" aria-label="글씨 크게">A+</button>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-head"><h2>나의 기록</h2></div>
+        <div class="menu">
+          <button type="button" data-act="go" data-go="#/me/bookmarks"><span class="mi">★</span>북마크 <span class="chev">${S.bookmarks.length} ›</span></button>
+          <button type="button" data-act="go" data-go="#/me/highlights"><span class="mi">🖍</span>형광펜 <span class="chev">${hlCount} ›</span></button>
+          <button type="button" data-act="go" data-go="#/me/notes"><span class="mi">✎</span>묵상 메모 <span class="chev">${noteCount} ›</span></button>
+          <button type="button" data-act="go" data-go="#/plan?t=prayer"><span class="mi">🙏</span>기도 제목 <span class="chev">${S.prayers.length} ›</span></button>
+          <button type="button" data-act="go" data-go="#/plan?t=gratitude"><span class="mi">🌻</span>감사 일기 <span class="chev">${S.gratitude.length} ›</span></button>
+        </div>
+      </div>
+      <div class="section">
+        <div class="section-head"><h2>더 하기</h2></div>
+        <div class="menu">
+          <button type="button" data-act="go" data-go="#/quiz"><span class="mi">🏅</span>성경 퀴즈 <span class="chev">${S.quizBest ? '최고 ' + S.quizBest + '/10' : '시작'} ›</span></button>
+          <button type="button" data-act="go" data-go="#/card"><span class="mi">🖼</span>말씀카드 만들기 <span class="chev">›</span></button>
+          <button type="button" data-act="go" data-go="#/me/backup"><span class="mi">💾</span>백업·복원 <span class="chev">›</span></button>
+          <button type="button" data-act="go" data-go="#/me/about"><span class="mi">ℹ</span>앱 정보·본문 출처 <span class="chev">›</span></button>
+          <a class="menu" href="privacy.html" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:10px;padding:13px 14px;font-size:.89rem;font-weight:700;color:#4A3927;text-decoration:none">
+            <span class="mi">🔒</span>개인정보 처리방침 <span class="chev" style="margin-left:auto;color:var(--ink-3);font-weight:400">↗</span>
+          </a>
+        </div>
+      </div>
+      <p class="reader-hint">삼둥말씀 v1.0.0 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
+  }
+
+  function pageMeSub(sub) {
+    let inner = '', title = '';
+    if (sub === 'bookmarks') {
+      title = '북마크';
+      const list = S.bookmarks.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      inner = list.length ? `<div class="card">${list.map(x => `
+        <div class="bm-item" data-act="go" data-go="#/bible/${x.b}/${x.c}" role="button" tabindex="0">
+          <span class="bmr">${refLabel(x.b, x.c, x.v)}</span>
+          <span class="bmt">${esc(x.text || '')}</span>
+        </div>`).join('')}</div>` : `<div class="card">${EMPTY('★', '마음에 남은 절을 북마크해 보세요.<br>성경에서 절을 누르면 저장할 수 있습니다.')}</div>`;
+    } else if (sub === 'notes') {
+      title = '묵상 메모';
+      const entries = Object.keys(S.notes).map(k => ({ k, v: S.notes[k] })).filter(x => x.v).sort((a, b) => b.k.localeCompare(a.k));
+      inner = entries.length ? `<div class="card">${entries.map(x => {
+        const [b, c, v] = x.k.split('.');
+        return `<div class="memo-item" data-act="go" data-go="#/bible/${b}/${c}" role="button" tabindex="0">
+          <div class="mref">${refLabel(b, c, v)}</div><p>${esc(x.v)}</p></div>`;
+      }).join('')}</div>` : `<div class="card">${EMPTY('✎', '묵상 메모가 없습니다.<br>절을 눌러 메모를 남겨 보세요.')}</div>`;
+    } else if (sub === 'highlights') {
+      title = '형광펜';
+      const entries = Object.keys(S.highlight).filter(k => S.highlight[k]);
+      inner = entries.length ? `
+        <div class="card">
+          <div class="chips" style="margin-bottom:6px">
+            ${['yellow', 'green', 'pink', 'blue', 'purple'].map(c => `<span class="tag" style="background:var(--hl-${c},#F6EBD9)">${HL_LABEL[c]} ${entries.filter(k => S.highlight[k] === c).length}</span>`).join('')}
+          </div>
+        </div>
+        <div class="card" style="margin-top:10px">${entries.map(k => {
+          const [b, c, v] = k.split('.');
+          return `<div class="bm-item" data-act="go" data-go="#/bible/${b}/${c}" role="button" tabindex="0">
+            <span class="bmr">${refLabel(b, c, v)}</span><span class="bmt">${HL_LABEL[S.highlight[k]] || ''} 형광펜</span></div>`;
+        }).join('')}</div>` : `<div class="card">${EMPTY('🖍', '형광펜으로 표시한 절이 없습니다.')}</div>`;
+    } else if (sub === 'backup') {
+      title = '백업·복원';
+      inner = `
+        <div class="card">
+          <b style="font-size:.92rem">내 기록 백업</b>
+          <p class="stat-line" style="margin:6px 0 12px">북마크·형광펜·메모·기도·감사·은혜나눔·퀴즈 기록을 파일 하나(JSON)로 저장합니다. 새 기기에서 복원할 수 있어요.</p>
+          <button class="btn btn-primary btn-block" type="button" data-act="backup-download">파일로 내보내기</button>
+          <div style="height:10px"></div>
+          <label class="btn btn-block" style="cursor:pointer">
+            파일에서 복원
+            <input type="file" accept="application/json,.json" id="restoreFile" hidden>
+          </label>
+          <div style="height:10px"></div>
+          <button class="btn btn-block" type="button" data-act="backup-text">텍스트로 복사</button>
+        </div>
+        <div class="notice" style="margin-top:12px">복원은 현재 기록에 덮어씁니다. 먼저 내보내기로 백업해 두세요.</div>
+        <div class="section">
+          <div class="section-head"><h2>기록 지우기</h2></div>
+          <div class="menu"><button class="danger" type="button" data-act="reset-all"><span class="mi">⚠</span>모든 기록 삭제 <span class="chev">›</span></button></div>
+        </div>`;
+    } else {
+      title = '앱 정보';
+      inner = `
+        <div class="card">
+          <b style="font-size:.95rem">삼둥말씀 v1.0.0</b>
+          <p class="stat-line" style="margin:6px 0 0">성경에 근간을 둔 무료 기독교 웹앱입니다. 광고 없이, 로그인 없이 쓸 수 있습니다.</p>
+        </div>
+        <div class="card">
+          <b style="font-size:.9rem">본문과 저작권</b>
+          <ul class="pointlist" style="margin-top:8px">
+            <li>성경 본문: <b>개역한글(1961)</b> — 대한성서공회가 저작재산권 보호기간 만료로 저작권료 없이 사용할 수 있다고 안내하는 본문입니다. 표기와 본문 동일성을 지켰습니다.</li>
+            <li><b>개역개정</b>은 대한성서공회의 저작권 본문이므로 전문을 담지 않고, 공식 성경플랫폼·갓피플성경으로 연결합니다.</li>
+            <li>쉬운 풀이와 주석, 오늘의 말씀 해설은 삼둥말씀이 직접 정리한 글이며 교단의 공식 해석이 아닙니다.</li>
+            <li>믿음의 선배 어록은 성경 본문과 남긴 저작·기록에서 확인되는 문장만 실었고, 출처를 함께 밝혔습니다.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <b style="font-size:.9rem">은혜나눔 안내</b>
+          <p class="stat-line" style="margin:6px 0 0">현재 글과 댓글은 이 기기 브라우저(localStorage)에만 저장됩니다. 다른 사람과 실시간으로 나누려면 Firebase·Supabase 같은 무료 백엔드 연결이 필요합니다.</p>
+        </div>
+        <div class="card">
+          <b style="font-size:.9rem">문의·개선</b>
+          <p class="stat-line" style="margin:6px 0 0">불편한 점이나 원하시는 기능은 알려 주세요. 다음 업데이트에 반영하겠습니다.</p>
+        </div>`;
+    }
+    view.innerHTML = `
+      <div class="page-head" style="display:flex;align-items:center;gap:8px">
+        <button class="icon-btn" type="button" data-act="go" data-go="#/me" aria-label="뒤로">‹</button>
+        <div><h1 style="margin:0">${title}</h1></div>
+      </div>
+      ${inner}`;
+  }
+
+  /* ── 퀴즈 ─────────────────────────────── */
+  let quizState = null;
+  function pageQuiz() {
+    if (!quizState) {
+      view.innerHTML = `
+        <div class="page-head">
+          <div style="display:flex;align-items:center;gap:8px">
+            <button class="icon-btn" type="button" data-act="go" data-go="#/me" aria-label="뒤로">‹</button>
+            <h1 style="margin:0">성경 퀴즈</h1>
+          </div>
+          <p>10문제로 오늘의 말씀을 되새겨 보세요</p>
+        </div>
+        <div class="card" style="text-align:center;padding:26px 18px">
+          <div style="font-size:2.2rem">🏅</div>
+          <b style="display:block;margin-top:8px;font-size:1.02rem">준비되셨나요?</b>
+          <p style="font-size:.85rem;color:var(--ink-2);margin:6px 0 16px">문제는 매번 새로 섞여 나옵니다.${S.quizBest ? `<br>내 최고 기록 <b>${S.quizBest}/10</b>` : ''}</p>
+          <button class="btn btn-primary btn-block" type="button" data-act="quiz-start">퀴즈 시작</button>
+        </div>
+        <div class="notice" style="margin-top:12px">틀려도 괜찮아요. 해설을 읽으며 다시 알아 가면 됩니다.</div>`;
+      return;
+    }
+    const st = quizState;
+    if (st.done) {
+      const pct = Math.round(st.score / st.items.length * 100);
+      view.innerHTML = `
+        <div class="page-head" style="display:flex;align-items:center;gap:8px">
+          <button class="icon-btn" type="button" data-act="go" data-go="#/me" aria-label="뒤로">‹</button>
+          <div><h1 style="margin:0">퀴즈 결과</h1><p style="margin:2px 0 0">${st.items.length}문제 중 ${st.score}문제 정답</p></div>
+        </div>
+        <div class="card quiz-score">
+          <div class="big">${st.score} / ${st.items.length}</div>
+          <p>${pct >= 80 ? '참 잘하셨어요! 말씀이 마음에 쌓이고 있습니다.' : pct >= 50 ? '좋아요. 틀린 문제를 다시 읽어 보면 더 오래 남습니다.' : '괜찮아요. 해설을 읽으며 천천히 알아 가면 됩니다.'}</p>
+          <div style="margin-top:14px">
+            <button class="btn btn-primary btn-block" type="button" data-act="quiz-start">다시 풀기</button>
+            <div style="height:8px"></div>
+            <button class="btn btn-block" type="button" data-act="go" data-go="#/me">내 묵상으로</button>
+          </div>
+        </div>
+        <div style="margin-top:14px">
+          ${st.items.map((q, i) => `<div class="card card-tight" style="margin-bottom:8px">
+            <div style="font-size:.8rem;font-weight:800;color:${st.picked[i] === q.a ? 'var(--sage)' : '#B0686B'}">${i + 1}. ${st.picked[i] === q.a ? '정답' : '오답'}</div>
+            <div style="font-size:.88rem;margin-top:3px">${esc(q.q)}</div>
+            <div style="font-size:.79rem;color:var(--ink-2);margin-top:4px">정답 · ${esc(q.o[q.a])}</div>
+            <div class="quiz-exp" style="margin-top:7px">${esc(q.e)}</div>
+          </div>`).join('')}
+        </div>`;
+      return;
+    }
+    const q = st.items[st.idx];
+    view.innerHTML = `
+      <div class="page-head">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <button class="icon-btn" type="button" data-act="go" data-go="#/quiz" aria-label="퀴즈 그만두기">‹</button>
+          <h1 style="margin:0;flex:1">문제 ${st.idx + 1} / ${st.items.length}</h1>
+          <span style="font-size:.8rem;font-weight:800;color:var(--gold-dark)">정답 ${st.score}</span>
+        </div>
+        <div class="progress" style="margin-top:9px"><i style="width:${Math.round(st.idx / st.items.length * 100)}%"></i></div>
+      </div>
+      <div class="card">
+        <div class="quiz-q">${esc(q.q)}</div>
+        ${q.o.map((o, i) => {
+          let cls = '';
+          if (st.picked[st.idx] != null) {
+            if (i === q.a) cls = 'right';
+            else if (i === st.picked[st.idx]) cls = 'wrong';
+          }
+          return `<button class="opt ${cls}" type="button" data-act="quiz-answer" data-i="${i}" ${st.picked[st.idx] != null ? 'disabled' : ''}>
+            <span class="no">${i + 1}</span><span>${esc(o)}</span></button>`;
+        }).join('')}
+        ${st.picked[st.idx] != null ? `
+          <div class="quiz-exp">${esc(q.e)}</div>
+          <button class="btn btn-primary btn-block" type="button" data-act="quiz-next">${st.idx + 1 < st.items.length ? '다음 문제' : '결과 보기'}</button>` : ''}
+      </div>`;
+  }
+
+  /* ── 말씀카드 ─────────────────────────── */
+  let cardState = null;
+  function pageCard(route) {
+    ensureStatic().then(() => {
+      if (!cardState) {
+        const b = route.q.get('b') || (todayItem() ? todayItem().book : 'psa');
+        const c = parseInt(route.q.get('c'), 10) || (todayItem() ? todayItem().chapter : 23);
+        const v = route.q.get('v') || (todayItem() ? todayItem().range : '1');
+        cardState = { b, c, v, bg: 0, char: true, align: 'center' };
+        loadCardVerses(b, c, v).then(() => drawCard());
+      } else {
+        drawCard();
+      }
+      renderCardPage();
+    });
+  }
+  let cardVerses = [];
+  async function loadCardVerses(b, c, rng) {
+    const data = await loadBook(b);
+    const vs = data.chapters[c - 1] || [];
+    const [a, bb] = String(rng).includes('-') ? String(rng).split('-').map(Number) : [parseInt(rng, 10), parseInt(rng, 10)];
+    cardVerses = [];
+    for (let i = a; i <= bb; i++) if (vs[i - 1]) cardVerses.push({ v: i, t: vs[i - 1] });
+  }
+  function renderCardPage() {
+    if (!cardState) return;
+    const bgs = window.SMD_CARD_BGS || [];
+    view.innerHTML = `
+      <div class="page-head">
+        <div style="display:flex;align-items:center;gap:8px">
+          <button class="icon-btn" type="button" data-act="go" data-go="#/home" aria-label="뒤로">‹</button>
+          <h1 style="margin:0">말씀카드</h1>
+        </div>
+        <p>${refLabel(cardState.b, cardState.c, cardState.v)} · 개역한글</p>
+      </div>
+      <div class="card-preview-wrap"><canvas id="cardCanvas" width="1080" height="1350" aria-label="말씀카드 미리보기"></canvas></div>
+      <div style="font-size:.76rem;font-weight:800;color:var(--ink-2);margin:2px 0 6px">배경</div>
+      <div class="bg-row">
+        ${bgs.map((g, i) => `<button class="bg-opt ${i === cardState.bg ? 'sel' : ''}" type="button" data-act="card-bg" data-i="${i}" style="background:${g.css}" aria-label="${g.name}"></button>`).join('')}
+      </div>
+      <div class="today-actions" style="margin-top:10px">
+        <button class="btn btn-sm ${cardState.char ? 'btn-primary' : ''}" type="button" data-act="card-char">${cardState.char ? '✓ ' : ''}캐릭터 넣기</button>
+        <button class="btn btn-sm" type="button" data-act="card-random">다른 말씀</button>
+      </div>
+      <div class="today-actions">
+        <button class="btn btn-primary" type="button" data-act="card-save">이미지로 저장</button>
+        <button class="btn" type="button" data-act="card-share">공유하기</button>
+      </div>
+      <div class="notice" style="margin-top:12px">카드는 휴대폰 사진첩에 저장하거나 카카오톡으로 바로 나눌 수 있습니다. 이미지에 개인정보는 담기지 않습니다.</div>`;
+    drawCard();
+  }
+  window.__smdCardRedraw = () => { try { drawCard(); } catch (e) {} };
+  function drawCard() {
+    const cv = $('#cardCanvas');
+    if (!cv || !cardVerses.length) return;
+    window.SMD_drawCard(cv, {
+      verses: cardVerses,
+      ref: `${BMAP[cardState.b].name} ${cardState.c}:${cardState.v}`,
+      bg: (window.SMD_CARD_BGS || [])[cardState.bg],
+      char: cardState.char
+    });
+  }
+
+  /* ── 액션 ─────────────────────────────── */
+  function handleAction(act, el, ev) {
+    const d = el.dataset;
+    switch (act) {
+      case 'go': {
+        if (d.close) {
+          if (sheetStack.length) { pendingGo = d.go; closeSheet(); }
+          else go(d.go);
+        } else go(d.go);
+        break;
+      }
+      case 'font-up': setFont(S.fs + 1); break;
+      case 'font-down': setFont(S.fs - 1); break;
+      case 'today-next': S.todayOffset = (S.todayOffset || 0) + 1; save(); render(); break;
+      case 'hero-next': S.heroOffset = (S.heroOffset || 0) + 1; save(); render(); break;
+      case 'hero-prev': S.heroOffset = (S.heroOffset || 0) - 1; save(); render(); break;
+      case 'heroes-all': openHeroesAll(); break;
+      case 'mood': openMoodSheet(d.key); break;
+      case 'trans': S.trans = d.mode; save(); render(); break;
+      case 'pick-book': openBookPicker(); break;
+      case 'pick-chapter': openChapterPicker(); break;
+      case 'verse': openVerseSheet(d.b, d.c, +d.v); break;
+      case 'set-hl': {
+        const k = `${d.b}.${d.c}.${d.v}`;
+        if (d.color) S.highlight[k] = d.color; else delete S.highlight[k];
+        save(); closeSheet(); render(); toast(d.color ? `${HL_LABEL[d.color]} 형광펜 표시` : '형광펜 지움');
+        break;
+      }
+      case 'toggle-bm': {
+        const i = S.bookmarks.findIndex(x => x.b === d.b && x.c === +d.c && x.v === +d.v);
+        if (i >= 0) { S.bookmarks.splice(i, 1); toast('북마크 해제'); }
+        else {
+          loadBook(d.b).then(data => {
+            const t = (data.chapters[+d.c - 1] || [])[+d.v - 1] || '';
+            S.bookmarks.push({ b: d.b, c: +d.c, v: +d.v, text: t, ts: Date.now() });
+            save(); closeSheet(); render(); toast('북마크에 저장했습니다');
+          });
+          return;
+        }
+        save(); closeSheet(); render(); break;
+      }
+      case 'toggle-bm-ch': {
+        const { b, c } = S.lastRead;
+        const existing = S.bookmarks.findIndex(x => x.b === b && x.c === +c && x.v === 0);
+        if (existing >= 0) { S.bookmarks.splice(existing, 1); toast('장 북마크 해제'); }
+        else { S.bookmarks.push({ b, c: +c, v: 0, text: `${BMAP[b].name} ${c}장`, ts: Date.now() }); toast('이 장을 북마크했습니다'); }
+        save(); break;
+      }
+      case 'note-edit': openNoteEditor(d.b, d.c, +d.v); break;
+      case 'note-del': {
+        delete S.notes[`${d.b}.${d.c}.${d.v}`];
+        save(); closeSheet(); render(); toast('메모를 삭제했습니다'); break;
+      }
+      case 'copy-verse': {
+        loadBook(d.b).then(data => {
+          const t = (data.chapters[+d.c - 1] || [])[+d.v - 1] || '';
+          copyText(`${t} (${refLabel(d.b, d.c, d.v)} 개역한글)`).then(ok => toast(ok ? '말씀을 복사했습니다' : '복사가 되지 않았습니다'));
+        });
+        break;
+      }
+      case 'jump-verse': {
+        S.trans = 'kr'; save(); go(`#/bible/${d.b}/${d.c}`);
+        setTimeout(() => {
+          const row = $(`.vrow[data-v="${d.v}"]`);
+          if (row) { row.scrollIntoView({ block: 'center' }); row.style.background = '#F9EEDC'; setTimeout(() => row.style.background = '', 1600); }
+        }, 420);
+        break;
+      }
+      case 'plan-type': S.plan.type = d.type; S.plan.start = todayKey(); save(); render(); toast('통독 계획을 바꾸었습니다'); break;
+      case 'plan-start': S.plan.start = todayKey(); save(); render(); toast('오늘부터 다시 시작합니다'); break;
+      case 'read-toggle': {
+        const on = !isRead(d.b, +d.c);
+        markRead(d.b, +d.c, on);
+        el.classList.toggle('done', on);
+        if (on) toast(`${BMAP[d.b].name} ${d.c}장 완료`);
+        else toast('완료를 해제했습니다');
+        break;
+      }
+      case 'prayer-new': {
+        const title = d.title || '';
+        const body = d.body || '';
+        openPrayerSheet(title, body);
+        break;
+      }
+      case 'prayer-answer': {
+        const p = S.prayers.find(x => String(x.id) === String(d.id));
+        if (!p) break;
+        if (p.answered) { p.answered = false; delete p.answeredAt; }
+        else { p.answered = true; p.answeredAt = todayKey(); }
+        save(); render(); toast(p.answered ? '응답을 기록했습니다 🙏' : '기도 중으로 되돌렸습니다');
+        break;
+      }
+      case 'prayer-del': {
+        S.prayers = S.prayers.filter(x => String(x.id) !== String(d.id));
+        save(); render(); toast('기도 제목을 삭제했습니다'); break;
+      }
+      case 'gratitude-del': {
+        S.gratitude = S.gratitude.filter(x => String(x.id) !== String(d.id));
+        save(); render(); toast('삭제했습니다'); break;
+      }
+      case 'praise-tag': praiseTag = d.tag; pagePraise(); break;
+      case 'open-post': openPost(d.id); break;
+      case 'post-new': openPostEditor(d.board); break;
+      case 'vote': {
+        const v = S.votes[d.id] || (S.votes[d.id] = {});
+        v[d.kind] = !v[d.kind];
+        save(); openPost(d.id, true); toast(v[d.kind] ? (d.kind === 'prayer' ? '함께 기도합니다 🙏' : '아멘!') : '취소했습니다');
+        break;
+      }
+      case 'post-del': {
+        if (!confirm('이 글을 삭제할까요? 되돌릴 수 없습니다.')) break;
+        S.posts = S.posts.filter(x => String(x.id) !== String(d.id));
+        delete S.comments[d.id]; delete S.votes[d.id];
+        save(); closeSheet(); render(); toast('글을 삭제했습니다');
+        break;
+      }
+      case 'share-post': {
+        const p = communityPosts().find(x => String(x.id) === String(d.id));
+        if (p) shareText(`${p.title}\n\n${p.body}\n\n— 삼둥말씀 은혜나눔`);
+        break;
+      }
+      case 'share-export': {
+        const mine = S.posts;
+        if (!mine.length) { toast('내가 쓴 글이 없습니다'); break; }
+        const text = mine.map(p => `[${boardOf(p.board).label}] ${p.title}\n${p.date}\n${p.body}\n`).join('\n---\n');
+        download(`삼둥말씀-은혜나눔-${todayKey()}.txt`, text, 'text/plain');
+        toast('내 글을 파일로 내보냈습니다');
+        break;
+      }
+      case 'quiz-start': {
+        const items = shuffle(QUIZ.slice()).slice(0, 10);
+        quizState = { items, idx: 0, score: 0, picked: [], done: false };
+        pageQuiz(); break;
+      }
+      case 'quiz-answer': {
+        if (quizState.picked[quizState.idx] != null) break;
+        const i = +d.i;
+        quizState.picked[quizState.idx] = i;
+        if (i === quizState.items[quizState.idx].a) quizState.score++;
+        pageQuiz(); break;
+      }
+      case 'quiz-next': {
+        if (quizState.idx + 1 < quizState.items.length) quizState.idx++;
+        else {
+          quizState.done = true;
+          if (quizState.score > (S.quizBest || 0)) { S.quizBest = quizState.score; save(); }
+        }
+        pageQuiz(); break;
+      }
+      case 'card-bg': cardState.bg = +d.i; renderCardPage(); break;
+      case 'card-char': cardState.char = !cardState.char; renderCardPage(); break;
+      case 'card-random': {
+        const list = TODAY || [];
+        if (!list.length) break;
+        const it = list[Math.floor(Math.random() * list.length)];
+        cardState = { b: it.book, c: it.chapter, v: it.range, bg: cardState.bg, char: cardState.char };
+        ensureStatic().then(() => loadCardVerses(it.book, it.chapter, it.range)).then(() => renderCardPage());
+        break;
+      }
+      case 'card-save': saveCard(false); break;
+      case 'card-share': saveCard(true); break;
+      case 'backup-download': {
+        download(`삼둥말씀-백업-${todayKey()}.json`, JSON.stringify(S, null, 1));
+        toast('백업 파일을 저장했습니다'); break;
+      }
+      case 'backup-text': {
+        copyText(JSON.stringify(S)).then(ok => toast(ok ? '기록을 복사했습니다' : '복사가 되지 않았습니다'));
+        break;
+      }
+      case 'reset-all': {
+        if (confirm('북마크·형광펜·메모·기도·감사·은혜나눔·퀴즈 기록을 모두 지웁니다. 계속할까요?')) {
+          const keep = { fs: S.fs };
+          S = Object.assign({}, DEFAULTS, { plan: { type: 'year', start: todayKey() }, lastRead: { b: 'psa', c: 23 }, fs: keep.fs });
+          localStorage.removeItem(LS_KEY); save();
+          go('#/me'); toast('모든 기록을 지웠습니다');
+        }
+        break;
+      }
+      case 'sheet-close': closeSheet(); break;
+      default: break;
+    }
+  }
+
+  function setFont(n) {
+    S.fs = Math.max(1, Math.min(4, n));
+    document.documentElement.dataset.fs = S.fs;
+    save(); toast(`글씨 ${['작게', '보통', '크게', '아주 크게'][S.fs - 1]}`);
+    if (location.hash.startsWith('#/me')) render();
+  }
+  function shuffle(a) {
+    for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+    return a;
+  }
+  function shareText(text) {
+    if (navigator.share) {
+      navigator.share({ text }).catch(() => copyText(text).then(ok => toast(ok ? '복사했습니다' : '공유할 수 없습니다')));
+    } else {
+      copyText(text).then(ok => toast(ok ? '복사했습니다' : '공유할 수 없습니다'));
+    }
+  }
+  function saveCard(share) {
+    const cv = $('#cardCanvas');
+    if (!cv) return;
+    cv.toBlob(blob => {
+      if (!blob) { toast('이미지를 만들지 못했습니다'); return; }
+      const file = new File([blob], `삼둥말씀-${todayKey()}.png`, { type: 'image/png' });
+      if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
+        navigator.share({ files: [file], text: '삼둥말씀 말씀카드' }).catch(() => downloadCard(blob));
+      } else {
+        downloadCard(blob);
+      }
+    }, 'image/png');
+  }
+  function downloadCard(blob) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `삼둥말씀-말씀카드-${todayKey()}.png`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+    toast('카드를 저장했습니다 (사진첩에서 확인)');
+  }
+
+  function openPrayerSheet(title, body) {
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>기도 제목 담기</h2>
+      <p class="sub">이 기기에 저장되고, 통독·기도에서 응답을 기록할 수 있습니다.</p>
+      <form data-form="prayer" data-close="1">
+        <div class="field"><label>제목</label><input name="title" maxlength="80" required value="${esc(title)}"></div>
+        <div class="field"><label>내용</label><textarea name="body">${esc(body)}</textarea></div>
+        <div class="field"><label>분류</label><select name="cat"><option>가족</option><option>건강</option><option>일·사역</option><option>감사</option><option>기타</option></select></div>
+        <button class="btn btn-primary btn-block" type="submit">저장</button>
+      </form>
+    `);
+  }
+
+  function openHeroesAll() {
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>믿음의 선배들</h2>
+      <p class="sub">${HEROES.length}명 · 매일 한 사람씩 만나요</p>
+      <div class="book-list">
+        ${HEROES.map((h, i) => `
+          <div style="padding:11px 2px;border-bottom:1px solid #F6EBD9">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <b style="font-size:.9rem">${esc(h.name)}</b>
+              <span class="tag" style="height:19px;font-size:.63rem">${esc(h.era)}</span>
+            </div>
+            <div style="font-family:var(--serif);font-size:.87rem;color:#5A3E16;line-height:1.7;margin-top:4px">“${esc(h.quote)}”</div>
+            <div style="font-size:.72rem;color:var(--ink-3);margin-top:3px">${esc(h.source)}</div>
+          </div>`).join('')}
+      </div>
+    `);
+  }
+
+  /* ── 폼 ───────────────────────────────── */
+  function handleForm(kind, form) {
+    const fd = new FormData(form);
+    if (kind === 'note') {
+      const k = `${form.dataset.b}.${form.dataset.c}.${form.dataset.v}`;
+      const text = String(fd.get('text') || '').trim();
+      if (text) S.notes[k] = text; else delete S.notes[k];
+      save(); closeSheet(); render(); toast(text ? '메모를 저장했습니다' : '메모를 지웠습니다');
+      return;
+    }
+    if (kind === 'prayer') {
+      const title = String(fd.get('title') || '').trim();
+      if (!title) { toast('기도 제목을 적어 주세요'); return; }
+      S.prayers.push({
+        id: 'p' + Date.now(), title,
+        body: String(fd.get('body') || '').trim(),
+        cat: String(fd.get('cat') || '기도'),
+        created: new Date().toISOString(), answered: false
+      });
+      save();
+      if (form.dataset.close) { closeSheet(); }
+      if (location.hash.startsWith('#/plan')) render(); else render();
+      toast('기도 제목을 저장했습니다 🙏');
+      return;
+    }
+    if (kind === 'gratitude') {
+      const text = String(fd.get('text') || '').trim();
+      const date = String(fd.get('date') || todayKey());
+      if (!text) { toast('감사한 일을 적어 주세요'); return; }
+      S.gratitude.push({ id: 'g' + Date.now(), date, text });
+      save(); render(); toast('감사 일기를 저장했습니다 🌻');
+      return;
+    }
+    if (kind === 'jump') {
+      const raw = String(fd.get('q') || '').replace(/\s+/g, ' ').trim();
+      if (!raw) return;
+      const m = /^([가-힣0-9]+)\s*(\d+)?/.exec(raw);
+      if (!m) { toast('예) 요한복음 3 이렇게 적어 주세요'); return; }
+      const word = m[1];
+      const ch = m[2] ? parseInt(m[2], 10) : 1;
+      const hit = BOOKS.slice().sort((a, b) => b.name.length - a.name.length)
+        .find(b => b.name === word || (b.short && b.short === word) || b.name.startsWith(word) || word.startsWith(b.name));
+      if (!hit) { toast('책 이름을 찾지 못했습니다'); return; }
+      const c = Math.min(Math.max(1, ch), hit.chapters);
+      if (sheetStack.length) { pendingGo = `#/bible/${hit.id}/${c}`; closeSheet(); }
+      else go(`#/bible/${hit.id}/${c}`);
+      return;
+    }
+    if (kind === 'mood-ask') {
+      const text = String(fd.get('text') || '').trim();
+      if (!text) { toast('마음을 한 줄 적어 주세요'); return; }
+      form.reset();
+      const map = [
+        [['불안', '두렵', '무섭', '걱정', '초조', '떨'], 'anxious'],
+        [['감사', '기쁘', '기뻐', '좋은 일', '행복'], 'thankful'],
+        [['지치', '피곤', '힘들', '지겹', '쉬고'], 'tired'],
+        [['가족', '아이', '자녀', '남편', '아내', '부모', '엄마', '아빠', '며느리'], 'family'],
+        [['슬프', '눈물', '울', '그립', '외롭', '상실'], 'grief'],
+        [['결정', '고민', '진로', '선택', '어떡', '어떻게'], 'decision'],
+        [['죄', '후회', '미안', '잘못', '용서'], 'guilt'],
+        [['아침', '새벽', '시작', '새해', '출발'], 'morning']
+      ];
+      let key = '';
+      const familyWords = ['아이', '자녀', '남편', '아내', '부모', '엄마', '아빠', '가족', '며느리', '사위', '손자', '손녀', '형제', '자매'];
+      if (familyWords.some(w => text.includes(w))) key = 'family';
+      if (!key) for (const [words, k] of map) { if (words.some(w => text.includes(w))) { key = k; break; } }
+      openMoodSheet(key || 'anxious', text);
+      return;
+    }
+    if (kind === 'post') {
+      const title = String(fd.get('title') || '').trim();
+      const body = String(fd.get('body') || '').trim();
+      const board = String(fd.get('board') || 'counsel');
+      const author = String(fd.get('author') || '나').trim() || '나';
+      if (!title || !body) { toast('제목과 내용을 적어 주세요'); return; }
+      const post = {
+        id: 'u' + Date.now(), board, author, title, body,
+        date: todayKey(), amens: 0, prayers: 0, comments: [], sample: false
+      };
+      if (board === 'counsel') post.aiReply = matchCounsel(title + ' ' + body);
+      S.posts.unshift(post);
+      save();
+      closeSheet();
+      setTimeout(() => openPost(post.id), 60);
+      toast(board === 'counsel' ? '등록했습니다 · 말씀 위로 답글이 함께 붙었어요' : '등록했습니다');
+      if (location.hash.startsWith('#/share')) render();
+      return;
+    }
+    if (kind === 'comment') {
+      const body = String(fd.get('body') || '').trim();
+      const id = form.dataset.id;
+      if (!body) { toast('댓글을 적어 주세요'); return; }
+      if (!S.comments[id]) S.comments[id] = [];
+      S.comments[id].push({ author: '나', body, date: todayKey() });
+      save(); openPost(id, true); toast('댓글을 남겼습니다');
+      return;
+    }
+  }
+
+  /* ── 파일 복원 ────────────────────────── */
+  document.addEventListener('change', e => {
+    if (e.target && e.target.id === 'restoreFile') {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result));
+          if (!data || typeof data !== 'object') throw new Error('형식 오류');
+          if (!confirm('현재 기록에 백업 파일을 덮어씁니다. 계속할까요?')) return;
+          S = Object.assign({}, DEFAULTS, data);
+          document.documentElement.dataset.fs = S.fs || 2;
+          save(); render(); toast('백업을 복원했습니다');
+        } catch (err) {
+          toast('백업 파일을 읽지 못했습니다');
+        }
+      };
+      reader.readAsText(f);
+    }
+  });
+
+  /* ── 시작 ─────────────────────────────── */
+  function applyFont() {
+    document.documentElement.dataset.fs = S.fs || 2;
+  }
+  let lastRouteKey = null;
+  function render() {
+    const r = parseRoute();
+    const rk = r.p.join('/') + '?' + r.q.toString();
+    if (rk !== lastRouteKey) { lastRouteKey = rk; window.scrollTo(0, 0); }
+    setTab(r.p);
+    const key = r.p[0] || 'home';
+    try {
+      if (key === 'home' || !key) {
+        ensureStatic().then(() => { if (parseRoute().p[0] === (r.p[0])) pageHome(); });
+        view.innerHTML = `<div class="empty">말씀을 준비하고 있습니다…</div>`;
+      } else if (key === 'bible') pageBible(r);
+      else if (key === 'plan') {
+        ensureStatic().then(() => {
+          if (!MOODS) return;
+          pagePlan(r);
+        });
+        view.innerHTML = `<div class="empty">불러오는 중…</div>`;
+      } else if (key === 'praise') pagePraise();
+      else if (key === 'share') pageShare(r);
+      else if (key === 'me') pageMe(r);
+      else if (key === 'quiz') pageQuiz();
+      else if (key === 'card') pageCard(r);
+      else pageHome();
+    } catch (err) {
+      view.innerHTML = `<div class="card"><b>화면을 그리지 못했습니다.</b><p style="font-size:.85rem">${esc(err.message)}</p></div>`;
+    }
+  }
+
+  $('#fontUp').addEventListener('click', () => setFont(S.fs + 1));
+  $('#fontDown').addEventListener('click', () => setFont(S.fs - 1));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && sheetStack.length) { e.preventDefault(); closeSheet(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest) {
+      const el = e.target.closest('[role="button"][data-act]');
+      if (el && !/^(INPUT|TEXTAREA|SELECT|BUTTON|A)$/.test(e.target.tagName)) {
+        e.preventDefault();
+        el.click();
+      }
+    }
+  });
+
+  applyFont();
+  if (!location.hash) history.replaceState({ view: '#/home' }, '', '#/home');
+  render();
+  ensureStatic().catch(() => {});
+  // 상단바 높이 → 성경 읽기 상단 고정 위치
+  const setTopH = () => {
+    const h = $('#topbar');
+    if (h) document.documentElement.style.setProperty('--topbar-h', h.getBoundingClientRect().height + 'px');
+  };
+  setTopH();
+  window.addEventListener('resize', setTopH);
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  }
+})();

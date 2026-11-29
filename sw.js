@@ -1,0 +1,103 @@
+/* 삼둥말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
+const VERSION = 'smd-v1.0.0';
+const SHELL = VERSION + '-shell';
+const DATA = VERSION + '-data';
+
+const SHELL_FILES = [
+  './',
+  './index.html',
+  './manifest.json',
+  './assets/css/app.css?v=1',
+  './assets/js/books.js?v=1',
+  './assets/js/data.js?v=1',
+  './assets/js/commentary-ot.js?v=1',
+  './assets/js/commentary-nt.js?v=1',
+  './assets/js/heroes.js?v=1',
+  './assets/js/card.js?v=1',
+  './assets/js/app.js?v=1',
+  './assets/images/family.jpg',
+  './assets/images/couple.jpg',
+  './assets/images/icon-192.png',
+  './assets/images/icon-512.png',
+  './assets/images/og-share.png',
+  './privacy.html',
+  './data/index.json',
+  './data/today.json',
+  './data/moods.json'
+];
+
+const CORE_BOOKS = ['psa', 'jhn', 'rom', 'gen', 'pro', 'mat', 'php', 'isa'];
+
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(SHELL);
+    await Promise.all(SHELL_FILES.map(async url => {
+      try { await cache.add(new Request(url, { cache: 'reload' })); } catch (e) { /* 개별 실패는 무시 */ }
+    }));
+    const dcache = await caches.open(DATA);
+    await Promise.all(CORE_BOOKS.map(async id => {
+      try { await dcache.add(new Request(`./data/bible/${id}.json`, { cache: 'reload' })); } catch (e) {}
+    }));
+    self.skipWaiting();
+  })());
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => !k.startsWith(VERSION)).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;
+
+  // 성경 본문: 캐시 먼저 보여 주고 조용히 갱신
+  if (url.pathname.includes('/data/bible/')) {
+    event.respondWith((async () => {
+      const cache = await caches.open(DATA);
+      const cached = await cache.match(req);
+      const network = fetch(req).then(res => {
+        if (res && res.ok) cache.put(req, res.clone());
+        return res;
+      }).catch(() => null);
+      return cached || (await network) || new Response('{}', { headers: { 'Content-Type': 'application/json' } });
+    })());
+    return;
+  }
+
+  // 화면 이동: 네트워크 우선, 실패하면 캐시된 index
+  if (req.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const res = await fetch(req);
+        const cache = await caches.open(SHELL);
+        cache.put('./index.html', res.clone());
+        return res;
+      } catch (e) {
+        return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  // 그 밖의 동일 출처 자원: 캐시 우선 + 갱신
+  event.respondWith((async () => {
+    const cached = await caches.match(req);
+    if (cached) {
+      fetch(req).then(res => { if (res && res.ok) caches.open(SHELL).then(c => c.put(req, res)); }).catch(() => {});
+      return cached;
+    }
+    try {
+      const res = await fetch(req);
+      if (res && res.ok) { const c = await caches.open(SHELL); c.put(req, res.clone()); }
+      return res;
+    } catch (e) {
+      return new Response('', { status: 504 });
+    }
+  })());
+});

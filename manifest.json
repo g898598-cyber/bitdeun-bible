@@ -1,0 +1,60 @@
+{
+  "id": "/samdung-bible/",
+  "name": "삼둥말씀 · 오늘의 말씀과 기도",
+  "short_name": "삼둥말씀",
+  "description": "매일 바뀌는 오늘의 말씀과 쉬운 해설, 개역한글 성경과 주석, 통독 진도, 기도 제목, 찬양, 은혜나눔을 한곳에서. 무료 기독교 웹앱.",
+  "lang": "ko",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#FFF9F0",
+  "theme_color": "#FFF9F0",
+  "categories": [
+    "lifestyle",
+    "books",
+    "education"
+  ],
+  "icons": [
+    {
+      "src": "assets/images/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/images/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/images/icon-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "오늘의 말씀",
+      "short_name": "오늘",
+      "url": "./#/home"
+    },
+    {
+      "name": "성경 읽기",
+      "short_name": "성경",
+      "url": "./#/bible"
+    },
+    {
+      "name": "은혜나눔",
+      "short_name": "나눔",
+      "url": "./#/share"
+    }
+  ]
+}
