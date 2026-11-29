@@ -42,6 +42,7 @@ bitdeun-bible/
 │   │   ├── commentary-nt.js # 신약 21장 주석 (직접 집필)
 │   │   ├── heroes.js        # 오늘의 믿음의 선배 36명
 │   │   ├── card.js          # 말씀카드 캔버스 렌더
+│   │   ├── news.js          # 교계 소식 데이터 (국내·세계 5건씩)
 │   │   └── app.js           # 라우터·화면·저장소·이벤트
 │   └── images/              # family.jpg, couple.jpg, 아이콘, og-share.png
 ├── data/
