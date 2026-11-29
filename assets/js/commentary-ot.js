@@ -1,4 +1,4 @@
-/* 삼둥말씀 — 구약 주요 장 주석 (직접 집필)
+/* 빛든말씀 — 구약 주요 장 주석 (직접 집필)
    각 장: title, easy(쉬운 풀이 문단), map(절별 쉬운 풀이), background(배경),
    points(핵심 교훈), apply(적용), notes(절별 주석), oneLine(한 줄 요절) */
 window.SMD_COMMENTARY_OT = {

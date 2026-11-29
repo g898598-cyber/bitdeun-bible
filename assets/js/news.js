@@ -1,0 +1,92 @@
+/* 빛든말씀 — 교계 소식 (국내·세계)
+   실제 보도된 기사만 싣습니다. 제목·출처·발행일은 원문 그대로, 본문은 2~3줄 요약으로만 안내하고
+   자세한 내용은 원문 링크(target=_blank)로 넘깁니다.
+   갱신: 2026-11-30 */
+
+window.SMD_NEWS = {
+  updated: "2026-11-30",
+  domestic: [
+    {
+      hot: true,
+      title: "개신교 인구 1위 지켰지만 10년 새 123만명 줄었다",
+      source: "국민일보",
+      date: "2026.11.25",
+      summary: "국가데이터처 ‘2025 인구주택총조사’에서 개신교인은 843만9천명(17.1%)으로 10년 전보다 123만명 줄었습니다. 종교인구 전체도 1,715만6천명(34.8%)으로 439만명 감소했고, ‘종교 없음’은 65.2%로 역대 최고였습니다.",
+      url: "https://www.kmib.co.kr/article/20261124501935"
+    },
+    {
+      hot: true,
+      title: "교회학교 이후가 위기…10대서 성인 되자 개신교인 37.7% 급감",
+      source: "국민일보",
+      date: "2026.11.25",
+      summary: "2015년 10대였던 세대가 20대가 되면서 이 세대의 개신교인은 122만6천명에서 76만4천명으로 37.7% 줄었습니다. 20대 초반으로 넘어간 세대는 42.4% 감소해 출생세대 가운데 낙폭이 가장 컸습니다.",
+      url: "https://www.kmib.co.kr/article/20261124502170"
+    },
+    {
+      hot: false,
+      title: "한교총 차기 대표회장에 이기용 신길교회 목사",
+      source: "연합뉴스",
+      date: "2026.11.13",
+      summary: "한국교회총연합이 창립 이후 처음으로 두 후보 경선 투표를 거쳐 이기용 목사(기독교대한성결교회 총회장)를 차기 대표회장으로 내정했습니다. 순번제 관례가 깨졌다며 예장 합동·통합이 공동 성명으로 반발해 갈등이 이어지고 있습니다.",
+      url: "https://www.yna.co.kr/view/AKR20261113047700005"
+    },
+    {
+      hot: false,
+      title: "교단장들, 상증세법 시행령 개정·평등법안에 공동 대응",
+      source: "기독일보",
+      date: "2026.11.23",
+      summary: "한국교회교단장회의가 천안 백석대에서 제20차 정기총회를 열고, 해외 선교비 세제 불이익 우려가 큰 상속세·증여세법 시행령 재개정과 ‘평등에 관한 법률안’에 공동 대응하기로 했습니다.",
+      url: "https://www.christiandaily.co.kr/news/167878"
+    },
+    {
+      hot: false,
+      title: "12월 9일, ‘지저스 크루세이드’ 출범 대집회",
+      source: "크리스천투데이",
+      date: "2026.11.23",
+      summary: "한국교회 재부흥을 위한 ‘지저스 크루세이드’ 출범 대집회가 12월 9일 오후 1시 서울 한국교회100주년기념관에서 열립니다. 회개 운동·기도 부흥·치유의 대중화·성화와 섬김의 4대 비전을 선포합니다.",
+      url: "https://www.christiantoday.co.kr/news/378807"
+    }
+  ],
+  world: [
+    {
+      hot: true,
+      title: "Pew: Christians Will Be Minority in North America by 2070, Will Double in Africa",
+      source: "Christianity Today",
+      date: "2026.11.18",
+      summary: "퓨리서치센터 ‘세계 종교의 미래’ 보고서는 2070년 북미 인구 중 기독교인 비율이 46%로 낮아지는 반면, 사하라 이남 아프리카 기독교인은 16억 명으로 두 배 이상 늘어 전 세계 기독교인의 54%를 차지할 것으로 전망했습니다.",
+      url: "https://www.christianitytoday.com/2026/11/pew-research-christians-minority-2070-africa-growth/"
+    },
+    {
+      hot: false,
+      title: "As Ebola Cases Spike, Christians Make Door-to-Door Visits",
+      source: "Christianity Today",
+      date: "2026.11.20",
+      summary: "콩고민주공화국에서 에볼라가 확산(11월 9일 기준 확진 1만1,042명·사망 5,387명)하는 가운데, 성공회 평신도 사역자와 목회자들이 마을을 직접 찾아가 검사와 치료를 설득하며 방역의 가교 역할을 하고 있습니다.",
+      url: "https://www.christianitytoday.com/2026/11/ebola-democratic-republic-congo-christian-outreach/"
+    },
+    {
+      hot: false,
+      title: "Attacks on Christians in Europe rose 44% last year: observatory",
+      source: "Christian Post",
+      date: "2026.11.22",
+      summary: "유럽 기독교인 차별·불관용 감시기구(OIDAC) 연례 보고서에 따르면 2025년 유럽에서 기독교인 개인에 대한 공격이 395건으로 전년(274건)보다 44% 늘었습니다. 반기독교 혐오 범죄·사건은 모두 2,465건이었습니다.",
+      url: "https://www.christianpost.com/news/attacks-on-christians-in-europe-rose-44-last-year-observatory.html"
+    },
+    {
+      hot: false,
+      title: "Christians fight back against Turkey’s ban on missionaries",
+      source: "Christian Post",
+      date: "2026.11.28",
+      summary: "튀르키예가 ‘국가안보 위협’으로 입국을 금지한 선교사들이 유럽인권재판소에 제소했습니다. ADF 인터내셔널은 2020년 이후 외국인 기독교 사역자와 가족 약 350명이 추방됐고, 200명 넘는 기독교인이 입국 금지 조치를 받았다고 밝혔습니다.",
+      url: "https://www.christianpost.com/news/christians-fight-back-against-turkeys-ban-on-missionaries.html"
+    },
+    {
+      hot: true,
+      title: "Jordan moves to toughen antiterrorism law after deadly church attack",
+      source: "Christian Post",
+      date: "2026.11.29",
+      summary: "지난 10월 23일 요르단 카라크 흐무드의 성 게오르기우스 그리스정교회 장례 예배 중 총격으로 9명이 숨지고 34명이 다친 뒤, 요르단 의회가 반테러법 강화안 심사에 들어갔습니다. 법원은 11월 15일 용의자 3명에게 사형을 선고했습니다.",
+      url: "https://www.christianpost.com/news/jordan-to-strengthen-antiterrorism-law-after-deadly-church-attack.html"
+    }
+  ]
+};

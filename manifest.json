@@ -1,7 +1,7 @@
 {
-  "id": "/samdung-bible/",
-  "name": "삼둥말씀 · 오늘의 말씀과 기도",
-  "short_name": "삼둥말씀",
+  "id": "/bitdeun-bible/",
+  "name": "빛든말씀 · 오늘의 말씀과 기도",
+  "short_name": "빛든말씀",
   "description": "매일 바뀌는 오늘의 말씀과 쉬운 해설, 개역한글 성경과 주석, 통독 진도, 기도 제목, 찬양, 은혜나눔을 한곳에서. 무료 기독교 웹앱.",
   "lang": "ko",
   "dir": "ltr",

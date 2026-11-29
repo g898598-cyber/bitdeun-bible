@@ -1,4 +1,4 @@
-/* 삼둥말씀 — 말씀카드 캔버스 렌더 (1080×1350) */
+/* 빛든말씀 — 말씀카드 캔버스 렌더 (1080×1350) */
 window.SMD_CARD_BGS = [
   { name: '따뜻한 종이', css: 'linear-gradient(160deg,#FDF4E2,#F3DDBB)', a: '#FDF4E2', b: '#F2DBB7', ink: '#4A3418', sub: '#8A6A3C', dark: false },
   { name: '아침 하늘', css: 'linear-gradient(160deg,#EDF5F8,#CFE2EA)', a: '#EFF7FA', b: '#CCE0E9', ink: '#2E4750', sub: '#5C7F8C', dark: false },
@@ -77,7 +77,7 @@ window.SMD_CARD_BGS = [
     ctx.textAlign = 'center';
     ctx.fillStyle = bg.sub;
     ctx.font = '600 26px "Noto Sans KR","Apple SD Gothic Neo",sans-serif';
-    ctx.fillText('오늘의 말씀 · 삼둥말씀', W / 2, 132);
+    ctx.fillText('오늘의 말씀 · 빛든말씀', W / 2, 132);
 
     ctx.strokeStyle = bg.dark ? 'rgba(240,226,200,0.35)' : 'rgba(160,120,60,0.30)';
     ctx.lineWidth = 2;
@@ -156,6 +156,6 @@ window.SMD_CARD_BGS = [
     ctx.textAlign = 'center';
     ctx.fillStyle = bg.sub;
     ctx.font = '700 26px "Noto Sans KR","Apple SD Gothic Neo",sans-serif';
-    ctx.fillText('삼둥말씀 · 말씀과 기도의 집', W / 2, H - 58);
+    ctx.fillText('빛든말씀 · 말씀과 기도의 집', W / 2, H - 58);
   };
 })();

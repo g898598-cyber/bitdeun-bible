@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""삼둥말씀 데이터 빌드 — 공개도메인 개역한글(1961) 본문을 앱용 JSON으로 나눕니다.
+"""빛든말씀 데이터 빌드 — 공개도메인 개역한글(1961) 본문을 앱용 JSON으로 나눕니다.
 원본: thiagobodruk/bible ko_krv.json (MIT / 본문 Public Domain, 대한성서공회 표기)
 """
 import json, os, re, unicodedata

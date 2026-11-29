@@ -64,7 +64,7 @@ with sync_playwright() as p:
     page.reload(wait_until="domcontentloaded")
     page.wait_for_timeout(1200)
     body = page.inner_text("body")
-    if "삼둥말씀" in body and "오늘의 말씀" in body:
+    if "빛든말씀" in body and "오늘의 말씀" in body:
         print("오프라인 재방문: OK")
     else:
         problems.append("오프라인 재방문 실패")

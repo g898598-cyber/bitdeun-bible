@@ -1,4 +1,4 @@
-/* 삼둥말씀 앱 로직
+/* 빛든말씀 앱 로직
    - 해시 라우터 + history 스택(뒤로가기 = 시트 → 이전 화면 순서)
    - 개역한글 66권 lazy load / 주석 / 형광펜·북마크·메모 / 통독 / 기도 / 은혜나눔 / 말씀카드
    - 모든 사용자 기록은 localStorage (smd.v1) */
@@ -112,6 +112,24 @@
   }
   const GP_LINK = 'https://gpbible.godpeople.com/';
   const CHANNEL = 'https://www.youtube.com/@%EB%B9%9B%EB%93%A0%EA%B0%95';
+  /* 빛든 유튜브 채널 (모두 실제 채널 주소) */
+  const CHANNELS = [
+    { name: '빛든말씀', handle: '@빛든말씀', url: 'https://www.youtube.com/@%EB%B9%9B%EB%93%A0%EB%A7%90%EC%94%80', emoji: '📖', desc: '매일 말씀 한 줄·성경 이야기' },
+    { name: '빛든강', handle: '@빛든강', url: CHANNEL, emoji: '🎶', desc: '찬양·CCM·오케스트라' },
+    { name: '빛든기도', handle: '@빛든기도', url: 'https://www.youtube.com/@%EB%B9%9B%EB%93%A0%EA%B8%B0%EB%8F%84', emoji: '🙏', desc: '기도·묵상·수면 음악' },
+    { name: '역대급간증', handle: '@역대급간증', url: 'https://www.youtube.com/@%EC%97%AD%EB%8C%80%EA%B8%89%EA%B0%84%EC%A6%9D', emoji: '✨', desc: '실제 간증 이야기' }
+  ];
+  function subUrl(c) { return c.url + '?sub_confirmation=1'; }
+  function chCard(c, compact) {
+    return `<div class="ch-card${compact ? ' compact' : ''}">
+      <div class="ch-top"><span class="ch-em" aria-hidden="true">${c.emoji}</span><b>${esc(c.name)}</b></div>
+      <small>${esc(c.desc)}</small>
+      <div class="ch-btns">
+        <a href="${subUrl(c)}" target="_blank" rel="noopener">구독</a>
+        <a href="${c.url}/videos" target="_blank" rel="noopener">영상 ↗</a>
+      </div>
+    </div>`;
+  }
 
   /* ── 정적 데이터(오늘의 말씀·묵상 도우미) ── */
   let TODAY = null, MOODS = null, staticPromise = null;
@@ -200,6 +218,7 @@
     if (k === 'plan') return 'plan';
     if (k === 'praise') return 'praise';
     if (k === 'share') return 'share';
+    if (k === 'news') return 'home';
     if (k === 'me' || k === 'card' || k === 'quiz') return 'me';
     return 'home';
   }
@@ -330,7 +349,7 @@
 
     view.innerHTML = `
       <div class="greeting">
-        <div class="greeting-img"><img src="assets/images/family.jpg" alt="삼둥말씀 가족 캐릭터" width="62" height="62"></div>
+        <div class="greeting-img"><img src="assets/images/family.jpg" alt="빛든말씀 가족 캐릭터" width="62" height="62"></div>
         <div class="greeting-txt">
           <span class="hello">${dateKo(todayKey())} ${DAYS[new Date().getDay()]}</span>
           <h1>오늘도 말씀과 함께</h1>
@@ -380,6 +399,23 @@
       <section class="section">
         <div class="section-head"><h2>은혜나눔</h2><button class="more" type="button" data-act="go" data-go="#/share">모두 보기 ›</button></div>
         ${recent.map(p => postCard(p, true)).join('') || EMPTY('💬', '첫 글을 남겨 보세요.')}
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>빛든 유튜브</h2><button class="more" type="button" data-act="go" data-go="#/praise">찬양 듣기 ›</button></div>
+        <div class="ch-grid compact">${CHANNELS.map(c => chCard(c, true)).join('')}</div>
+      </section>
+
+      <section class="section">
+        <div class="section-head"><h2>교계 소식</h2><button class="more" type="button" data-act="go" data-go="#/news">전체 보기 ›</button></div>
+        <div class="news-mini">
+          ${newsData().domestic.slice(0, 2).map(n => newsMini(n, '국내')).join('')}
+          ${newsData().world.slice(0, 1).map(n => newsMini(n, '세계')).join('')}
+        </div>
+        <div class="chips" style="margin-top:9px">
+          <button class="chip" type="button" data-act="go" data-go="#/news">국내 교계 화제</button>
+          <button class="chip" type="button" data-act="go" data-go="#/news/world">세계 교계 화제</button>
+        </div>
       </section>
 
       <section class="section">
@@ -567,7 +603,7 @@
         </div>
       </div>
       <div class="notice" style="margin-top:14px">
-        <b>쉬운 풀이</b>는 삼둥말씀이 정리한 해설입니다. 성경 본문을 대신하지 않으며, 개역한글 본문과 함께 읽도록 만들었습니다.
+        <b>쉬운 풀이</b>는 빛든말씀이 정리한 해설입니다. 성경 본문을 대신하지 않으며, 개역한글 본문과 함께 읽도록 만들었습니다.
       </div>`;
   }
 
@@ -588,7 +624,7 @@
         </div>
       </div>
       <div class="notice" style="margin-top:14px">
-        이 주석은 삼둥말씀이 성경 본문을 읽도록 돕기 위해 직접 정리한 해설입니다. 교단의 공식 해석과 다를 수 있으니, 본문과 함께 스스로 분별하며 읽어 주세요.
+        이 주석은 빛든말씀이 성경 본문을 읽도록 돕기 위해 직접 정리한 해설입니다. 교단의 공식 해석과 다를 수 있으니, 본문과 함께 스스로 분별하며 읽어 주세요.
       </div>`;
   }
 
@@ -601,7 +637,7 @@
       <div class="card">
         <b>이 장의 ${what}은 준비하고 있습니다</b>
         <p style="font-size:.86rem;color:var(--ink-2);line-height:1.75;margin:7px 0 12px">
-          삼둥말씀은 주요 장부터 정성껏 ${what}을 채워 가고 있습니다. 지금은 개역한글 본문과 개역개정 링크로 함께 읽어 보세요.
+          빛든말씀은 주요 장부터 정성껏 ${what}을 채워 가고 있습니다. 지금은 개역한글 본문과 개역개정 링크로 함께 읽어 보세요.
         </p>
         <div class="linklist">
           <a class="linkrow" href="${bskLink(b, c)}" target="_blank" rel="noopener">
@@ -621,7 +657,7 @@
       <div class="card">
         <b>개역개정으로 읽기</b>
         <p style="font-size:.86rem;color:var(--ink-2);line-height:1.75;margin:7px 0 13px">
-          개역개정은 대한성서공회의 저작권 본문입니다. 삼둥말씀은 전문을 복제하지 않고, 공식 사이트의
+          개역개정은 대한성서공회의 저작권 본문입니다. 빛든말씀은 전문을 복제하지 않고, 공식 사이트의
           <b>${esc(book.name)} ${c}장</b>으로 바로 연결합니다.
         </p>
         <div class="linklist">
@@ -911,7 +947,7 @@
     view.innerHTML = `
       <div class="page-head">
         <h1>찬양</h1>
-        <p>@빛든강 찬양 채널 · 유튜브에서 바로 듣기</p>
+        <p>@빛든강 찬양 · 빛든 유튜브 채널 바로 듣기</p>
       </div>
       <div class="channel-hero">
         <span class="ch-logo" aria-hidden="true">🎶</span>
@@ -942,6 +978,10 @@
         유튜브 앱이나 웹으로 열립니다. 이동통신 데이터를 사용할 수 있으니 Wi-Fi에서 들으시길 권합니다.
         찬양을 들으며 기도 제목을 함께 올려 보세요.
       </div>
+      <section class="section">
+        <div class="section-head"><h2>빛든 유튜브 채널</h2><span class="more" style="cursor:default">구독하고 새 영상 받기</span></div>
+        <div class="ch-grid">${CHANNELS.map(c => chCard(c)).join('')}</div>
+      </section>
       <div class="today-actions">
         <button class="btn btn-sm" type="button" data-act="go" data-go="#/plan?t=prayer">기도 제목으로 이어가기</button>
       </div>`;
@@ -953,6 +993,51 @@
     const all = SEED.concat(S.posts);
     return all.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '') || String(b.id).localeCompare(String(a.id)));
   }
+  /* ── 교계 소식 ─────────────────────────── */
+  function newsData() {
+    const d = window.SMD_NEWS || {};
+    return {
+      updated: d.updated || '',
+      domestic: Array.isArray(d.domestic) ? d.domestic : [],
+      world: Array.isArray(d.world) ? d.world : []
+    };
+  }
+  function newsCard(n) {
+    return `
+      <a class="news" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
+        <div class="n-top">
+          <span class="n-src">${esc(n.source)}</span>
+          ${n.hot ? '<span class="n-hot">화제</span>' : ''}
+          <span class="n-date">${esc(n.date)}</span>
+        </div>
+        <h3>${esc(n.title)}</h3>
+        <p>${esc(n.summary)}</p>
+        <span class="n-open">원문 기사 보기 ›</span>
+      </a>`;
+  }
+  function newsMini(n, flag) {
+    return `<a class="m-row" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
+      <span class="m-flag">${esc(flag)}</span><span class="m-t">${esc(n.title)}</span>
+    </a>`;
+  }
+  function pageNews(route) {
+    const tab = route.p[1] === 'world' ? 'world' : 'domestic';
+    const d = newsData();
+    const list = tab === 'world' ? d.world : d.domestic;
+    view.innerHTML = `
+      <div class="page-head">
+        <h1>교계 소식</h1>
+        <p>우리나라와 세계 교회의 지금 화제 · 기사를 누르면 원문이 열립니다</p>
+      </div>
+      <div class="seg news-seg" role="tablist" aria-label="교계 소식 구분">
+        <button role="tab" aria-selected="${tab === 'domestic'}" type="button" data-act="go" data-go="#/news">국내 교계</button>
+        <button role="tab" aria-selected="${tab === 'world'}" type="button" data-act="go" data-go="#/news/world">세계 교계</button>
+      </div>
+      <p class="news-note">최근 보도된 주요 소식 ${list.length}건 · 기준일 ${esc(d.updated)} · 제목과 요약만 싣고 원문으로 안내합니다</p>
+      ${list.length ? list.map(n => newsCard(n)).join('') : EMPTY('📰', '소식을 준비하고 있습니다.')}
+    `;
+  }
+
   function boardOf(key) { return BOARDS.find(b => b.key === key) || BOARDS[0]; }
   function votesOf(id) { return S.votes[id] || {}; }
   function amensOf(p) { return (p.amens || 0) + (votesOf(p.id).amen ? 1 : 0); }
@@ -969,6 +1054,11 @@
         <h1>은혜나눔</h1>
         <p>신앙상담 · 간증 · 합심기도 · 우리 교회 자랑</p>
       </div>
+      <button class="news-banner" type="button" data-act="go" data-go="#/news">
+        <span class="nb-ic" aria-hidden="true">📰</span>
+        <span class="nb-t"><b>교계 소식</b><small>국내·세계 교회 화제 이슈를 한눈에</small></span>
+        <span class="nb-go" aria-hidden="true">›</span>
+      </button>
       <div class="board-grid">
         ${BOARDS.map(b => `
           <button class="board ${tab === b.key ? 'on' : ''}" type="button" data-act="go" data-go="#/share/${b.key}">
@@ -1165,6 +1255,12 @@
         </div>
       </div>
       <div class="section">
+        <div class="section-head"><h2>유튜브 채널</h2></div>
+        <div class="menu">
+          ${CHANNELS.map(c => `<a href="${subUrl(c)}" target="_blank" rel="noopener"><span class="mi">${c.emoji}</span>${esc(c.name)} <span class="chev">구독 ↗</span></a>`).join('')}
+        </div>
+      </div>
+      <div class="section">
         <div class="section-head"><h2>더 하기</h2></div>
         <div class="menu">
           <button type="button" data-act="go" data-go="#/quiz"><span class="mi">🏅</span>성경 퀴즈 <span class="chev">${S.quizBest ? '최고 ' + S.quizBest + '/10' : '시작'} ›</span></button>
@@ -1176,7 +1272,7 @@
           </a>
         </div>
       </div>
-      <p class="reader-hint">삼둥말씀 v1.0.0 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
+      <p class="reader-hint">빛든말씀 v1.0.0 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
   }
 
   function pageMeSub(sub) {
@@ -1235,7 +1331,7 @@
       title = '앱 정보';
       inner = `
         <div class="card">
-          <b style="font-size:.95rem">삼둥말씀 v1.0.0</b>
+          <b style="font-size:.95rem">빛든말씀 v1.0.0</b>
           <p class="stat-line" style="margin:6px 0 0">성경에 근간을 둔 무료 기독교 웹앱입니다. 광고 없이, 로그인 없이 쓸 수 있습니다.</p>
         </div>
         <div class="card">
@@ -1243,7 +1339,7 @@
           <ul class="pointlist" style="margin-top:8px">
             <li>성경 본문: <b>개역한글(1961)</b> — 대한성서공회가 저작재산권 보호기간 만료로 저작권료 없이 사용할 수 있다고 안내하는 본문입니다. 표기와 본문 동일성을 지켰습니다.</li>
             <li><b>개역개정</b>은 대한성서공회의 저작권 본문이므로 전문을 담지 않고, 공식 성경플랫폼·갓피플성경으로 연결합니다.</li>
-            <li>쉬운 풀이와 주석, 오늘의 말씀 해설은 삼둥말씀이 직접 정리한 글이며 교단의 공식 해석이 아닙니다.</li>
+            <li>쉬운 풀이와 주석, 오늘의 말씀 해설은 빛든말씀이 직접 정리한 글이며 교단의 공식 해석이 아닙니다.</li>
             <li>믿음의 선배 어록은 성경 본문과 남긴 저작·기록에서 확인되는 문장만 실었고, 출처를 함께 밝혔습니다.</li>
           </ul>
         </div>
@@ -1520,14 +1616,14 @@
       }
       case 'share-post': {
         const p = communityPosts().find(x => String(x.id) === String(d.id));
-        if (p) shareText(`${p.title}\n\n${p.body}\n\n— 삼둥말씀 은혜나눔`);
+        if (p) shareText(`${p.title}\n\n${p.body}\n\n— 빛든말씀 은혜나눔`);
         break;
       }
       case 'share-export': {
         const mine = S.posts;
         if (!mine.length) { toast('내가 쓴 글이 없습니다'); break; }
         const text = mine.map(p => `[${boardOf(p.board).label}] ${p.title}\n${p.date}\n${p.body}\n`).join('\n---\n');
-        download(`삼둥말씀-은혜나눔-${todayKey()}.txt`, text, 'text/plain');
+        download(`빛든말씀-은혜나눔-${todayKey()}.txt`, text, 'text/plain');
         toast('내 글을 파일로 내보냈습니다');
         break;
       }
@@ -1564,7 +1660,7 @@
       case 'card-save': saveCard(false); break;
       case 'card-share': saveCard(true); break;
       case 'backup-download': {
-        download(`삼둥말씀-백업-${todayKey()}.json`, JSON.stringify(S, null, 1));
+        download(`빛든말씀-백업-${todayKey()}.json`, JSON.stringify(S, null, 1));
         toast('백업 파일을 저장했습니다'); break;
       }
       case 'backup-text': {
@@ -1607,9 +1703,9 @@
     if (!cv) return;
     cv.toBlob(blob => {
       if (!blob) { toast('이미지를 만들지 못했습니다'); return; }
-      const file = new File([blob], `삼둥말씀-${todayKey()}.png`, { type: 'image/png' });
+      const file = new File([blob], `빛든말씀-${todayKey()}.png`, { type: 'image/png' });
       if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], text: '삼둥말씀 말씀카드' }).catch(() => downloadCard(blob));
+        navigator.share({ files: [file], text: '빛든말씀 말씀카드' }).catch(() => downloadCard(blob));
       } else {
         downloadCard(blob);
       }
@@ -1618,7 +1714,7 @@
   function downloadCard(blob) {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `삼둥말씀-말씀카드-${todayKey()}.png`;
+    a.download = `빛든말씀-말씀카드-${todayKey()}.png`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     toast('카드를 저장했습니다 (사진첩에서 확인)');
@@ -1804,6 +1900,7 @@
         view.innerHTML = `<div class="empty">불러오는 중…</div>`;
       } else if (key === 'praise') pagePraise();
       else if (key === 'share') pageShare(r);
+      else if (key === 'news') pageNews(r);
       else if (key === 'me') pageMe(r);
       else if (key === 'quiz') pageQuiz();
       else if (key === 'card') pageCard(r);

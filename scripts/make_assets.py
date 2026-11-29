@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""삼둥말씀 PWA 아이콘과 공유 썸네일(og-share.png) 생성."""
+"""빛든말씀 PWA 아이콘과 공유 썸네일(og-share.png) 생성."""
 import os
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
@@ -60,7 +60,7 @@ def make_icon(px, name, maskable=False):
         yy = by + bh * (0.36 + i * 0.26)
         d.line([(x0 + bw * 0.10, yy), (x0 + bw * 0.42, yy)], fill=line_col, width=lw)
         d.line([(x0 + bw * 0.58, yy), (x0 + bw * 0.90, yy)], fill=line_col, width=lw)
-    d.text((cx, by + bh + int(px * 0.085 * k)), "삼둥말씀", font=font(SANS, int(px * 0.095 * k)),
+    d.text((cx, by + bh + int(px * 0.085 * k)), "빛든말씀", font=font(SANS, int(px * 0.095 * k)),
            fill=(110, 74, 24, 235), anchor="ma")
     img.save(os.path.join(IMG, name))
     print(name, img.size)
@@ -82,7 +82,7 @@ def make_og():
     x = 78
     d.rounded_rectangle([x, 74, x + 52, 126], radius=14, fill=(247, 233, 204, 255), outline=(176, 120, 31, 60), width=2)
     cross(d, x + 26, 99, 34, (140, 91, 18, 235), 6)
-    d.text((x + 68, 82), "삼둥말씀", font=font(SERIF, 40), fill=(74, 52, 26, 255))
+    d.text((x + 68, 82), "빛든말씀", font=font(SERIF, 40), fill=(74, 52, 26, 255))
     d.text((x + 68, 128), "말씀과 기도의 집 · 무료", font=font(SANS, 19), fill=(140, 110, 70, 255))
 
     d.text((x, 196), "오늘의 말씀과 기도,", font=font(SERIF, 62), fill=(62, 43, 24, 255))
@@ -118,7 +118,7 @@ def make_og():
     d.rounded_rectangle([px, py, px + fw, py + fh], radius=34, outline=(255, 255, 255, 220), width=4)
 
     # 하단 브랜드
-    d.text((x, H - 86), "g898598-cyber.github.io/samdung-bible", font=font(SANS, 19), fill=(150, 122, 88, 255))
+    d.text((x, H - 86), "g898598-cyber.github.io/bitdeun-bible", font=font(SANS, 19), fill=(150, 122, 88, 255))
     img.convert("RGB").save(os.path.join(IMG, "og-share.png"), optimize=True)
     print("og-share.png", img.size)
 

@@ -1,11 +1,11 @@
-# 삼둥말씀 · 오늘의 말씀과 기도
+# 빛든말씀 · 오늘의 말씀과 기도
 
 성경에 근간을 둔 **무료 기독교 웹앱**입니다. 설치해서 쓰는 PWA로, 광고도 로그인도 없습니다.
 매일 바뀌는 오늘의 말씀과 쉬운 해설, 개역한글 성경 66권 읽기, 주요 장 주석, 통독 진도, 기도 제목과 감사 일기,
-`@빛든강` 찬양, 신앙상담·간증·합심기도·우리 교회 자랑 게시판, 말씀카드까지 한곳에 담았습니다.
+`@빛든강` 찬양, 국내·세계 교계 소식, 신앙상담·간증·합심기도·우리 교회 자랑 게시판, 말씀카드까지 한곳에 담았습니다.
 
-- 배포 주소(예정): `https://g898598-cyber.github.io/samdung-bible/`
-- 버전: 1.0.0 (2026-11-29)
+- 배포 주소: `https://g898598-cyber.github.io/bitdeun-bible/`
+- 버전: 1.1.0 (2026-11-30) — 교계 소식·빛든 유튜브 채널 연동 추가
 
 ---
 
@@ -16,7 +16,8 @@
 | **홈** | 오늘의 말씀(55편 순환) · 쉬운 해설 · 가족 기도 · 실천 제안 · 상황별 말씀 도우미(8가지) · 오늘의 믿음의 선배(36명) · 오늘의 통독 요약 · 은혜나눔 미리보기 |
 | **성경** | 개역한글 66권 1,189장 · 쉬운 풀이 · 주석(배경/핵심 교훈/적용/절별 주석) · 개역개정 공식 링크 · 절별 형광펜(5색)·북마크·묵상 메모 · 장/책 선택 · 큰 글씨 4단계 |
 | **통독·기도** | 1년 1독 / 90일 신약 / 시편 30일 계획, 오늘 분량 체크와 진도율, 기도 제목(응답 기록), 감사 일기, 연속 기록 |
-| **찬양** | `@빛든강` 채널의 실제 영상 13편(성탄·아침·기도·위로·수면·묵상·말씀) 바로 듣기 |
+| **찬양** | `@빛든강` 채널의 실제 영상 13편(성탄·아침·기도·위로·수면·묵상·말씀) 바로 듣기 + 빛든 유튜브 4채널(빛든말씀·빛든강·빛든기도·역대급간증) 구독/영상 바로가기 |
+| **교계 소식** | 국내·세계 교계 화제 이슈(각 5건) 필터 보기 · 출처·발행일 표기 · 원문 기사 링크 |
 | **은혜나눔** | 신앙상담 · 간증 나눔 · 합심기도 · 우리 교회 자랑 / 글쓰기 · 아멘 · 함께 기도해요 · 댓글 · 신앙상담 자동 말씀 답글 · 내보내기 |
 | **내 묵상** | 북마크·형광펜·메모 모아보기, 성경 퀴즈(30문항 중 10문항), 말씀카드(1080×1350 PNG), 백업/복원(JSON), 앱 정보 |
 | **PWA** | `manifest.json`, `sw.js`(오프라인 캐시), 아이콘, `og-share.png` |
@@ -26,7 +27,7 @@
 ## 2. 폴더 구조
 
 ```
-apps/samdung-bible/
+bitdeun-bible/
 ├── index.html               # 셸 (해시 라우터)
 ├── manifest.json            # PWA 매니페스트
 ├── sw.js                    # 서비스워커 (셸 캐시 + 본문 stale-while-revalidate)
@@ -63,7 +64,7 @@ apps/samdung-bible/
 - **개역개정**: 대한성서공회의 저작권 본문입니다. 전문을 복제하지 않고 장마다 공식 성경플랫폼
   (`bskorea.or.kr`, `version=GAE`)으로 연결합니다. YouVersion에는 개역개정이 없어 개역한글본(버전 88)으로 연결하며,
   화면에 그 사실을 밝혔습니다. 갓피플성경은 개역개정 역본을 제공하는 앱으로 연결합니다.
-- **쉬운 풀이·주석·오늘의 말씀 해설**: 삼둥말씀이 직접 정리한 글이며, 교단의 공식 해석이 아님을 화면에 표시했습니다.
+- **쉬운 풀이·주석·오늘의 말씀 해설**: 빛든말씀이 직접 정리한 글이며, 교단의 공식 해석이 아님을 화면에 표시했습니다.
 - **믿음의 선배 어록**: 성경 인물은 성경 본문 그대로, 교회사 인물은 남긴 저작·기록으로 확인되는 문장만 출처와 함께 실었습니다.
 - **찬양**: 유튜브 `@빛든강` 채널의 실제 영상으로 연결(썸네일은 유튜브 이미지 서버).
 
@@ -72,7 +73,7 @@ apps/samdung-bible/
 ## 4. 데이터 빌드
 
 ```bash
-cd apps/samdung-bible
+cd apps/bitdeun-bible
 
 # 1) 권별 본문 생성 (원본: scripts/ko_krv.json)
 python3 scripts/build_data.py
@@ -115,17 +116,17 @@ python3 tests/full_check.py      # 390×700 / 390×844 / 1280×800 클릭 테스
 ## 6. 배포 (GitHub Pages)
 
 ```bash
-cd apps/samdung-bible
+cd apps/bitdeun-bible
 git init -b main
 git add .
-git commit -m "삼둥말씀 v1.0.0"
-git remote add origin https://github.com/g898598-cyber/samdung-bible.git
+git commit -m "빛든말씀 v1.0.0"
+git remote add origin https://github.com/g898598-cyber/bitdeun-bible.git
 git push -u origin main
 ```
 
 GitHub → Settings → Pages → Source: `Deploy from a branch` → `main` / `/ (root)`.
-저장소는 `https://github.com/new?name=samdung-bible&visibility=public`에서 만들 수 있습니다.
-배포 후 `https://g898598-cyber.github.io/samdung-bible/` 에서 열리고, 휴대폰에서 "홈 화면에 추가"로 설치됩니다.
+저장소는 `https://github.com/new?name=bitdeun-bible&visibility=public`에서 만들 수 있습니다.
+배포 후 `https://g898598-cyber.github.io/bitdeun-bible/` 에서 열리고, 휴대폰에서 "홈 화면에 추가"로 설치됩니다.
 
 > 업데이트할 때는 `index.html`의 `?v=` 값과 `sw.js`의 `VERSION`을 함께 올려 주세요. 그래야 기존 설치 사용자가 새 파일을 받습니다.
 
