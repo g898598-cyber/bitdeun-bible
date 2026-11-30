@@ -759,3 +759,12 @@ html[data-fs="4"] .tab{min-height:60px}
 .hv-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.hv-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:88px;background:#f4f6f1;border:0;border-radius:14px;padding:10px 2px;font-size:.78rem;font-weight:700;cursor:pointer}.hv-grid svg{width:27px;height:27px;color:#40583a}
 .hv-progress{border:1px solid #dce3d8;border-radius:16px;padding:16px;background:white}.hv-progress>div{display:flex;justify-content:space-between}.hv-progress progress{width:100%;height:9px;accent-color:#526b48;margin:12px 0}.hv-progress p{font-size:.88rem;margin:6px 0 12px}.hv-progress>button{width:100%;background:#40583a;color:white;border:0;border-radius:10px;min-height:44px;font-weight:700}.hv-links{display:flex;flex-wrap:wrap;gap:8px}.hv-links button{flex:1;min-height:44px;border:1px solid #dce3d8;background:white;border-radius:9px;font-size:.8rem}
 @media(max-width:360px){.hv-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Alpine landscape photography */
+.hv-verse{background-color:#40583a;background-image:linear-gradient(90deg,rgba(15,35,25,.83),rgba(15,35,25,.55)),url('https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=1200&q=80');background-position:center;background-size:cover}
+.hv-landscape{min-height:140px;border-radius:16px;background-color:#40583a;background-position:center;background-size:cover;display:flex;align-items:flex-end;padding:14px;color:white;font-weight:700;text-align:left;border:0;cursor:pointer}
+.hv-landscapes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hv-landscape:nth-child(1){background-image:linear-gradient(transparent,#142b23b8),url('https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=700&q=80')}
+.hv-landscape:nth-child(2){background-image:linear-gradient(transparent,#142b23b8),url('https://images.unsplash.com/photo-1472396961693-142e6e269027?auto=format&fit=crop&w=700&q=80')}
+.hv-landscape:nth-child(3){background-image:linear-gradient(transparent,#142b23b8),url('https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=700&q=80')}
+.hv-landscape:nth-child(4){background-image:linear-gradient(transparent,#142b23b8),url('https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=700&q=80')}
