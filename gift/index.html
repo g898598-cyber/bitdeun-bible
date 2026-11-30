@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027년 달력 3종 무료 배포 | 빛든강 선물</title>
+<meta name="description" content="호야·가족 말씀·삼둥이 살림 3가지 버전의 2027년 달력을 무료로 받아 가세요. A4 인쇄용 PDF 13쪽+연간, 2027년 법정공휴일과 음력까지 정확히 담았습니다.">
+<meta property="og:title" content="2027년 달력 3종 무료 배포 | 빛든강 선물">
+<meta property="og:description" content="호야 · 가족 말씀 · 삼둥이 살림. A4 인쇄용 PDF를 무료로 받아 가세요.">
+<meta property="og:image" content="https://g898598-cyber.github.io/bitdeun-bible/gift/2027/prev/family-cover.jpg">
+<meta property="og:type" content="website">
+<style>
+  :root{
+    --cream:#FDF7EC; --paper:#FFFDF8; --ink:#3A2F26; --sub:#7E6C5B;
+    --gold:#C08A34; --line:#EEE0CA; --soft:#FFF3DF;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--cream);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    line-height:1.72;-webkit-text-size-adjust:100%}
+  .wrap{max-width:720px;margin:0 auto;padding:20px 16px 64px}
+  .brand{display:flex;align-items:center;gap:8px;font-size:12.5px;letter-spacing:.1em;color:var(--gold);font-weight:700}
+  .brand i{width:7px;height:7px;border-radius:50%;background:var(--gold);display:inline-block}
+  h1{font-size:26px;line-height:1.3;margin:14px 0 8px;letter-spacing:-.03em}
+  .lead{color:var(--sub);font-size:15px;margin:0 0 4px}
+  .badges{margin:12px 0 20px}
+  .badge{display:inline-block;margin:3px 5px 0 0;padding:5px 11px;border-radius:999px;background:#fff;border:1px solid var(--line);color:#8B6A2E;font-size:12px}
+
+  /* 갤러리 */
+  .hero{position:relative;border-radius:22px;overflow:hidden;background:#fff;border:1px solid var(--line);
+    box-shadow:0 18px 44px rgba(120,84,32,.16)}
+  .hero img{display:block;width:100%;height:auto}
+  .hero .cap{position:absolute;left:0;right:0;bottom:0;padding:26px 16px 12px;color:#fff;font-size:12.5px;
+    background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,.45) 100%)}
+  .tabs{display:flex;gap:8px;margin:16px 0 12px;overflow-x:auto;padding-bottom:2px}
+  .tab{flex:0 0 auto;padding:11px 15px;border-radius:14px;border:1px solid var(--line);background:#fff;
+    color:#6E5B47;font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+  .tab.on{background:linear-gradient(180deg,#FFD98C,#F2B34C);border-color:#EFC078;color:#4A300A;
+    box-shadow:0 8px 18px rgba(242,179,76,.32)}
+
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;margin:14px 0 6px;padding:17px 18px;
+    border-radius:16px;text-decoration:none;background:linear-gradient(180deg,#FFCF3A,#F0A21F);color:#3A2708;
+    font-weight:800;font-size:17px;letter-spacing:-.01em;box-shadow:0 10px 22px rgba(240,162,31,.35)}
+  .btn.ghost{background:#fff;color:#8A6520;border:1px solid var(--line);box-shadow:none;font-size:15px;padding:14px}
+  .hint{font-size:12.5px;color:#9A8670;text-align:center;margin:4px 0 18px}
+
+  .vname{font-size:15px;font-weight:800;margin:22px 0 2px}
+  .vdesc{font-size:13.5px;color:var(--sub);margin:0 0 12px}
+
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+  .grid figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .grid img{display:block;width:100%;height:auto}
+  .grid figcaption{font-size:10.5px;text-align:center;color:#8B7660;padding:3px 0 5px}
+
+  .panel{background:var(--paper);border:1px solid var(--line);border-radius:18px;padding:18px 18px 14px;margin:20px 0}
+  .panel h2{font-size:16px;margin:0 0 10px;color:#8A5A13}
+  .panel ul{margin:0;padding-left:18px;font-size:14.2px}
+  .panel li{margin:6px 0}
+  .panel li b{color:#8A5A13}
+
+  .holi{font-size:13.4px;display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;color:#5C4A39}
+  .holi div{display:flex;justify-content:space-between;border-bottom:1px dotted #EDE0CC;padding:3px 0}
+  .holi span:last-child{color:#A4762B;font-weight:700}
+
+  .links{display:grid;gap:8px;margin-top:8px}
+  .link{display:flex;justify-content:space-between;align-items:center;padding:13px 15px;border-radius:14px;
+    background:#fff;border:1px solid var(--line);text-decoration:none;color:#5A4634;font-size:14px;font-weight:700}
+  .link span{font-size:12px;color:#A08C74;font-weight:400}
+  .foot{margin-top:30px;text-align:center;font-size:12.5px;color:#9C8A74}
+  .foot a{color:var(--gold);text-decoration:none;font-weight:700}
+
+  /* 라이트박스 */
+  .lb{position:fixed;inset:0;background:rgba(30,22,14,.92);display:none;align-items:center;justify-content:center;
+    z-index:99;padding:12px}
+  .lb.on{display:flex}
+  .lb img{max-width:100%;max-height:92vh;border-radius:10px;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+  .lb .x{position:absolute;top:14px;right:18px;color:#fff;font-size:28px;font-weight:300;cursor:pointer}
+  @media(min-width:640px){ .grid{grid-template-columns:repeat(4,1fr)} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="brand"><i></i> 빛든강 · 무료 선물</div>
+  <h1>2027년 달력, 3가지 버전으로<br>무료로 받아 가세요</h1>
+  <p class="lead">집에서 바로 인쇄하는 A4 달력입니다. 표지 + 2027 한눈에 + 12개월, 모두 14쪽.</p>
+  <div class="badges">
+    <span class="badge">2027년 법정공휴일 24일 반영</span>
+    <span class="badge">음력 표기</span>
+    <span class="badge">메모칸 포함</span>
+    <span class="badge">선명한 고화질</span>
+  </div>
+
+  <div class="hero">
+    <img id="heroImg" src="2027/prev/family-cover.jpg" alt="2027년 달력 표지 미리보기">
+    <div class="cap" id="heroCap">가족 말씀 달력 · 표지</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab" data-v="hoya">🐣 호야 달력</button>
+    <button class="tab on" data-v="family">📖 가족 말씀 달력</button>
+    <button class="tab" data-v="trio">🍚 삼둥이 살림 달력</button>
+  </div>
+
+  <h3 class="vname" id="vname">가족 말씀 달력 2027</h3>
+  <p class="vdesc" id="vdesc">1960년대 우리 골목의 정서를 담은 5인 가족 캐릭터와, 달마다 한 구절씩 성경 말씀을 넣은 묵상 달력입니다.</p>
+
+  <a class="btn" id="dl" href="2027/2027-calendar-family.pdf" download>📥 가족 말씀 달력 PDF 받기 (14쪽)</a>
+  <p class="hint">휴대폰에서는 ‘파일 저장’ 후 PDF 앱으로 열면 바로 인쇄할 수 있어요.</p>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="panel">
+    <h2>이 달력이 특별한 이유</h2>
+    <ul>
+      <li><b>2027년 날짜가 정확합니다.</b> 1월 1일(금)부터 12월 31일(금)까지 실제 요일, 법정공휴일 24일과 대체공휴일 7일(2/9·5/3·7/19·8/16·10/4·10/11·12/27)을 그대로 담았습니다.</li>
+      <li><b>음력이 매일 표기됩니다.</b> 설날·추석·부처님오신날은 물론 정월대보름·단오·칠석까지 한눈에 보입니다.</li>
+      <li><b>인쇄를 생각한 여백.</b> 날마다 일정을 적을 수 있고, 아래 ‘이 달의 메모’ 칸에 그 달 계획을 모아 적을 수 있습니다.</li>
+      <li><b>12개월 모두 새 그림.</b> 1월부터 12월까지 계절마다 다른 일러스트를 넣어 벽에 걸어 두는 재미가 있습니다.</li>
+      <li><b>A4 그대로 출력.</b> 여백 없이 뽑으면 테두리 없이 깔끔하고, 액자·바인더에 맞춰 인쇄해도 좋습니다.</li>
+    </ul>
+  </div>
+
+  <div class="panel">
+    <h2>2027년 법정공휴일</h2>
+    <div class="holi">
+      <div><span>1/1 (금)</span><span>신정</span></div>
+      <div><span>2/6~2/8</span><span>설날 연휴</span></div>
+      <div><span>2/9 (화)</span><span>대체휴일</span></div>
+      <div><span>3/1 (월)</span><span>삼일절</span></div>
+      <div><span>5/1 (토)</span><span>노동절</span></div>
+      <div><span>5/3 (월)</span><span>대체휴일</span></div>
+      <div><span>5/5 (수)</span><span>어린이날</span></div>
+      <div><span>5/13 (목)</span><span>부처님오신날</span></div>
+      <div><span>6/6 (일)</span><span>현충일</span></div>
+      <div><span>7/17 (토)</span><span>제헌절</span></div>
+      <div><span>7/19 (월)</span><span>대체휴일</span></div>
+      <div><span>8/15 (일)</span><span>광복절</span></div>
+      <div><span>8/16 (월)</span><span>대체휴일</span></div>
+      <div><span>9/14~9/16</span><span>추석 연휴</span></div>
+      <div><span>10/3 (일)</span><span>개천절</span></div>
+      <div><span>10/4 (월)</span><span>대체휴일</span></div>
+      <div><span>10/9 (토)</span><span>한글날</span></div>
+      <div><span>10/11 (월)</span><span>대체휴일</span></div>
+      <div><span>12/25 (토)</span><span>기독탄신일</span></div>
+      <div><span>12/27 (월)</span><span>대체휴일</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>다른 선물도 있어요</h2>
+    <div class="links">
+      <a class="link" href="isaiah41-10.html">이사야 41:10 고화질 기도카드 <span>휴대폰 배경화면 ›</span></a>
+      <a class="link" href="https://blog.naver.com/pstk3">빛든강 블로그 <span>매일 말씀·찬양 ›</span></a>
+      <a class="link" href="https://bitdeunharu.blogspot.com">빛든 하루 <span>경제·생활 ›</span></a>
+      <a class="link" href="https://samdungolbaek.blogspot.com">삼둥올백 <span>공부·배움 ›</span></a>
+      <a class="link" href="https://ssamdunghouse.blogspot.com">쌈둥하우스 <span>살림·요리 ›</span></a>
+    </div>
+  </div>
+
+  <p class="foot">
+    만든 사람 · <a href="https://blog.naver.com/pstk3">빛든강</a> · 무료 배포용이며 상업적 재판매는 삼가 주세요.
+  </p>
+</div>
+
+<div class="lb" id="lb"><span class="x" id="lbx">×</span><img id="lbimg" src="" alt="달력 미리보기 크게 보기"></div>
+
+<script>
+const V = {
+  hoya: {
+    name: "호야 달력 2027",
+    desc: "포근한 아기 캐릭터 호야와 함께하는 12개월. 1월 군고구마부터 12월 트리까지, 계절마다 다른 호야의 하루가 담겨 있어요.",
+    pdf: "2027/2027-calendar-hoya.pdf", pages: 14
+  },
+  family: {
+    name: "가족 말씀 달력 2027",
+    desc: "1960년대 우리 골목의 정서를 담은 5인 가족 캐릭터와, 달마다 한 구절씩 성경 말씀을 넣은 묵상 달력입니다.",
+    pdf: "2027/2027-calendar-family.pdf", pages: 14
+  },
+  trio: {
+    name: "삼둥이 살림 달력 2027",
+    desc: "요리하는 삼둥이와 함께하는 살림 달력. 달마다 실제로 써먹는 주방·살림 팁을 한 줄씩 넣었어요.",
+    pdf: "2027/2027-calendar-trio.pdf", pages: 14
+  }
+};
+const MN = ["1월","2월","3월","4월","5월","6월","7월","8월","9월","10월","11월","12월"];
+let cur = "family";
+
+function render(v){
+  cur = v;
+  const d = V[v];
+  document.getElementById("vname").textContent = d.name;
+  document.getElementById("vdesc").textContent = d.desc;
+  const dl = document.getElementById("dl");
+  dl.href = d.pdf;
+  dl.textContent = "📥 " + d.name.replace(" 2027","") + " PDF 받기 (" + d.pages + "쪽)";
+  document.getElementById("heroImg").src = "2027/prev/" + v + "-cover.jpg";
+  document.getElementById("heroCap").textContent = d.name + " · 표지";
+  const g = document.getElementById("grid");
+  g.innerHTML = "";
+  for (let i=1;i<=12;i++){
+    const f = document.createElement("figure");
+    const src = "2027/prev/" + v + "-" + String(i).padStart(2,"0") + ".jpg";
+    f.innerHTML = '<img loading="lazy" src="'+src+'" alt="'+MN[i-1]+' 미리보기"><figcaption>'+MN[i-1]+'</figcaption>';
+    f.querySelector("img").addEventListener("click", ()=> openLb(src, MN[i-1]));
+    g.appendChild(f);
+  }
+  // 표지도 크게 보기
+  document.getElementById("heroImg").onclick = ()=> openLb("2027/prev/"+v+"-cover.jpg","표지");
+  document.querySelectorAll(".tab").forEach(t=>t.classList.toggle("on", t.dataset.v===v));
+}
+function openLb(src, cap){
+  const lb = document.getElementById("lb");
+  document.getElementById("lbimg").src = src;
+  lb.classList.add("on");
+}
+document.getElementById("lb").addEventListener("click", ()=> document.getElementById("lb").classList.remove("on"));
+document.querySelectorAll(".tab").forEach(t=> t.addEventListener("click", ()=> render(t.dataset.v)));
+render(cur);
+</script>
+</body>
+</html>
