@@ -337,101 +337,17 @@
 
   /* ── 홈 ───────────────────────────────── */
   function pageHome() {
-    const item = todayItem();
-    const hero = heroItem();
-    const plan = planProgress();
-    const days = planDays(S.plan.type);
-    const di = planDayIndex();
-    const todayCh = days[di] || [];
-    const allPosts = communityPosts();
-    const recent = allPosts.slice(0, 2);
-    const readToday = todayCh.filter(x => isRead(x.b, x.c)).length;
-
-    view.innerHTML = `
-      <div class="greeting">
-        <div class="greeting-img"><img src="assets/images/family.jpg" alt="빛든말씀 가족 캐릭터" width="62" height="62"></div>
-        <div class="greeting-txt">
-          <span class="hello">${dateKo(todayKey())} ${DAYS[new Date().getDay()]}</span>
-          <h1>오늘도 말씀과 함께</h1>
-          <p>하루의 시작은 말씀으로, 마침은 기도로</p>
-        </div>
-      </div>
-
-      ${item ? todayCard(item) : `<div class="card"><div class="empty">오늘의 말씀을 준비하고 있습니다.</div></div>`}
-
-      <div class="quick">
-        <button type="button" data-act="go" data-go="#/bible"><span class="qi">📖</span>성경 읽기</button>
-        <button type="button" data-act="go" data-go="#/plan"><span class="qi">🕊</span>통독·기도</button>
-        <button type="button" data-act="go" data-go="#/plan?t=prayer"><span class="qi">🙏</span>기도 제목</button>
-        <button type="button" data-act="go" data-go="#/praise"><span class="qi">🎵</span>찬송 듣기</button>
-      </div>
-
-      <div class="quick"><button data-act="go" data-go="#/search">말씀 검색</button><button data-act="go" data-go="#/practice">필사·암송</button><button data-act="go" data-go="#/card">말씀 카드</button><button data-act="go" data-go="#/study">교리·가정예배</button></div>
-      <section class="section">
-        <div class="section-head"><h2>오늘의 통독</h2><button class="more" type="button" data-act="go" data-go="#/plan">전체 보기 ›</button></div>
-        <div class="card">
-          <div class="plan-mini">
-            <div class="ring">${ringSvg(plan.pct)}<span class="pct">${plan.pct}%</span></div>
-            <div class="pm-t">
-              <h3>${PLAN_LIST[S.plan.type].name} · ${di + 1}일째</h3>
-              <p>오늘 ${todayCh.length}장 중 ${readToday}장 읽음 · 전체 ${plan.done}/${plan.total}장</p>
-            </div>
-          </div>
-          <div class="today-actions">
-            <button class="btn btn-primary btn-sm" type="button" data-act="go" data-go="#/bible/${todayCh[0] ? todayCh[0].b : 'gen'}/${todayCh[0] ? todayCh[0].c : 1}">오늘 분량 읽기</button>
-            <button class="btn btn-sm" type="button" data-act="go" data-go="#/plan">진도 체크</button>
-          </div>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="section-head"><h2>지금 마음에 말씀 한 줄</h2></div>
-        <div class="chips">
-          ${(MOODS || []).map(m => `<button class="chip" type="button" data-act="mood" data-key="${m.key}">${m.emoji} ${esc(m.label)}</button>`).join('')}
-        </div>
-        <form class="mood-ask" data-form="mood-ask">
-          <input name="text" placeholder="지금 마음을 한 줄로 적어 보세요 (예: 아이 걱정)" maxlength="60" aria-label="지금 마음">
-          <button type="submit">말씀 듣기</button>
-        </form>
-      </section>
-
-      ${hero ? heroCard(hero) : ''}
-
-      <section class="section">
-        <div class="section-head"><h2>은혜나눔</h2><button class="more" type="button" data-act="go" data-go="#/share">모두 보기 ›</button></div>
-        ${recent.map(p => postCard(p, true)).join('') || EMPTY('💬', '첫 글을 남겨 보세요.')}
-      </section>
-
-      <section class="section">
-        <div class="section-head"><h2>빛든 유튜브</h2><button class="more" type="button" data-act="go" data-go="#/praise">찬양 듣기 ›</button></div>
-        <div class="ch-grid compact">${CHANNELS.map(c => chCard(c, true)).join('')}</div>
-      </section>
-
-      <section class="section">
-        <div class="section-head"><h2>교계 소식</h2><button class="more" type="button" data-act="go" data-go="#/news">전체 보기 ›</button></div>
-        <div class="news-mini">
-          ${newsData().domestic.slice(0, 2).map(n => newsMini(n, '국내')).join('')}
-          ${newsData().world.slice(0, 1).map(n => newsMini(n, '세계')).join('')}
-        </div>
-        <div class="chips" style="margin-top:9px">
-          <button class="chip" type="button" data-act="go" data-go="#/news">국내 교계 화제</button>
-          <button class="chip" type="button" data-act="go" data-go="#/news/world">세계 교계 화제</button>
-        </div>
-      </section>
-
-      <section class="section">
-        <div class="card card-tight" style="display:flex;align-items:center;gap:12px">
-          <div style="font-size:1.5rem">🏅</div>
-          <div style="flex:1;min-width:0">
-            <b style="font-size:.9rem">오늘의 성경 퀴즈</b>
-            <p style="margin:2px 0 0;font-size:.77rem;color:var(--ink-2)">10문제로 말씀을 되새겨 보세요${S.quizBest ? ` · 최고 ${S.quizBest}/10` : ''}</p>
-          </div>
-          <button class="btn btn-sm" type="button" data-act="go" data-go="#/quiz">시작</button>
-        </div>
-      </section>
-
-      <p class="reader-hint">개역한글(1961, 퍼블릭 도메인) 본문 · 대한성서공회 표기</p>
-    `;
+    const item=todayItem(), plan=planProgress(), days=planDays(S.plan.type), di=planDayIndex(), chapters=days[di]||[];
+    const done=chapters.filter(x=>isRead(x.b,x.c)).length;
+    const shortcuts=[['#/bible','book','성경 읽기'],['#/search','search','말씀 검색'],['#/plan?t=prayer','heart','오늘 기도'],['#/praise','music','찬송 듣기'],['#/practice','pen','필사·암송'],['#/card','image','말씀 카드'],['#/study','home','가정예배'],['#/quiz','check','성경 퀴즈']];
+    const paths={book:'M3 4h7a2 2 0 0 1 2 2v15a4 4 0 0 0-4-2H3z M21 4h-7a2 2 0 0 0-2 2v15a4 4 0 0 1 4-2h5z',search:'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',heart:'M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z',music:'M9 18V5l12-3v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M21 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0',pen:'M4 20l4-1L21 6l-3-3L5 16z M14 7l3 3',image:'M3 3h18v18H3z M3 17l6-6 4 4 3-3 5 5',home:'M2 11 12 3l10 8 M5 9v12h14V9 M10 21v-7h4v7',check:'M5 3h14v18H5z M8 12l3 3 5-6'};
+    view.innerHTML=`<div class="home-v4"><header class="hv-heading"><span>${dateKo(todayKey())} · ${DAYS[new Date().getDay()]}</span><h1>오늘, 말씀과 함께</h1><p>말씀으로 시작하는 하루</p></header>
+    ${item?`<article class="hv-verse"><div class="hv-kicker">오늘의 말씀 <span>✝</span></div><h2>${esc(item.title)}</h2><div class="verse-body">${todayVersesHtml(item)}</div><p class="hv-ref">${esc(item.label)}</p><div class="hv-actions"><button data-act="go" data-go="#/bible/${item.book}/${item.chapter}">본문 읽기</button><button data-act="card" data-b="${item.book}" data-c="${item.chapter}" data-v="${item.range}">카드 공유</button><button data-act="today-next" aria-label="다음 말씀">›</button></div></article>`:''}
+    <section class="hv-section"><h2>말씀 생활</h2><div class="hv-grid">${shortcuts.map(([url,ic,label])=>`<button data-act="go" data-go="${url}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[ic]}"/></svg><span>${label}</span></button>`).join('')}</div></section>
+    <section class="hv-section"><h2>나의 통독 <button data-act="go" data-go="#/plan">전체 보기 ›</button></h2><div class="hv-progress"><div><strong>${PLAN_LIST[S.plan.type].name}</strong><span>${plan.pct}%</span></div><progress value="${plan.pct}" max="100"></progress><p>오늘 ${done}/${chapters.length}장 · 전체 ${plan.done}/${plan.total}장</p><button data-act="go" data-go="#/plan">오늘의 통독 시작</button></div></section>
+    ${item?`<section class="hv-section"><h2>오늘의 묵상과 기도</h2><div class="hv-progress"><p>${esc(item.easy)}</p><details><summary>오늘의 기도 읽기</summary><p>${esc(item.prayer)}</p><p>${esc(item.action)}</p></details></div></section>`:''}
+    <section class="hv-section"><h2>마음에 필요한 말씀</h2><div class="chips">${(MOODS||[]).map(m=>`<button class="chip" data-act="mood" data-key="${m.key}">${esc(m.label)}</button>`).join('')}</div></section>
+    <div class="hv-links"><button data-act="heroes-all">믿음의 선배 ›</button><button data-act="go" data-go="#/share">은혜 나눔 ›</button><button data-act="go" data-go="#/news">교계 소식 ›</button></div></div>`;
   }
 
   function todayCard(item) {
