@@ -37,7 +37,7 @@
     highlight: {}, bookmarks: [], notes: {}, read: {},
     prayers: [], gratitude: [],
     posts: [], votes: {}, comments: {},
-    quizBest: 0,
+    quizBest: 0, practice: {},
     plan: { type: 'year', start: '' },
     lastRead: { b: 'psa', c: 23 },
     heroOffset: 0, todayOffset: 0, todayOffsetDay: 0
@@ -353,7 +353,7 @@
         <div class="greeting-txt">
           <span class="hello">${dateKo(todayKey())} ${DAYS[new Date().getDay()]}</span>
           <h1>오늘도 말씀과 함께</h1>
-          <p>가족이 함께 읽는 하루의 말씀</p>
+          <p>하루의 시작은 말씀으로, 마침은 기도로</p>
         </div>
       </div>
 
@@ -363,9 +363,10 @@
         <button type="button" data-act="go" data-go="#/bible"><span class="qi">📖</span>성경 읽기</button>
         <button type="button" data-act="go" data-go="#/plan"><span class="qi">🕊</span>통독·기도</button>
         <button type="button" data-act="go" data-go="#/plan?t=prayer"><span class="qi">🙏</span>기도 제목</button>
-        <button type="button" data-act="go" data-go="#/share"><span class="qi">💬</span>은혜나눔</button>
+        <button type="button" data-act="go" data-go="#/praise"><span class="qi">🎵</span>찬송 듣기</button>
       </div>
 
+      <div class="quick"><button data-act="go" data-go="#/search">말씀 검색</button><button data-act="go" data-go="#/practice">필사·암송</button><button data-act="go" data-go="#/card">말씀 카드</button><button data-act="go" data-go="#/study">교리·가정예배</button></div>
       <section class="section">
         <div class="section-head"><h2>오늘의 통독</h2><button class="more" type="button" data-act="go" data-go="#/plan">전체 보기 ›</button></div>
         <div class="card">
@@ -549,12 +550,13 @@
     else if (mode === 'note') html = readerNote(b, c, cm);
     else html = readerNiv(b, c);
     body.innerHTML = html + chapterNav(b, c);
+    const target = Number(route.q.get("v")); if(target>0){const row=body.querySelector(`[data-v="${target}"]`);if(row){row.style.outline="2px solid var(--sage)";row.scrollIntoView({block:"center"});}}
   }
 
   function readerShell(book, c, mode) {
     return `
       <div class="reader-top">
-        <div class="reader-bar">
+        <div class="reader-bar"><button class="icon-btn" data-act="go" data-go="#/search" aria-label="말씀 검색">⌕</button>
           <button class="reader-title" type="button" data-act="pick-book">
             <span>${esc(book.name)} ${c}장</span><span class="chev">▾</span>
           </button>
@@ -946,7 +948,7 @@
     const list = praiseTag === '전체' ? HYMNS : HYMNS.filter(h => h.tag === praiseTag);
     view.innerHTML = `
       <div class="page-head">
-        <h1>찬양</h1>
+        <h1>찬양</h1><div class="card"><h2>공회찬송 듣기</h2><p>총공회 목회연구소 · 찬송 목록 및 연속 재생</p><a class="btn btn-primary" href="https://pkists.net/hymns/" target="_blank" rel="noopener noreferrer">공회찬송 바로 듣기 ↗</a></div>
         <p>@빛든강 찬양 · 빛든 유튜브 채널 바로 듣기</p>
       </div>
       <div class="channel-hero">
@@ -1236,7 +1238,7 @@
       <div class="card" style="margin-top:12px">
         <div style="display:flex;align-items:center;gap:10px">
           <div style="flex:1">
-            <b style="font-size:.92rem">글씨 크기</b>
+            <b style="font-size:.92rem">글씨 크기</b><button class="btn btn-sm" data-act="senior">큰 글씨 모드</button>
             <p style="margin:2px 0 0;font-size:.77rem;color:var(--ink-2)">어르신도 편하게 읽도록</p>
           </div>
           <button class="icon-btn" type="button" data-act="font-down" aria-label="글씨 작게">A−</button>
@@ -1509,6 +1511,7 @@
         } else go(d.go);
         break;
       }
+      case 'senior': setFont(S.fs === 4 ? 2 : 4); break;
       case 'font-up': setFont(S.fs + 1); break;
       case 'font-down': setFont(S.fs - 1); break;
       case 'today-next': S.todayOffset = (S.todayOffset || 0) + 1; save(); render(); break;
@@ -1758,6 +1761,8 @@
   /* ── 폼 ───────────────────────────────── */
   function handleForm(kind, form) {
     const fd = new FormData(form);
+    if(kind === 'fullsearch'){ runSearch(String(fd.get('q')||'').trim()); return; }
+    if(kind === 'practice'){ S.practice = S.practice || {}; S.practice[todayKey()] = {copy:String(fd.get('copy')||''),memory:String(fd.get('memory')||'')}; save(); toast('오늘의 필사·암송을 저장했습니다'); return; }
     if (kind === 'note') {
       const k = `${form.dataset.b}.${form.dataset.c}.${form.dataset.v}`;
       const text = String(fd.get('text') || '').trim();
@@ -1881,6 +1886,26 @@
     document.documentElement.dataset.fs = S.fs || 2;
   }
   let lastRouteKey = null;
+
+  function pageSearch(){
+    view.innerHTML=`<div class="page-head"><h1>성경 검색</h1><p>단어 또는 장절을 입력하세요.</p></div><form class="card" data-form="fullsearch"><div class="field"><label>말씀 검색</label><input name="q" required placeholder="사랑 또는 요한복음 3:16"></div><button class="btn btn-primary">검색</button></form><div id="searchResults" aria-live="polite"></div>`;
+  }
+  async function runSearch(q){
+    const host=$('#searchResults'); if(!host||!q)return;
+    const m=/^(.+?)\s*(\d+)(?::(\d+))?$/.exec(q);
+    if(m){const name=m[1].trim();const b=BOOKS.find(x=>x.name===name||x.short===name);if(b&&+m[2]>=1&&+m[2]<=b.chapters){S.trans='kr';save();go('#/bible/'+b.id+'/'+m[2]+(m[3]?'?v='+m[3]:''));return;}}
+    host.textContent='성경 전체를 검색하고 있습니다…';let hits=[],failed=0;
+    for(const b of BOOKS){if(!host.isConnected)return;try{const d=await loadBook(b.id);for(let c=0;c<d.chapters.length;c++){for(let v=0;v<d.chapters[c].length;v++){const t=d.chapters[c][v];if(t.includes(q)&&hits.length<100)hits.push({b:b.id,c:c+1,v:v+1,t});}}}catch(e){failed++;}if(hits.length>=100)break;}
+    host.innerHTML='<p>검색 결과 '+hits.length+(hits.length===100?'개 이상':'개')+(failed?' · 일부 본문 연결 실패':'')+'</p>'+hits.map(x=>`<button class="card" style="display:block;width:100%;text-align:left" data-act="go" data-go="#/bible/${x.b}/${x.c}?v=${x.v}"><b>${esc(refLabel(x.b,x.c,x.v))}</b><p>${esc(x.t)}</p></button>`).join('');
+  }
+  function pagePractice(){
+    const p=(S.practice||{})[todayKey()]||{};view.innerHTML='<p>오늘의 말씀을 불러오는 중…</p>';
+    ensureStatic().then(()=>{if(parseRoute().p[0]!=='practice')return;const item=todayItem();view.innerHTML=`<div class="page-head"><h1>오늘의 필사·암송</h1><p>${todayKey()}</p></div>${item?todayCard(item):''}<form class="card" data-form="practice"><div class="field"><label>말씀 필사</label><textarea name="copy" rows="5">${esc(p.copy||'')}</textarea></div><div class="field"><label>말씀을 보지 않고 암송해 보세요</label><textarea name="memory" rows="4">${esc(p.memory||'')}</textarea></div><button class="btn btn-primary">오늘 기록 저장</button></form><p>기록한 날: ${Object.keys(S.practice||{}).length}일</p><button class="btn" onclick="window.print()">인쇄</button>`;});
+  }
+  function pageStudy(){
+    view.innerHTML=`<div class="page-head"><h1>교리공부 · 가정예배</h1><p>성경을 중심으로 함께 배우는 시간</p></div><div class="card"><h2>기초 교리</h2><details><summary>하나님과 창조</summary><p>하나님은 천지의 창조주이십니다.</p><button class="btn" data-act="go" data-go="#/bible/gen/1">창세기 1장</button></details><details><summary>죄와 구원</summary><p>구원은 하나님의 은혜로 주어집니다.</p><button class="btn" data-act="go" data-go="#/bible/eph/2">에베소서 2장</button></details><details><summary>믿음과 사랑</summary><p>믿음은 사랑의 실천으로 이어집니다.</p><button class="btn" data-act="go" data-go="#/bible/1co/13">고린도전서 13장</button></details></div><div class="card"><h2>가정예배 순서</h2><p>1. 시작 기도　2. 찬송　3. 성경 읽기　4. 말씀 나눔　5. 합심 기도</p><button class="btn" data-act="go" data-go="#/praise">찬송 선택</button> <button class="btn" data-act="go" data-go="#/home">오늘의 말씀</button><p>나눔 질문: 오늘 말씀에서 무엇을 배우고 실천할까요?</p></div><button class="btn btn-primary" data-act="go" data-go="#/quiz">성경 퀴즈 시작</button>`;
+  }
+
   function render() {
     const r = parseRoute();
     const rk = r.p.join('/') + '?' + r.q.toString();
@@ -1902,6 +1927,9 @@
       else if (key === 'share') pageShare(r);
       else if (key === 'news') pageNews(r);
       else if (key === 'me') pageMe(r);
+      else if (key === 'search') pageSearch();
+      else if (key === 'practice') pagePractice();
+      else if (key === 'study') pageStudy();
       else if (key === 'quiz') pageQuiz();
       else if (key === 'card') pageCard(r);
       else pageHome();
