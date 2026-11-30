@@ -277,9 +277,9 @@
   document.addEventListener('click', e => {
     const closer = e.target.closest('[data-sheet-close]');
     if (closer) { e.preventDefault(); closeSheet(); return; }
-    const el = e.target.closest('[data-act]');
+    const el = e.target.closest('[data-act], [data-go]');
     if (!el) return;
-    const act = el.dataset.act;
+    const act = el.dataset.act || (el.dataset.go ? 'go' : 'noop');
     if (act === 'noop') return;
     handleAction(act, el, e);
   });
