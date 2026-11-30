@@ -730,3 +730,20 @@ img{max-width:100%;display:block}
 }
 .ch-card .ch-btns a:first-child{background:#8C5B12;border-color:#8C5B12;color:#FFF6E6}
 .ch-card.compact small{display:none}
+
+/* 2.0 — white / olive, accessible reading */
+:root{--bg:#fff;--bg-soft:#f4f6f1;--bg-deep:#e4e9df;--ink:#20251f;--ink-2:#414a3e;--ink-3:#596456;--line:#e1e6de;--line-2:#cbd4c7;--gold:#526b48;--gold-dark:#40583a;--gold-soft:#eaf0e6;--sage:#526b48;--shadow:0 6px 20px #24351b0c;--shadow-sm:0 2px 8px #24351b08}
+body{background:#fff}
+.topbar,.tabbar{background:#fff;border-color:var(--line)}
+.brand-mark{background:#eaf0e6;color:#40583a;box-shadow:none}
+.brand-text strong,.greeting-txt h1{color:var(--ink)}
+.greeting{margin:8px 0 16px}.greeting-txt h1{font-size:1.35rem}
+.today{background:#f4f7f1;border-color:#d9e3d4;padding:20px}
+.today::after{display:none}.today .prayer{background:#fff;border-color:var(--line)}
+.verse-body{color:#20251f;font-size:1.12rem;line-height:1.9}
+.card{box-shadow:none}.icon-btn{min-width:44px;min-height:44px;background:#fff}
+.quick button,.btn,.chip{min-height:44px}
+.tag{background:#eaf0e6;color:#40583a}
+html[data-fs="4"] .vt{font-size:1.2rem;line-height:1.9}
+html[data-fs="4"] .tab{min-height:60px}
+@media(max-width:480px){.view{padding:14px 12px 30px}.today{padding:16px}.top-actions{gap:2px}}
