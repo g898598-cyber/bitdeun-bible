@@ -1389,7 +1389,7 @@
           <button class="icon-btn" type="button" data-act="go" data-go="#/home" aria-label="뒤로">‹</button>
           <h1 style="margin:0">말씀카드</h1>
         </div>
-        <p>${refLabel(cardState.b, cardState.c, cardState.v)} · 개역한글</p>
+        <p>${cardRefLabel()} · 개역한글</p>
       </div>
       <div class="card-preview-wrap"><canvas id="cardCanvas" width="1080" height="1350" aria-label="말씀카드 미리보기"></canvas></div>
       <div style="font-size:.76rem;font-weight:800;color:var(--ink-2);margin:2px 0 6px">배경</div>
@@ -1580,7 +1580,25 @@
         break;
       }
       case 'card-save': saveCard(false); break;
+      case 'card': {
+        // 홈·본문의 '카드 공유' → 말씀카드 화면으로(구절 정보를 그대로 넘긴다)
+        const qs = new URLSearchParams();
+        if (d.b) qs.set('b', d.b);
+        if (d.c) qs.set('c', d.c);
+        if (d.v) qs.set('v', d.v);
+        go('#/card' + (qs.toString() ? '?' + qs.toString() : ''));
+        break;
+      }
       case 'card-share': saveCard(true); break;
+      case 'card-download': {
+        const cv = $('#cardCanvas');
+        downloadCard(cv ? cv.toDataURL('image/png') : '', d.name);
+        break;
+      }
+      case 'card-copy': {
+        copyText(cardShareText()).then(ok => toast(ok ? '말씀을 복사했습니다' : '복사가 되지 않았습니다'));
+        break;
+      }
       case 'backup-download': {
         download(`빛든말씀-백업-${todayKey()}.json`, JSON.stringify(S, null, 1));
         toast('백업 파일을 저장했습니다'); break;
@@ -1623,22 +1641,78 @@
   function saveCard(share) {
     const cv = $('#cardCanvas');
     if (!cv) return;
-    cv.toBlob(blob => {
-      if (!blob) { toast('이미지를 만들지 못했습니다'); return; }
-      const file = new File([blob], `빛든말씀-${todayKey()}.png`, { type: 'image/png' });
-      if (share && navigator.canShare && navigator.canShare({ files: [file] })) {
-        navigator.share({ files: [file], text: '빛든말씀 말씀카드' }).catch(() => downloadCard(blob));
-      } else {
-        downloadCard(blob);
-      }
-    }, 'image/png');
+    let dataUrl = '';
+    try { dataUrl = cv.toDataURL('image/png'); } catch (e) { dataUrl = ''; }
+    const name = `빛든말씀-${todayKey()}.png`;
+
+    // 1) 안드로이드 앱 — 네이티브 공유/저장(사진첩 저장 + 카카오톡·문자 공유 시트)
+    if (window.SMDNative) {
+      try {
+        const b64 = dataUrl.split(',')[1] || '';
+        if (share) {
+          const ok = window.SMDNative.shareImage(b64, cardShareText());
+          if (!ok) openCardFallback(dataUrl, name);
+        } else {
+          const ok = window.SMDNative.saveImage(b64, name);
+          toast(ok ? '카드를 사진첩에 저장했습니다' : '저장하지 못했습니다');
+        }
+        return;
+      } catch (e) { /* 아래 브라우저 방식으로 */ }
+    }
+
+    // 2) 브라우저 — 파일 공유 → 텍스트 공유 → 저장/복사 안내
+    if (share && navigator.share) {
+      let file = null;
+      try { file = dataUrlToFile(dataUrl, name); } catch (e) { file = null; }
+      const payload = file && (!navigator.canShare || navigator.canShare({ files: [file] }))
+        ? { files: [file], text: cardShareText() }
+        : { text: cardShareText() };
+      navigator.share(payload).catch(() => openCardFallback(dataUrl, name));
+      return;
+    }
+    if (!share) { downloadCard(dataUrl, name); return; }
+    openCardFallback(dataUrl, name);
   }
-  function downloadCard(blob) {
+
+  function cardRefLabel() {
+    if (!cardState) return '';
+    const bk = BMAP[cardState.b];
+    return `${bk ? bk.name : cardState.b} ${cardState.c}:${cardState.v}`;
+  }
+
+  function cardShareText() {
+    if (!cardState) return '빛든말씀 말씀카드';
+    return `${cardRefLabel()} 개역한글 · 빛든말씀`;
+  }
+
+  function dataUrlToFile(dataUrl, name) {
+    const bin = atob((dataUrl.split(',')[1] || ''));
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return new File([arr], name, { type: 'image/png' });
+  }
+
+  /* 공유 시트를 쓸 수 없을 때: 카드 이미지를 그대로 띄우고 저장·복사 길을 준다 */
+  function openCardFallback(dataUrl, name) {
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>말씀카드 공유</h2>
+      <p class="sub">아래 이미지를 길게 눌러 저장하거나, 이 기기의 공유 기능을 이용해 주세요.</p>
+      <img src="${dataUrl}" alt="말씀카드" style="width:100%;border-radius:14px;border:1px solid var(--line);margin:6px 0 12px" />
+      <div class="today-actions">
+        <button class="btn btn-primary" type="button" data-act="card-download" data-name="${esc(name)}">이미지 저장</button>
+        <button class="btn" type="button" data-act="card-copy">말씀 복사</button>
+      </div>
+      <p style="font-size:.8rem;color:var(--ink-2);margin-top:10px">${esc(cardShareText())}</p>`);
+  }
+
+  function downloadCard(dataUrl, name) {
+    if (!dataUrl) { toast('이미지를 만들지 못했습니다'); return; }
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `빛든말씀-말씀카드-${todayKey()}.png`;
+    a.href = dataUrl;
+    a.download = name || `빛든말씀-말씀카드-${todayKey()}.png`;
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
     toast('카드를 저장했습니다 (사진첩에서 확인)');
   }
 

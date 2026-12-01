@@ -107,14 +107,7 @@ window.SMD_CARD_BGS = [
     lines.forEach((ln, i) => {
       ctx.font = `600 ${size}px "Noto Serif KR","Nanum Myeongjo","Batang",serif`;
       ctx.fillText(ln.l, W / 2, y);
-      if (i === 0) {
-        // 첫 줄 절 번호
-        ctx.font = '600 22px "Noto Sans KR",sans-serif';
-        ctx.fillStyle = bg.sub;
-        const w = ctx.measureText(ln.l).width;
-        ctx.fillText(String(ln.v), W / 2 - w / 2 - 16, y - size * 0.72);
-        ctx.fillStyle = bg.ink;
-      }
+      // 절 번호·각주 같은 작은 숫자는 카드에 넣지 않는다(본문만 깔끔하게)
       y += lineH;
     });
 
