@@ -90,27 +90,33 @@ def mobile_run(tag, vw, vh):
         c.overflow("홈")
         c.shot("01-home")
         # 첫 화면에 오늘의 말씀 카드가 보이는지
-        box = page.evaluate("""() => { const el=document.querySelector('.today'); if(!el) return null;
+        box = page.evaluate("""() => { const el=document.querySelector('.hm-verse'); if(!el) return null;
             const r=el.getBoundingClientRect(); return {top:r.top, bottom:r.bottom, vh:window.innerHeight,
-            titleVisible: !!document.querySelector('.today h2') && document.querySelector('.today h2').getBoundingClientRect().top < window.innerHeight}; }""")
+            titleVisible: !!document.querySelector('.hm-verse h2') && document.querySelector('.hm-verse h2').getBoundingClientRect().top < window.innerHeight}; }""")
         if box and box["top"] < vh * 0.5 and box["titleVisible"]:
             ok(f"[{tag}] 첫 화면에 오늘의 말씀 노출 (top={int(box['top'])}px)")
         else:
             bad(f"[{tag}] 첫 화면에 오늘의 말씀 미노출 {box}")
-        if page.locator(".today .verse-body").count() > 0:
+        if page.locator(".hm-verse .verse-body").count() > 0:
             ok(f"[{tag}] 오늘의 본문 렌더링")
         else:
             bad(f"[{tag}] 오늘의 본문 없음")
-        if page.locator("text=오늘의 믿음의 선배").count() > 0:
+        if page.locator("[data-act='heroes-all']").count() > 0:
             ok(f"[{tag}] 믿음의 선배 섹션")
         else:
             bad(f"[{tag}] 믿음의 선배 섹션 없음")
 
-        # 선배 다음
-        before = page.locator(".section").nth(2).inner_text()[:40]
-        c.click("[data-act='hero-next']")
+        # 믿음의 선배 전체 보기 시트
+        c.click("[data-act='heroes-all']")
+        page.wait_for_timeout(500)
+        if page.locator("#sheet .sub").count() >= 1 and "선배" in page.locator("#sheet h2").inner_text():
+            ok(f"[{tag}] 믿음의 선배 시트")
+        else:
+            bad(f"[{tag}] 믿음의 선배 시트 없음")
         c.flush("믿음의선배")
-        c.shot("02-home-hero-next")
+        c.shot("02-home-heroes")
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(350)
 
         # 상황별 말씀 시트
         c.click("[data-act='mood']")
@@ -253,7 +259,7 @@ def mobile_run(tag, vw, vh):
         else:
             bad(f"[{tag}] 통독 체크 실패")
 
-        c.click("[data-act='go'][data-go='#/plan?t=prayer']")
+        c.click("[data-act='go'][data-go='#/prayer']")
         page.wait_for_timeout(500)
         page.fill("#pTitle", "아이들의 신앙을 위해")
         page.fill("#pBody", "세 아이가 말씀 안에서 자라도록 기도합니다.")
@@ -269,9 +275,13 @@ def mobile_run(tag, vw, vh):
             ok(f"[{tag}] 응답 기록")
         else:
             bad(f"[{tag}] 응답 기록 실패")
+        if page.locator(".pcal-cell[data-date]").count() >= 28:
+            ok(f"[{tag}] 기도 달력 {page.locator('.pcal-cell[data-date]').count()}칸")
+        else:
+            bad(f"[{tag}] 기도 달력 없음")
         c.shot("13-plan-prayer")
 
-        c.click("[data-act='go'][data-go='#/plan?t=gratitude']")
+        goto(page, "#/plan?t=gratitude", 500)
         page.wait_for_timeout(500)
         page.fill("#gText", "아이들이 웃으며 학교에 갔다.")
         c.click("[data-form='gratitude'] button[type='submit']")

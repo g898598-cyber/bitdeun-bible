@@ -42,9 +42,10 @@ window.SMD_CARD_BGS = [
       loadImg(base + 'deco-sprig.png'),
       loadImg(base + 'deco-heart.png'),
       loadImg(base + 'deco-cross.png'),
-      loadImg(base + 'paper.jpg')
-    ]).then(([spray, sprig, heart, cross, paper]) => {
-      IMG.spray = spray; IMG.sprig = sprig; IMG.heart = heart; IMG.cross = cross; IMG.paper = paper;
+      loadImg(base + 'paper.jpg'),
+      loadImg(base + 'stamp-bitdeun.png')
+    ]).then(([spray, sprig, heart, cross, paper, stamp]) => {
+      IMG.spray = spray; IMG.sprig = sprig; IMG.heart = heart; IMG.cross = cross; IMG.paper = paper; IMG.stamp = stamp;
       if (document.fonts && document.fonts.load) {
         const jobs = [];
         try {
@@ -214,7 +215,23 @@ window.SMD_CARD_BGS = [
     ctx.globalAlpha = 1;
   }
 
-  function drawSeal(ctx, x, y, s, bg, seed) {
+  /* 붉은 직인 — 사용자가 준 실제 인주 도장(가로형)을 그대로 찍는다 */
+  function drawSeal(ctx, W, H, bg) {
+    if (IMG.stamp) {
+      const w = Math.min(320, W * 0.30);
+      const h = w * IMG.stamp.height / IMG.stamp.width;
+      const x = W - w - 74;
+      const y = H - h - 148;
+      ctx.save();
+      ctx.globalAlpha = 0.95;
+      ctx.translate(x + w / 2, y + h / 2);
+      ctx.rotate(-4.5 * Math.PI / 180);
+      ctx.drawImage(IMG.stamp, -w / 2, -h / 2, w, h);
+      ctx.restore();
+      return;
+    }
+    // 이미지를 못 불러왔을 때만: 글자로 낙관을 그린다
+    const s = 116, x = W - 170, y = H - 226, seed = 17;
     ctx.save();
     ctx.translate(x + s / 2, y + s / 2);
     ctx.rotate(-4 * Math.PI / 180);
@@ -223,24 +240,6 @@ window.SMD_CARD_BGS = [
     ctx.fillStyle = bg.seal;
     roundRect(ctx, 0, 0, s, s, s * 0.07);
     ctx.fill();
-    // 인주가 덜 찍힌 느낌
-    ctx.globalAlpha = 0.16;
-    ctx.fillStyle = bg.sealInk;
-    let r = seed;
-    const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
-    for (let i = 0; i < 14; i++) {
-      const rr = rnd() * s * 0.05 + 1;
-      ctx.beginPath();
-      ctx.arc(rnd() * s, rnd() * s, rr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    // 테두리
-    ctx.globalAlpha = 0.55;
-    ctx.strokeStyle = bg.sealInk;
-    ctx.lineWidth = s * 0.035;
-    roundRect(ctx, s * 0.1, s * 0.1, s * 0.8, s * 0.8, s * 0.03);
-    ctx.stroke();
-    // 낙관 글씨 2×2
     ctx.globalAlpha = 0.97;
     ctx.fillStyle = bg.sealInk;
     ctx.textAlign = 'center';
@@ -249,9 +248,7 @@ window.SMD_CARD_BGS = [
     ctx.font = `${fs}px "${F_JUA}","${F_BRUSH}",serif`;
     const chars = ['빛', '든', '말', '씀'];
     for (let i = 0; i < 4; i++) {
-      const cx = s * (0.29 + (i % 2) * 0.42);
-      const cy = s * (0.30 + Math.floor(i / 2) * 0.40);
-      ctx.fillText(chars[i], cx, cy);
+      ctx.fillText(chars[i], s * (0.29 + (i % 2) * 0.42), s * (0.30 + Math.floor(i / 2) * 0.40));
     }
     ctx.restore();
     ctx.globalAlpha = 1;
@@ -383,7 +380,7 @@ window.SMD_CARD_BGS = [
     ctx.globalAlpha = 1;
 
     /* 붉은 낙관 */
-    drawSeal(ctx, W - 170, H - 226, 116, bg, 17);
+    drawSeal(ctx, W, H, bg);
 
     /* 가장자리 여백 정리(사방 살짝 어둡게) */
     const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.34, W / 2, H / 2, W * 0.78);

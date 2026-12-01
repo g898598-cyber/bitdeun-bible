@@ -40,7 +40,8 @@
     quizBest: 0, practice: {},
     plan: { type: 'year', start: '' },
     lastRead: { b: 'psa', c: 23 },
-    heroOffset: 0, todayOffset: 0, todayOffsetDay: 0
+    heroOffset: 0, todayOffset: 0, todayOffsetDay: 0,
+    ttsRate: 1, ttsAuto: true, ttsFollow: true
   };
 
   function loadState() {
@@ -216,9 +217,10 @@
     const k = p[0] || 'home';
     if (k === 'bible') return 'bible';
     if (k === 'plan') return 'plan';
+    if (k === 'prayer') return 'prayer';
     if (k === 'praise') return 'praise';
     if (k === 'share') return 'share';
-    if (k === 'news') return 'home';
+    if (k === 'news' || k === 'mission') return 'home';
     if (k === 'me' || k === 'card' || k === 'quiz') return 'me';
     return 'home';
   }
@@ -336,18 +338,140 @@
   const EMPTY = (ic, txt) => `<div class="empty"><span class="e-ic">${ic}</span>${txt}</div>`;
 
   /* ── 홈 ───────────────────────────────── */
+  function hotVideos() { return window.SMD_HOT_VIDEOS || []; }
+
+  function videoCard(v) {
+    return `<button class="vid-card" type="button" data-act="video-open" data-id="${v.id}" data-title="${esc(v.title)}">
+      <span class="vid-thumb">
+        <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
+        <span class="vid-play" aria-hidden="true">▶</span>
+        <span class="vid-badge ${esc(v.color || 'gold')}">${esc(v.tag || '영상')}</span>
+      </span>
+      <span class="vid-t">${esc(v.title)}</span>
+      <span class="vid-ch">${esc(v.ch || '빛든 유튜브')} · 바로 재생</span>
+    </button>`;
+  }
+
+  function homeNewsCard(n, i) {
+    return `<button class="hn-card c${i % 3}" type="button" data-act="go" data-go="#/news">
+      <span class="hn-top"><span class="hn-src">${esc(n.source)}</span>${n.hot ? '<span class="hn-hot">화제</span>' : ''}</span>
+      <span class="hn-t">${esc(n.title)}</span>
+      <span class="hn-date">${esc(n.date)}</span>
+      <span class="hn-open">원문 보기 ›</span>
+    </button>`;
+  }
+
   function pageHome() {
-    const item=todayItem(), plan=planProgress(), days=planDays(S.plan.type), di=planDayIndex(), chapters=days[di]||[];
-    const done=chapters.filter(x=>isRead(x.b,x.c)).length;
-    const shortcuts=[['#/bible','book','성경 읽기'],['#/search','search','말씀 검색'],['#/plan?t=prayer','heart','오늘 기도'],['#/praise','music','찬송 듣기'],['#/practice','pen','필사·암송'],['#/card','image','말씀 카드'],['#/study','home','가정예배'],['#/quiz','check','성경 퀴즈']];
-    const paths={book:'M3 4h7a2 2 0 0 1 2 2v15a4 4 0 0 0-4-2H3z M21 4h-7a2 2 0 0 0-2 2v15a4 4 0 0 1 4-2h5z',search:'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',heart:'M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z',music:'M9 18V5l12-3v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M21 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0',pen:'M4 20l4-1L21 6l-3-3L5 16z M14 7l3 3',image:'M3 3h18v18H3z M3 17l6-6 4 4 3-3 5 5',home:'M2 11 12 3l10 8 M5 9v12h14V9 M10 21v-7h4v7',check:'M5 3h14v18H5z M8 12l3 3 5-6'};
-    view.innerHTML=`<div class="home-v4"><header class="hv-heading"><span>${dateKo(todayKey())} · ${DAYS[new Date().getDay()]}</span><h1>오늘, 말씀과 함께</h1><p>말씀으로 시작하는 하루</p></header>
-    ${item?`<article class="hv-verse"><div class="hv-kicker">오늘의 말씀 <span>✝</span></div><h2>${esc(item.title)}</h2><div class="verse-body">${todayVersesHtml(item)}</div><p class="hv-ref">${esc(item.label)}</p><div class="hv-actions"><button data-act="go" data-go="#/bible/${item.book}/${item.chapter}">본문 읽기</button><button data-act="card" data-b="${item.book}" data-c="${item.chapter}" data-v="${item.range}">카드 공유</button><button data-act="today-next" aria-label="다음 말씀">›</button></div></article>`:''}
-    <section class="hv-section"><h2>말씀 생활</h2><div class="hv-grid">${shortcuts.map(([url,ic,label])=>`<button data-act="go" data-go="${url}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[ic]}"/></svg><span>${label}</span></button>`).join('')}</div></section>
-    <section class="hv-section"><h2>나의 통독 <button data-act="go" data-go="#/plan">전체 보기 ›</button></h2><div class="hv-progress"><div><strong>${PLAN_LIST[S.plan.type].name}</strong><span>${plan.pct}%</span></div><progress value="${plan.pct}" max="100"></progress><p>오늘 ${done}/${chapters.length}장 · 전체 ${plan.done}/${plan.total}장</p><button data-act="go" data-go="#/plan">오늘의 통독 시작</button></div></section>
-    ${item?`<section class="hv-section"><h2>오늘의 묵상과 기도</h2><div class="hv-progress"><p>${esc(item.easy)}</p><details><summary>오늘의 기도 읽기</summary><p>${esc(item.prayer)}</p><p>${esc(item.action)}</p></details></div></section>`:''}
-    <section class="hv-section"><h2>자연 속에서 만나는 말씀</h2><div class="hv-landscapes"><button class="hv-landscape" data-act="go" data-go="#/bible">말씀 읽기</button><button class="hv-landscape" data-act="go" data-go="#/plan?t=prayer">고요한 기도</button><button class="hv-landscape" data-act="go" data-go="#/praise">찬송 듣기</button><button class="hv-landscape" data-act="go" data-go="#/practice">말씀 필사</button></div></section><section class="hv-section"><h2>마음에 필요한 말씀</h2><div class="chips">${(MOODS||[]).map(m=>`<button class="chip" data-act="mood" data-key="${m.key}">${esc(m.label)}</button>`).join('')}</div></section>
-    <div class="hv-links"><button data-act="heroes-all">믿음의 선배 ›</button><button data-act="go" data-go="#/share">은혜 나눔 ›</button><button data-act="go" data-go="#/news">교계 소식 ›</button></div></div>`;
+    const item = todayItem(), plan = planProgress(), days = planDays(S.plan.type), di = planDayIndex(), chapters = days[di] || [];
+    const done = chapters.filter(x => isRead(x.b, x.c)).length;
+    const d = new Date();
+    const nd = newsData();
+    const news3 = (nd.domestic || []).slice().sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0)).slice(0, 3);
+    const quick = [
+      ['#/search', 'search', '말씀 검색'],
+      ['#/card', 'image', '말씀 카드'],
+      ['#/practice', 'pen', '필사·암송'],
+      ['#/study', 'home', '가정예배'],
+      ['#/quiz', 'check', '성경 퀴즈'],
+      ['#/me', 'heart', '내 묵상'],
+      ['#/me/backup', 'save', '기록 백업'],
+      ['widget', 'phone', '말씀 위젯']
+    ];
+    const paths = {
+      book: 'M3 4h7a2 2 0 0 1 2 2v15a4 4 0 0 0-4-2H3z M21 4h-7a2 2 0 0 0-2 2v15a4 4 0 0 1 4-2h5z',
+      search: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
+      heart: 'M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z',
+      music: 'M9 18V5l12-3v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M21 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
+      pen: 'M4 20l4-1L21 6l-3-3L5 16z M14 7l3 3',
+      image: 'M3 3h18v18H3z M3 17l6-6 4 4 3-3 5 5',
+      home: 'M2 11 12 3l10 8 M5 9v12h14V9 M10 21v-7h4v7',
+      check: 'M5 3h14v18H5z M8 12l3 3 5-6',
+      save: 'M4 4h13l3 3v13H4z M8 4v6h8V4 M8 20v-6h8v6',
+      phone: 'M7 2h10v20H7z M10 5h4 M11 19h2'
+    };
+    view.innerHTML = `<div class="hm">
+
+      <header class="hm-head">
+        <span class="hm-date">${dateKo(todayKey())} · ${DAYS[d.getDay()]}</span>
+        <h1>오늘도 말씀과 함께</h1>
+        <p>어르신도 편하게 읽는 큰 글씨 성경</p>
+      </header>
+
+      ${item ? `<article class="hm-verse">
+        <div class="hm-verse-k">오늘의 말씀 <span aria-hidden="true">✝</span></div>
+        <h2>${esc(item.title)}</h2>
+        <div class="verse-body">${todayVersesHtml(item)}</div>
+        <p class="hm-ref">${esc(item.label)} · 개역한글</p>
+        <div class="hm-verse-actions">
+          <button class="hm-b1" type="button" data-act="go" data-go="#/bible/${item.book}/${item.chapter}">본문 읽기</button>
+          <button class="hm-b2" type="button" data-act="card" data-b="${item.book}" data-c="${item.chapter}" data-v="${item.range}">카드로 나누기</button>
+          <button class="hm-b3" type="button" data-act="today-next" aria-label="다음 말씀">›</button>
+        </div>
+      </article>` : ''}
+
+      <section class="hm-big">
+        <button class="hm-bigbtn gold" type="button" data-act="heroes-all">
+          <span class="hb-ic" aria-hidden="true">🕯</span>
+          <span class="hb-t"><b>믿음의 선배</b><small>오늘의 어록과 사역</small></span>
+        </button>
+        <button class="hm-bigbtn apricot" type="button" data-act="go" data-go="#/share">
+          <span class="hb-ic" aria-hidden="true">💬</span>
+          <span class="hb-t"><b>은혜나눔</b><small>간증 · 상담 · 합심기도</small></span>
+        </button>
+        <button class="hm-bigbtn sky" type="button" data-act="go" data-go="#/news">
+          <span class="hb-ic" aria-hidden="true">📰</span>
+          <span class="hb-t"><b>교계소식</b><small>국내 · 세계 교회 소식</small></span>
+        </button>
+        <button class="hm-bigbtn green" type="button" data-act="go" data-go="#/mission">
+          <span class="hb-ic" aria-hidden="true">🌿</span>
+          <span class="hb-t"><b>선교이야기</b><small>순종으로 걸어간 사람들</small></span>
+        </button>
+      </section>
+
+      <section class="hm-pray">
+        <img class="hm-pray-img" src="assets/images/family/family-pray.jpg" alt="가족이 함께 기도하는 모습">
+        <div class="hm-pray-t">
+          <b>오늘 기도</b>
+          <p>기도제목을 적으면 <strong>기도 달력</strong>에 차곡차곡 쌓입니다</p>
+        </div>
+        <button class="hm-pray-go" type="button" data-act="go" data-go="#/prayer">기도 달력 열기</button>
+      </section>
+
+      <section class="hm-sec">
+        <div class="hm-sec-head"><h2>핫이슈 영상</h2><button type="button" data-act="videos-all">전체 보기 ›</button></div>
+        <div class="hm-row">${hotVideos().slice(0, 3).map(videoCard).join('')}</div>
+        <p class="hm-note">누르면 앱 안에서 바로 재생됩니다 · 빛든 유튜브 채널</p>
+      </section>
+
+      ${news3.length ? `<section class="hm-sec">
+        <div class="hm-sec-head"><h2>교계소식</h2><button type="button" data-act="go" data-go="#/news">전체 보기 ›</button></div>
+        <div class="hm-row">${news3.map(homeNewsCard).join('')}</div>
+      </section>` : ''}
+
+      <section class="hm-sec">
+        <div class="hm-sec-head"><h2>나의 통독</h2><button type="button" data-act="go" data-go="#/plan">통독 열기 ›</button></div>
+        <div class="hm-plan">
+          <div class="hm-plan-top"><b>${PLAN_LIST[S.plan.type].name}</b><span>${plan.pct}%</span></div>
+          <div class="hm-bar"><i style="width:${plan.pct}%"></i></div>
+          <p>오늘 ${done}/${chapters.length}장 · 전체 ${plan.done}/${plan.total}장</p>
+        </div>
+      </section>
+
+      <section class="hm-sec">
+        <div class="hm-sec-head"><h2>이런 것도 있어요</h2></div>
+        <div class="hm-quick">
+          ${quick.map(([url, ic, label]) => `<button type="button" data-act="${url === 'widget' ? 'widget-help' : 'go'}" ${url === 'widget' ? '' : `data-go="${url}"`}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[ic]}"/></svg>
+            <span>${label}</span>
+          </button>`).join('')}
+        </div>
+      </section>
+
+      <section class="hm-sec">
+        <div class="hm-sec-head"><h2>마음에 필요한 말씀</h2></div>
+        <div class="chips">${(MOODS || []).map(m => `<button class="chip" type="button" data-act="mood" data-key="${m.key}">${esc(m.label)}</button>`).join('')}</div>
+      </section>
+    </div>`;
   }
 
   function todayCard(item) {
@@ -447,7 +571,8 @@
     const token = ++renderToken;
     const mode = S.trans || 'kr';
 
-    view.innerHTML = readerShell(book, c, mode) + `<div id="readerBody"></div>`;
+    view.innerHTML = readerShell(book, c, mode) + `<div id="readerBody"></div><div id="ttsHost"></div>`;
+    document.body.classList.remove('with-tts');
     const body = $('#readerBody');
     body.innerHTML = `<div class="empty">본문을 불러오는 중입니다…</div>`;
     let data;
@@ -466,6 +591,7 @@
     else if (mode === 'note') html = readerNote(b, c, cm);
     else html = readerNiv(b, c);
     body.innerHTML = html + chapterNav(b, c);
+    if (mode === 'kr' && verses.length) mountTts(b, c, verses); else unmountTts();
     const target = Number(route.q.get("v")); if(target>0){const row=body.querySelector(`[data-v="${target}"]`);if(row){row.style.outline="2px solid var(--sage)";row.scrollIntoView({block:"center"});}}
   }
 
@@ -712,7 +838,7 @@
     const t = route.q.get('t') || 'read';
     view.innerHTML = `
       <div class="page-head">
-        <h1>통독·기도</h1>
+        <h1>통독</h1>
         <p>말씀을 읽고, 기도로 이어 가는 하루</p>
       </div>
       <div class="plantabs" role="tablist">
@@ -753,7 +879,7 @@
         </div>
         <div class="today-actions">
           <button class="btn btn-sm" type="button" data-act="plan-start">오늘부터 다시 시작</button>
-          <button class="btn btn-sm" type="button" data-act="go" data-go="#/plan?t=prayer">기도 제목 쓰기</button>
+          <button class="btn btn-sm" type="button" data-act="go" data-go="#/prayer">오늘 기도하기</button>
         </div>
       </div>
       <div class="card">
@@ -765,40 +891,121 @@
       </div>`;
   }
 
-  function planPrayer() {
+  /* ── 기도 · 기도 달력 ──────────────────── */
+  let calYM = null;
+  function calMonth() {
+    if (!calYM) { const t = new Date(); calYM = { y: t.getFullYear(), m: t.getMonth() }; }
+    return calYM;
+  }
+  const PRAYER_CATS = ['가족', '건강', '일·사역', '감사', '기타'];
+  const PRAYER_CAT_CLS = { '가족': 'fam', '건강': 'health', '일·사역': 'work', '감사': 'thank', '기타': 'etc' };
+  function prayerDate(p) { return p.date || String(p.created || '').slice(0, 10) || todayKey(); }
+  function prayersOn(date) {
+    return S.prayers.filter(p => prayerDate(p) === date)
+      .sort((a, b) => (a.answered ? 1 : 0) - (b.answered ? 1 : 0) || String(a.created || '').localeCompare(String(b.created || '')));
+  }
+  function prayerCalHtml() {
+    const { y, m } = calMonth();
+    const startDow = new Date(y, m, 1).getDay();
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    const prevLast = new Date(y, m, 0).getDate();
+    const cells = [];
+    for (let i = startDow - 1; i >= 0; i--) cells.push({ d: prevLast - i, out: true });
+    for (let d = 1; d <= lastDay; d++) cells.push({ d, out: false, date: `${y}-${pad(m + 1)}-${pad(d)}` });
+    while (cells.length % 7 !== 0) cells.push({ d: cells.filter(c => c.out && !c.date).length + 1, out: true });
+    const tk = todayKey();
+    const dow = ['일', '월', '화', '수', '목', '금', '토'];
+    const monthTotal = S.prayers.filter(p => String(prayerDate(p)).slice(0, 7) === `${y}-${pad(m + 1)}`).length;
+    return `<div class="pcal">
+      <div class="pcal-head">
+        <button type="button" class="pcal-nav" data-act="cal-prev" aria-label="이전 달">‹</button>
+        <b class="pcal-title">${y}년 ${m + 1}월</b>
+        <button type="button" class="pcal-nav" data-act="cal-next" aria-label="다음 달">›</button>
+        <button type="button" class="pcal-today" data-act="cal-today">오늘</button>
+      </div>
+      <div class="pcal-dow">${dow.map((w, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}</div>
+      <div class="pcal-grid">
+        ${cells.map(c => `<button type="button" class="pcal-cell${c.out ? ' out' : ''}${c.date === tk ? ' today' : ''}" ${c.date ? `data-act="cal-day" data-date="${c.date}"` : 'disabled tabindex="-1"'}>
+          <span class="pcal-d">${c.d}</span>
+          ${c.date ? cellChips(c.date) : ''}
+        </button>`).join('')}
+      </div>
+      <div class="pcal-legend">
+        ${PRAYER_CATS.map(c => `<span><i class="pdot ${PRAYER_CAT_CLS[c]}"></i>${c}</span>`).join('')}
+        <span class="pcal-count">이 달 ${monthTotal}개</span>
+      </div>
+    </div>`;
+  }
+  function cellChips(date) {
+    const list = prayersOn(date);
+    if (!list.length) return '';
+    const show = list.slice(0, 2);
+    return show.map(p => `<span class="pchip ${PRAYER_CAT_CLS[p.cat] || 'etc'}${p.answered ? ' done' : ''}">${esc(p.title)}</span>`).join('')
+      + (list.length > 2 ? `<span class="pchip more">+${list.length - 2}</span>` : '');
+  }
+
+  function pagePrayer() {
     const items = S.prayers.slice().sort((a, b) => (a.answered ? 1 : 0) - (b.answered ? 1 : 0) || (b.created || '').localeCompare(a.created || ''));
     const open = items.filter(p => !p.answered);
     const done = items.filter(p => p.answered);
-    return `
-      <div class="card">
+    const todayList = prayersOn(todayKey());
+    view.innerHTML = `
+      <div class="page-head">
+        <h1>오늘 기도</h1>
+        <p>기도제목을 적으면 아래 <b>기도 달력</b>에 날짜별로 쌓입니다</p>
+      </div>
+
+      <div class="card pray-card">
+        <div class="pray-head">
+          <img src="assets/images/family/family-pray.jpg" alt="함께 기도하는 가족" class="pray-img">
+          <div><b>오늘의 기도제목</b><span>${dateKo(todayKey())} · ${todayList.length}개 기록됨</span></div>
+        </div>
         <form class="prayer-form" data-form="prayer">
           <div class="field">
-            <label for="pTitle">기도 제목</label>
+            <label for="pTitle">기도제목</label>
             <input id="pTitle" name="title" placeholder="예) 아이들의 새 학기를 위해" maxlength="80" required>
           </div>
           <div class="field">
             <label for="pBody">내용 (선택)</label>
             <textarea id="pBody" name="body" placeholder="구체적으로 적어 두면 응답을 더 선명하게 기억할 수 있어요."></textarea>
           </div>
-          <div class="field">
-            <label for="pCat">분류</label>
-            <select id="pCat" name="cat">
-              <option>가족</option><option>건강</option><option>일·사역</option><option>감사</option><option>기타</option>
-            </select>
+          <div class="pray-row">
+            <div class="field">
+              <label for="pDate">날짜</label>
+              <input id="pDate" name="date" type="date" value="${todayKey()}">
+            </div>
+            <div class="field">
+              <label for="pCat">분류</label>
+              <select id="pCat" name="cat">${PRAYER_CATS.map(c => `<option>${c}</option>`).join('')}</select>
+            </div>
           </div>
-          <button class="btn btn-primary" type="submit">🙏 기도 제목 저장</button>
+          <button class="btn btn-primary btn-block" type="submit">🙏 기도제목 저장</button>
         </form>
       </div>
+
+      <div class="section">
+        <div class="section-head"><h2>기도 달력</h2><span class="more" style="cursor:default">날짜를 누르면 그날 기도</span></div>
+        ${prayerCalHtml()}
+      </div>
+
       <div class="section">
         <div class="section-head"><h2>기도 중 (${open.length})</h2></div>
-        ${open.length ? open.map(prayerItem).join('') : EMPTY('🕊', '아직 기도 제목이 없습니다.<br>오늘 마음에 있는 것을 적어 보세요.')}
+        ${open.length ? open.map(prayerItem).join('') : EMPTY('🕊', '아직 기도제목이 없습니다.<br>오늘 마음에 있는 것을 적어 보세요.')}
       </div>
       ${done.length ? `
       <div class="section">
         <div class="section-head"><h2>응답된 기도 (${done.length})</h2></div>
         ${done.map(prayerItem).join('')}
       </div>` : ''}
-      <p class="reader-hint">기도 제목과 응답 기록은 이 기기에 저장됩니다. 내 묵상 → 백업에서 파일로 보관할 수 있어요.</p>`;
+      <p class="reader-hint">기도제목과 응답 기록은 이 기기에 저장됩니다. 내 묵상 → 백업에서 파일로 보관할 수 있어요.</p>
+      ${prayerWidgetNote()}`;
+  }
+
+  function prayerWidgetNote() {
+    return `<div class="pray-note">
+      홈화면에 <b>오늘의 말씀 위젯</b>을 놓아 두면 앱을 열지 않아도 말씀이 보입니다.
+      <button class="btn btn-sm" type="button" data-act="widget-help">위젯 넣는 방법 보기</button>
+    </div>`;
   }
 
   function prayerItem(p) {
@@ -808,13 +1015,58 @@
           <b>${esc(p.title)}</b>
           ${p.answered ? '<span class="badge-ans">응답됨</span>' : `<span class="tag">${esc(p.cat || '기도')}</span>`}
         </div>
-        <div class="pdate">${dateKo((p.created || '').slice(0, 10))}${p.answered ? ` · 응답 ${dateKo(p.answeredAt)}` : ''}</div>
+        <div class="pdate">${dateKo(prayerDate(p))}${p.answered ? ` · 응답 ${dateKo(p.answeredAt)}` : ''}</div>
         ${p.body ? `<p>${esc(p.body)}</p>` : ''}
         <div class="pfoot">
           <button class="btn btn-sm" type="button" data-act="prayer-answer" data-id="${p.id}">${p.answered ? '기도 중으로 되돌리기' : '응답됨으로 표시'}</button>
+          <button class="btn btn-sm" type="button" data-act="prayer-edit" data-id="${p.id}">수정</button>
           <button class="btn btn-sm" type="button" data-act="prayer-del" data-id="${p.id}">삭제</button>
         </div>
       </div>`;
+  }
+
+  function openDaySheet(date) {
+    const list = prayersOn(date);
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>${dateKo(date)} 기도</h2>
+      <p class="sub">${list.length ? list.length + '개의 기도제목' : '아직 적은 기도제목이 없습니다'}</p>
+      ${list.length ? list.map(p => `
+        <div class="ds-item ${p.answered ? 'answered' : ''}">
+          <div class="ds-top">
+            <b>${esc(p.title)}</b>
+            <span class="pchip ${PRAYER_CAT_CLS[p.cat] || 'etc'}">${esc(p.cat || '기도')}</span>
+          </div>
+          ${p.body ? `<p>${esc(p.body)}</p>` : ''}
+          ${p.answered ? `<div class="ds-ans">응답됨 · ${dateKo(p.answeredAt)}</div>` : ''}
+          <div class="pfoot">
+            <button class="btn btn-sm" type="button" data-act="prayer-answer" data-id="${p.id}">${p.answered ? '기도 중으로' : '✓ 응답 완료'}</button>
+            <button class="btn btn-sm" type="button" data-act="prayer-edit" data-id="${p.id}">수정</button>
+            <button class="btn btn-sm" type="button" data-act="prayer-del" data-id="${p.id}">삭제</button>
+          </div>
+        </div>`).join('') : `<div class="empty"><span class="e-ic">🙏</span>이 날의 기도제목을 적어 보세요.</div>`}
+      <button class="btn btn-primary btn-block" type="button" data-act="prayer-add-day" data-date="${date}">이 날 기도제목 더하기</button>
+    `);
+  }
+
+  function openPrayerEditSheet(id, date) {
+    const p = id ? S.prayers.find(x => String(x.id) === String(id)) : null;
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>${p ? '기도제목 고치기' : '기도제목 담기'}</h2>
+      <p class="sub">이 기기에 저장되고, 기도 달력에 날짜별로 보입니다.</p>
+      <form data-form="prayer" data-close="1" ${p ? `data-edit="${p.id}"` : ''}>
+        <div class="field"><label>제목</label><input name="title" maxlength="80" required value="${esc(p ? p.title : '')}"></div>
+        <div class="field"><label>내용</label><textarea name="body">${esc(p ? (p.body || '') : '')}</textarea></div>
+        <div class="pray-row">
+          <div class="field"><label>날짜</label><input name="date" type="date" value="${p ? prayerDate(p) : (date || todayKey())}"></div>
+          <div class="field"><label>분류</label><select name="cat">${PRAYER_CATS.map(c => `<option ${p && p.cat === c ? 'selected' : ''}>${c}</option>`).join('')}</select></div>
+        </div>
+        <button class="btn btn-primary btn-block" type="submit">저장</button>
+      </form>
+    `);
   }
 
   function planGratitude() {
@@ -901,7 +1153,7 @@
         <div class="ch-grid">${CHANNELS.map(c => chCard(c)).join('')}</div>
       </section>
       <div class="today-actions">
-        <button class="btn btn-sm" type="button" data-act="go" data-go="#/plan?t=prayer">기도 제목으로 이어가기</button>
+        <button class="btn btn-sm" type="button" data-act="go" data-go="#/prayer">기도 제목으로 이어가기</button>
       </div>`;
   }
 
@@ -971,6 +1223,10 @@
       <div class="page-head">
         <h1>은혜나눔</h1>
         <p>신앙상담 · 간증 · 합심기도 · 우리 교회 자랑</p>
+      </div>
+      <div class="share-hero">
+        <img src="assets/images/family/family-pray.jpg" alt="함께 기도하는 가족">
+        <div><b>말씀으로 서로를 세우는 자리</b><span>혼자 감당하지 않아도 됩니다</span></div>
       </div>
       <button class="news-banner" type="button" data-act="go" data-go="#/news">
         <span class="nb-ic" aria-hidden="true">📰</span>
@@ -1170,7 +1426,7 @@
           <button type="button" data-act="go" data-go="#/me/bookmarks"><span class="mi">★</span>북마크 <span class="chev">${S.bookmarks.length} ›</span></button>
           <button type="button" data-act="go" data-go="#/me/highlights"><span class="mi">🖍</span>형광펜 <span class="chev">${hlCount} ›</span></button>
           <button type="button" data-act="go" data-go="#/me/notes"><span class="mi">✎</span>묵상 메모 <span class="chev">${noteCount} ›</span></button>
-          <button type="button" data-act="go" data-go="#/plan?t=prayer"><span class="mi">🙏</span>기도 제목 <span class="chev">${S.prayers.length} ›</span></button>
+          <button type="button" data-act="go" data-go="#/prayer"><span class="mi">🙏</span>기도 제목 <span class="chev">${S.prayers.length} ›</span></button>
           <button type="button" data-act="go" data-go="#/plan?t=gratitude"><span class="mi">🌻</span>감사 일기 <span class="chev">${S.gratitude.length} ›</span></button>
         </div>
       </div>
@@ -1186,13 +1442,14 @@
           <button type="button" data-act="go" data-go="#/quiz"><span class="mi">🏅</span>성경 퀴즈 <span class="chev">${S.quizBest ? '최고 ' + S.quizBest + '/10' : '시작'} ›</span></button>
           <button type="button" data-act="go" data-go="#/card"><span class="mi">🖼</span>말씀카드 만들기 <span class="chev">›</span></button>
           <button type="button" data-act="go" data-go="#/me/backup"><span class="mi">💾</span>백업·복원 <span class="chev">›</span></button>
+          <button type="button" data-act="widget-help"><span class="mi">📱</span>홈화면 말씀 위젯 <span class="chev">›</span></button>
           <button type="button" data-act="go" data-go="#/me/about"><span class="mi">ℹ</span>앱 정보·본문 출처 <span class="chev">›</span></button>
           <a class="menu" href="privacy.html" target="_blank" rel="noopener" style="display:flex;align-items:center;gap:10px;padding:13px 14px;font-size:.89rem;font-weight:700;color:#4A3927;text-decoration:none">
             <span class="mi">🔒</span>개인정보 처리방침 <span class="chev" style="margin-left:auto;color:var(--ink-3);font-weight:400">↗</span>
           </a>
         </div>
       </div>
-      <p class="reader-hint">빛든말씀 v1.0.0 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
+      <p class="reader-hint">빛든말씀 v1.0.5 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
   }
 
   function pageMeSub(sub) {
@@ -1251,7 +1508,7 @@
       title = '앱 정보';
       inner = `
         <div class="card">
-          <b style="font-size:.95rem">빛든말씀 v1.0.4</b>
+          <b style="font-size:.95rem">빛든말씀 v1.0.5</b>
           <p class="stat-line" style="margin:6px 0 0">성경에 근간을 둔 무료 기독교 웹앱입니다. 광고 없이, 로그인 없이 쓸 수 있습니다.</p>
         </div>
         <div class="card">
@@ -1285,6 +1542,92 @@
         <div><h1 style="margin:0">${title}</h1></div>
       </div>
       ${inner}`;
+  }
+
+  /* ── 선교이야기 ────────────────────────── */
+  function missionList() { return window.SMD_MISSIONS || []; }
+  function pageMission() {
+    const list = missionList();
+    view.innerHTML = `
+      <div class="page-head">
+        <h1>선교이야기</h1>
+        <p>복음이 이 땅에 오기까지, 순종으로 걸어간 사람들</p>
+      </div>
+      <div class="ms-hero">
+        <img src="assets/images/family/mission-walk.jpg" alt="한 가족이 등불을 들고 길을 걷는 모습">
+        <div class="ms-hero-t"><b>한 사람의 순종이</b><p>한 민족을 바꿉니다</p></div>
+      </div>
+      ${list.map(m => `<button class="ms-card" type="button" data-act="mission-open" data-id="${m.id}">
+        <span class="ms-em" aria-hidden="true">✝</span>
+        <span class="ms-t"><b>${esc(m.name)}</b><small>${esc(m.role)}</small><em>${esc(m.years)}</em></span>
+        <span class="ms-go" aria-hidden="true">›</span>
+      </button>`).join('')}
+      <div class="notice">역사 기록에 근거해 빛든말씀이 직접 정리한 글이며, 교단의 공식 자료가 아닙니다. 더 자세한 이야기는 교회 역사 책에서 확인하실 수 있습니다.</div>`;
+  }
+  function openMissionSheet(id) {
+    const m = missionList().find(x => x.id === id);
+    if (!m) return;
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>${esc(m.name)}</h2>
+      <p class="sub">${esc(m.years)} · ${esc(m.role)}</p>
+      <div class="ms-story">${m.story.map(p => `<p>${esc(p)}</p>`).join('')}</div>
+      <div class="ms-verse"><b>${esc(m.verse)}</b><span>${esc(m.verseText)}</span></div>
+      <div class="ms-prayer"><b>이렇게 기도해 보세요</b><p>${esc(m.prayer)}</p></div>
+      <button class="btn btn-primary btn-block" type="button" data-act="prayer-from-mission" data-title="${esc(m.name + ' 선교사를 기억하며')}">이 기도로 기도제목 담기</button>
+    `);
+  }
+
+  /* ── 영상 (앱 안에서 바로 재생) ─────────── */
+  function openVideoSheet(id, title) {
+    const v = hotVideos().find(x => x.id === id) || { id, title: title || '영상', ch: '빛든 유튜브' };
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>${esc(v.title)}</h2>
+      <p class="sub">${esc(v.ch || '빛든 유튜브')} · 앱 안에서 바로 재생</p>
+      <div class="vid-frame">
+        <iframe src="https://www.youtube-nocookie.com/embed/${v.id}?rel=0&playsinline=1" title="${esc(v.title)}"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>
+      </div>
+      <div class="today-actions">
+        <a class="btn" href="https://www.youtube.com/watch?v=${v.id}" target="_blank" rel="noopener noreferrer">유튜브에서 보기 ↗</a>
+        <button class="btn" type="button" data-sheet-close>닫기</button>
+      </div>
+      <p class="reader-hint">영상은 유튜브에서 제공됩니다. 재생하려면 인터넷 연결이 필요하고 데이터 요금이 나올 수 있어요.</p>
+    `);
+  }
+  function openVideosAll() {
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>핫이슈 영상</h2>
+      <p class="sub">빛든 유튜브 채널의 영상을 앱에서 바로 봅니다</p>
+      <div class="vid-list">${hotVideos().map(v => `<button class="vid-row" type="button" data-act="video-open" data-id="${v.id}" data-title="${esc(v.title)}">
+        <img src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
+        <span><b>${esc(v.title)}</b><small>${esc(v.ch)} · ${esc(v.tag || '')}</small></span>
+      </button>`).join('')}</div>
+    `);
+  }
+
+  /* ── 홈화면 말씀 위젯 안내 ─────────────── */
+  function openWidgetHelp() {
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>홈화면 말씀 위젯</h2>
+      <p class="sub">앱을 열지 않아도 오늘의 말씀이 바탕화면에 보입니다</p>
+      <ol class="wsteps">
+        <li><b>바탕화면 빈 곳을 손가락으로 길게 누릅니다.</b><span>화면이 살짝 흔들리면 잘 된 것입니다.</span></li>
+        <li><b>아래쪽 <em>위젯</em>을 누릅니다.</b></li>
+        <li><b>목록에서 <em>빛든말씀</em>을 찾아 누릅니다.</b><span>‘오늘의 말씀’ 위젯이 보입니다.</span></li>
+        <li><b>원하는 자리에 끌어다 놓습니다.</b><span>크기는 손가락으로 늘리거나 줄일 수 있습니다.</span></li>
+      </ol>
+      <div class="notice">잠금화면에 말씀을 띄우려면 안드로이드 12 이상에서 <b>설정 → 잠금화면 → 위젯</b>에 ‘빛든말씀’이 보이는지 확인해 주세요. 보이지 않으면 홈화면 위젯을 먼저 하나 넣어 보시면 좋습니다.</div>
+      <p class="reader-hint">위젯은 하루에 한 번 오늘의 말씀으로 새로 고쳐집니다.</p>
+    `);
   }
 
   /* ── 퀴즈 ─────────────────────────────── */
@@ -1427,6 +1770,259 @@
     else paint();
   }
 
+  /* ── 오디오 성경 (음성 읽기) ───────────── */
+  const TTS = {
+    b: null, c: null, verses: [], idx: 0, playing: false,
+    rate: 1, autoNext: true, follow: true,
+    baseSec: 0, verseStart: 0, ticker: null, watchdog: null, token: 0, autostart: false, warned: false
+  };
+  TTS.rate = S.ttsRate || 1;
+  TTS.autoNext = S.ttsAuto !== false;
+  TTS.follow = S.ttsFollow !== false;
+  function ttsEstimate(text) {
+    const n = String(text || '').replace(/\s+/g, ' ').trim().length;
+    return Math.max(1.8, n * 0.185) / Math.max(0.5, TTS.rate);
+  }
+  function ttsDurationAll() { return TTS.verses.reduce((a, v) => a + ttsEstimate(v), 0); }
+  function fmtTime(sec) {
+    sec = Math.max(0, Math.round(sec));
+    const m = Math.floor(sec / 60), s = sec % 60;
+    return `${pad(m)}:${pad(s)}`;
+  }
+  function ttsElapsed() {
+    if (!TTS.playing) return TTS.baseSec;
+    return TTS.baseSec + Math.min(ttsEstimate(TTS.verses[TTS.idx] || ''), (Date.now() - TTS.verseStart) / 1000);
+  }
+  function ttsHost() { return $('#ttsHost'); }
+  function ttsBarHtml() {
+    return `<div class="tts-bar" id="ttsBar" role="group" aria-label="음성으로 성경 듣기">
+      <div class="tts-prog">
+        <span class="tts-time" id="ttsElapsed">00:00</span>
+        <input class="tts-range" id="ttsRange" type="range" min="0" max="1000" step="1" value="0" aria-label="재생 위치">
+        <span class="tts-time" id="ttsTotal">00:00</span>
+      </div>
+      <div class="tts-ctrls">
+        <button class="tts-btn" type="button" data-act="tts-prev" aria-label="이전 절">⏮</button>
+        <button class="tts-btn play" type="button" data-act="tts-toggle" id="ttsPlay" aria-label="재생">▶</button>
+        <button class="tts-btn" type="button" data-act="tts-next" aria-label="다음 절">⏭</button>
+        <span class="tts-now" id="ttsNow">${TTS.verses.length ? '1절부터' : ''}</span>
+        <button class="tts-set" type="button" data-act="tts-settings">음원 설정</button>
+      </div>
+    </div>`;
+  }
+  function mountTts(b, c, verses) {
+    const autostart = TTS.autostart;
+    ttsStop(true);
+    TTS.b = b; TTS.c = c; TTS.verses = verses; TTS.idx = 0; TTS.baseSec = 0; TTS.playing = false;
+    TTS.autostart = autostart;
+    const host = ttsHost();
+    if (!host) return;
+    host.innerHTML = ttsBarHtml();
+    document.body.classList.add('with-tts');
+    const bar = $('#ttsBar');
+    if (bar) bar.classList.remove('playing');
+    ttsUpdateUi();
+    const range = $('#ttsRange');
+    if (range) {
+      const seek = () => {
+        const p = +range.value / 1000;
+        let acc = 0, i = 0;
+        const total = ttsDurationAll();
+        for (; i < TTS.verses.length; i++) {
+          const d = ttsEstimate(TTS.verses[i]);
+          if (acc + d >= p * total) break;
+          acc += d;
+        }
+        TTS.idx = Math.min(TTS.verses.length - 1, i);
+        TTS.baseSec = acc;
+        ttsHighlight(TTS.idx);
+        if (TTS.playing) ttsSpeak();
+        else ttsUpdateUi();
+      };
+      range.addEventListener('input', seek);
+    }
+    if (TTS.autostart) { TTS.autostart = false; ttsToggle(); }
+  }
+  function unmountTts() {
+    ttsStop(true);
+    const host = ttsHost();
+    if (host) host.innerHTML = '';
+    document.body.classList.remove('with-tts');
+    TTS.b = null; TTS.verses = [];
+  }
+  function ttsToggle() {
+    if (!TTS.verses.length) return;
+    if (TTS.playing) ttsStop(); else ttsStart();
+  }
+  function ttsStart() {
+    TTS.playing = true;
+    TTS.verseStart = Date.now();
+    const bar = $('#ttsBar');
+    if (bar) bar.classList.add('playing');
+    const play = $('#ttsPlay');
+    if (play) { play.textContent = '❚❚'; play.setAttribute('aria-label', '일시정지'); }
+    ttsTick(true);
+    ttsSpeak();
+  }
+  function ttsStop(silent) {
+    TTS.playing = false;
+    TTS.token++;
+    if (TTS.watchdog) { clearTimeout(TTS.watchdog); TTS.watchdog = null; }
+    if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
+    ttsSilence();
+    const bar = $('#ttsBar');
+    if (bar) bar.classList.remove('playing');
+    const play = $('#ttsPlay');
+    if (play) { play.textContent = '▶'; play.setAttribute('aria-label', '재생'); }
+    if (!silent) TTS.baseSec = ttsElapsed();
+    ttsUpdateUi();
+  }
+  function ttsSilence() {
+    try { if (window.AndroidTTS && window.AndroidTTS.stop) window.AndroidTTS.stop(); } catch (e) {}
+    try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+  }
+  function ttsSpeak() {
+    const text = TTS.verses[TTS.idx];
+    if (text == null) return;
+    ttsHighlight(TTS.idx);
+    const token = ++TTS.token;
+    const dur = ttsEstimate(text);
+    ttsSilence();
+    TTS.verseStart = Date.now();
+    let spoken = false;
+    if (window.AndroidTTS && window.AndroidTTS.speak) {
+      try { window.AndroidTTS.speak(String(text), TTS.rate); spoken = true; } catch (e) { spoken = false; }
+    }
+    if (!spoken && window.speechSynthesis) {
+      try {
+        const u = new SpeechSynthesisUtterance(String(text));
+        u.lang = 'ko-KR';
+        u.rate = TTS.rate;
+        const vs = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
+        const ko = vs.find(v => /ko/i.test(v.lang));
+        if (ko) u.voice = ko;
+        u.onend = () => { if (token === TTS.token) ttsNextVerse(); };
+        u.onerror = () => { if (token === TTS.token) ttsWatchdog(dur); };
+        window.speechSynthesis.speak(u);
+        spoken = true;
+      } catch (e) { spoken = false; }
+    }
+    if (!spoken) {
+      if (!TTS.warned) { TTS.warned = true; toast('이 브라우저에서는 소리를 낼 수 없어 따라읽기로 넘어갑니다'); }
+      ttsWatchdog(dur);
+      return;
+    }
+    ttsWatchdog(dur);
+  }
+  /* 음성 엔진이 끝을 알려 주지 않는 경우(웹뷰·무음 모드)에도 다음 절로 넘어가게 */
+  function ttsWatchdog(dur) {
+    if (TTS.watchdog) clearTimeout(TTS.watchdog);
+    const token = TTS.token;
+    TTS.watchdog = setTimeout(() => { if (token === TTS.token && TTS.playing) ttsNextVerse(); }, dur * 1000 + 2600);
+  }
+  function ttsNextVerse() {
+    if (!TTS.playing) return;
+    if (TTS.watchdog) { clearTimeout(TTS.watchdog); TTS.watchdog = null; }
+    TTS.baseSec += ttsEstimate(TTS.verses[TTS.idx] || '');
+    if (TTS.idx < TTS.verses.length - 1) { TTS.idx++; ttsSpeak(); ttsUpdateUi(); return; }
+    // 마지막 절 → 다음 장
+    if (TTS.autoNext) {
+      const bk = BMAP[TTS.b];
+      const nb = TTS.b, nc = TTS.c + 1;
+      TTS.playing = false; TTS.token++;
+      if (bk && nc <= bk.chapters) { TTS.autostart = true; go(`#/bible/${nb}/${nc}`); toast(`${nc}장으로 이어서 읽습니다`); }
+      else {
+        const i = BOOKS.findIndex(x => x.id === nb);
+        if (i >= 0 && i < BOOKS.length - 1) { TTS.autostart = true; go(`#/bible/${BOOKS[i + 1].id}/1`); toast(`${BOOKS[i + 1].name} 1장으로 이어서 읽습니다`); }
+        else { ttsStop(); toast('성경 마지막 장까지 읽었습니다'); }
+      }
+      return;
+    }
+    ttsStop();
+    toast('이 장을 다 읽었습니다');
+  }
+  function ttsPrev() {
+    if (!TTS.verses.length) return;
+    if (TTS.playing && (Date.now() - TTS.verseStart) > 1800) { ttsSpeak(); return; }
+    TTS.idx = Math.max(0, TTS.idx - 1);
+    TTS.baseSec = TTS.verses.slice(0, TTS.idx).reduce((a, v) => a + ttsEstimate(v), 0);
+    ttsHighlight(TTS.idx);
+    if (TTS.playing) ttsSpeak(); else ttsUpdateUi();
+  }
+  function ttsNext() {
+    if (!TTS.verses.length) return;
+    TTS.baseSec = TTS.verses.slice(0, TTS.idx + 1).reduce((a, v) => a + ttsEstimate(v), 0);
+    if (TTS.idx < TTS.verses.length - 1) TTS.idx++;
+    ttsHighlight(TTS.idx);
+    if (TTS.playing) ttsSpeak(); else ttsUpdateUi();
+  }
+  function ttsHighlight(i) {
+    const rows = $$('.vrow');
+    rows.forEach(r => r.classList.remove('tts-cur'));
+    if (!TTS.follow) return;
+    const row = $(`.vrow[data-v="${i + 1}"]`);
+    if (!row) return;
+    row.classList.add('tts-cur');
+    try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { row.scrollIntoView(); }
+  }
+  function ttsTick(start) {
+    if (TTS.ticker) clearInterval(TTS.ticker);
+    const run = () => {
+      if (!TTS.playing) return;
+      const total = ttsDurationAll();
+      const el = Math.min(total, ttsElapsed());
+      const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal');
+      if (e1) e1.textContent = fmtTime(el);
+      if (t1) t1.textContent = fmtTime(total);
+      if (r1 && document.activeElement !== r1) r1.value = String(Math.round(el / Math.max(1, total) * 1000));
+      const n1 = $('#ttsNow');
+      if (n1) n1.textContent = `${TTS.idx + 1} / ${TTS.verses.length}절`;
+    };
+    run();
+    TTS.ticker = setInterval(run, 260);
+  }
+  function ttsUpdateUi() {
+    const total = ttsDurationAll();
+    const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal'), n1 = $('#ttsNow');
+    if (e1) e1.textContent = fmtTime(Math.min(total, TTS.baseSec));
+    if (t1) t1.textContent = fmtTime(total);
+    if (r1) r1.value = String(Math.round(Math.min(total, TTS.baseSec) / Math.max(1, total) * 1000));
+    if (n1) n1.textContent = TTS.verses.length ? `${TTS.idx + 1} / ${TTS.verses.length}절` : '';
+    const play = $('#ttsPlay');
+    if (play) { play.textContent = TTS.playing ? '❚❚' : '▶'; play.setAttribute('aria-label', TTS.playing ? '일시정지' : '재생'); }
+  }
+  function openTtsSettings() {
+    const speeds = [0.8, 1.0, 1.2, 1.5];
+    const nativeOk = !!(window.AndroidTTS && window.AndroidTTS.speak);
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>음원 설정</h2>
+      <p class="sub">${esc(BMAP[TTS.b] ? BMAP[TTS.b].name : '')} ${TTS.c || ''}장 · ${TTS.verses.length}절</p>
+      <div class="set-block">
+        <b>읽는 빠르기</b>
+        <div class="set-row">
+          ${speeds.map(s => `<button class="set-chip ${Math.abs(TTS.rate - s) < 0.01 ? 'on' : ''}" type="button" data-act="tts-rate" data-rate="${s}">${s.toFixed(1)}배</button>`).join('')}
+        </div>
+      </div>
+      <div class="set-block">
+        <b>이어 읽기</b>
+        <div class="set-row">
+          <button class="set-chip ${TTS.autoNext ? 'on' : ''}" type="button" data-act="tts-auto">${TTS.autoNext ? '✓ ' : ''}다음 장 자동 재생</button>
+          <button class="set-chip ${TTS.follow ? 'on' : ''}" type="button" data-act="tts-follow">${TTS.follow ? '✓ ' : ''}읽는 절 따라가기</button>
+        </div>
+      </div>
+      <div class="set-block">
+        <b>읽어 주는 방식</b>
+        <p class="set-note">${nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)으로 읽어 줍니다. 설정 → 언어 및 입력 → 텍스트 음성 변환에서 한국어 음성을 받으시면 더 자연스럽습니다.' : '웹 음성 엔진(한국어)으로 읽어 줍니다. 소리가 나지 않으면 휴대폰의 음성 설정이나 무음 모드를 확인해 주세요.'}</p>
+      </div>
+      <div class="today-actions">
+        <button class="btn btn-primary" type="button" data-act="tts-toggle">${TTS.playing ? '일시정지' : '지금 듣기'}</button>
+        <button class="btn" type="button" data-sheet-close>닫기</button>
+      </div>
+    `);
+  }
+
   /* ── 액션 ─────────────────────────────── */
   function handleAction(act, el, ev) {
     const d = el.dataset;
@@ -1506,6 +2102,27 @@
         else toast('완료를 해제했습니다');
         break;
       }
+      case 'tts-toggle': { if (sheetStack.length) closeSheet(); setTimeout(ttsToggle, 60); break; }
+      case 'tts-prev': ttsPrev(); break;
+      case 'tts-next': ttsNext(); break;
+      case 'tts-settings': openTtsSettings(); break;
+      case 'tts-rate': { TTS.rate = +d.rate; S.ttsRate = TTS.rate; save(); ttsUpdateUi(); if (TTS.playing) ttsSpeak(); openTtsSettings(); toast(d.rate + '배속'); break; }
+      case 'tts-auto': TTS.autoNext = !TTS.autoNext; S.ttsAuto = TTS.autoNext; save(); openTtsSettings(); break;
+      case 'tts-follow': TTS.follow = !TTS.follow; S.ttsFollow = TTS.follow; save(); openTtsSettings(); if (TTS.follow) ttsHighlight(TTS.idx); break;
+      case 'cal-prev': { const c = calMonth(); c.m -= 1; if (c.m < 0) { c.m = 11; c.y -= 1; } render(); break; }
+      case 'cal-next': { const c = calMonth(); c.m += 1; if (c.m > 11) { c.m = 0; c.y += 1; } render(); break; }
+      case 'cal-today': { const t = new Date(); calYM = { y: t.getFullYear(), m: t.getMonth() }; render(); toast('이번 달로 왔습니다'); break; }
+      case 'cal-day': openDaySheet(d.date); break;
+      case 'prayer-add-day': openPrayerEditSheet(null, d.date); break;
+      case 'prayer-edit': openPrayerEditSheet(d.id); break;
+      case 'prayer-from-mission': openPrayerEditSheet(null); setTimeout(() => {
+        const f = document.querySelector('#sheet form[data-form="prayer"] input[name="title"]');
+        if (f) { f.value = d.title || ''; }
+      }, 40); break;
+      case 'video-open': openVideoSheet(d.id, d.title); break;
+      case 'videos-all': openVideosAll(); break;
+      case 'mission-open': openMissionSheet(d.id); break;
+      case 'widget-help': openWidgetHelp(); break;
       case 'prayer-new': {
         const title = d.title || '';
         const body = d.body || '';
@@ -1517,12 +2134,16 @@
         if (!p) break;
         if (p.answered) { p.answered = false; delete p.answeredAt; }
         else { p.answered = true; p.answeredAt = todayKey(); }
-        save(); render(); toast(p.answered ? '응답을 기록했습니다 🙏' : '기도 중으로 되돌렸습니다');
+        save();
+        if (sheetStack.length) closeSheet();
+        render(); toast(p.answered ? '응답을 기록했습니다 🙏' : '기도 중으로 되돌렸습니다');
         break;
       }
       case 'prayer-del': {
         S.prayers = S.prayers.filter(x => String(x.id) !== String(d.id));
-        save(); render(); toast('기도 제목을 삭제했습니다'); break;
+        save();
+        if (sheetStack.length) closeSheet();
+        render(); toast('기도 제목을 삭제했습니다'); break;
       }
       case 'gratitude-del': {
         S.gratitude = S.gratitude.filter(x => String(x.id) !== String(d.id));
@@ -1732,7 +2353,10 @@
       <form data-form="prayer" data-close="1">
         <div class="field"><label>제목</label><input name="title" maxlength="80" required value="${esc(title)}"></div>
         <div class="field"><label>내용</label><textarea name="body">${esc(body)}</textarea></div>
-        <div class="field"><label>분류</label><select name="cat"><option>가족</option><option>건강</option><option>일·사역</option><option>감사</option><option>기타</option></select></div>
+        <div class="pray-row">
+          <div class="field"><label>날짜</label><input name="date" type="date" value="${todayKey()}"></div>
+          <div class="field"><label>분류</label><select name="cat"><option>가족</option><option>건강</option><option>일·사역</option><option>감사</option><option>기타</option></select></div>
+        </div>
         <button class="btn btn-primary btn-block" type="submit">저장</button>
       </form>
     `);
@@ -1744,6 +2368,7 @@
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
       <h2>믿음의 선배들</h2>
       <p class="sub">${HEROES.length}명 · 매일 한 사람씩 만나요</p>
+      <img class="sns-banner" src="assets/images/family/senior-reading.jpg" alt="말씀을 읽는 어르신의 모습">
       <div class="book-list">
         ${HEROES.map((h, i) => `
           <div style="padding:11px 2px;border-bottom:1px solid #F6EBD9">
@@ -1773,16 +2398,30 @@
     if (kind === 'prayer') {
       const title = String(fd.get('title') || '').trim();
       if (!title) { toast('기도 제목을 적어 주세요'); return; }
-      S.prayers.push({
-        id: 'p' + Date.now(), title,
-        body: String(fd.get('body') || '').trim(),
-        cat: String(fd.get('cat') || '기도'),
-        created: new Date().toISOString(), answered: false
-      });
+      const date = String(fd.get('date') || todayKey()).slice(0, 10);
+      const editId = form.dataset.edit;
+      if (editId) {
+        const p = S.prayers.find(x => String(x.id) === String(editId));
+        if (p) {
+          p.title = title;
+          p.body = String(fd.get('body') || '').trim();
+          p.cat = String(fd.get('cat') || '기도');
+          p.date = date;
+        }
+      } else {
+        S.prayers.push({
+          id: 'p' + Date.now(), title,
+          body: String(fd.get('body') || '').trim(),
+          cat: String(fd.get('cat') || '기도'),
+          date,
+          created: new Date(date + 'T09:00:00').toISOString(), answered: false
+        });
+        calYM = { y: +date.slice(0, 4), m: +date.slice(5, 7) - 1 };
+      }
       save();
       if (form.dataset.close) { closeSheet(); }
-      if (location.hash.startsWith('#/plan')) render(); else render();
-      toast('기도 제목을 저장했습니다 🙏');
+      render();
+      toast(editId ? '기도제목을 고쳤습니다 🙏' : '기도 제목을 저장했습니다 🙏');
       return;
     }
     if (kind === 'gratitude') {
@@ -1908,6 +2547,7 @@
 
   function render() {
     const r = parseRoute();
+    if ((r.p[0] || 'home') !== 'bible' && TTS.playing) ttsStop(true);
     const rk = r.p.join('/') + '?' + r.q.toString();
     if (rk !== lastRouteKey) { lastRouteKey = rk; window.scrollTo(0, 0); }
     setTab(r.p);
@@ -1923,7 +2563,9 @@
           pagePlan(r);
         });
         view.innerHTML = `<div class="empty">불러오는 중…</div>`;
-      } else if (key === 'praise') pagePraise();
+      } else if (key === 'prayer') pagePrayer();
+      else if (key === 'mission') pageMission();
+      else if (key === 'praise') pagePraise();
       else if (key === 'share') pageShare(r);
       else if (key === 'news') pageNews(r);
       else if (key === 'me') pageMe(r);
@@ -1950,6 +2592,10 @@
       }
     }
   });
+
+  /* 안드로이드 네이티브 TTS 콜백 */
+  window.__ttsDone = () => { if (TTS.playing) ttsNextVerse(); };
+  window.__ttsError = () => { if (TTS.playing) ttsWatchdog(ttsEstimate(TTS.verses[TTS.idx] || '')); };
 
   applyFont();
   if (!location.hash) history.replaceState({ view: '#/home' }, '', '#/home');

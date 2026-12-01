@@ -13,8 +13,8 @@
     "minimal-ui"
   ],
   "orientation": "portrait",
-  "background_color": "#FFF9F0",
-  "theme_color": "#FFF9F0",
+  "background_color": "#FAF9F6",
+  "theme_color": "#FAF9F6",
   "categories": [
     "lifestyle",
     "books",
@@ -42,9 +42,9 @@
   ],
   "shortcuts": [
     {
-      "name": "오늘의 말씀",
-      "short_name": "오늘",
-      "url": "./#/home"
+      "name": "오늘 기도",
+      "short_name": "기도",
+      "url": "./#/prayer"
     },
     {
       "name": "성경 읽기",
