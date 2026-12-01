@@ -83,6 +83,7 @@ window.SMD_CARD_BGS = [
       .replace(/[\u00B9\u00B2\u00B3\u2070-\u209F\u02D8-\u02DD\u0300-\u036F]/g, '')
       .replace(/\[[^\]]{0,4}\]/g, '')
       .replace(/\([0-9]{1,3}[:：][0-9]{1,3}(?:-[0-9]{1,3})?\)/g, '')
+      .replace(/\(?[0-9]{1,3}절에 포함되어 있음\)?/g, '')
       .replace(/^\s*[0-9]{1,3}[.)]?\s+/, '')
       .replace(/\s{2,}/g, ' ')
       .trim();
@@ -321,7 +322,8 @@ window.SMD_CARD_BGS = [
     drawTitle(ctx, W, bg);
 
     /* 본문 */
-    const verses = (opt.verses || []).map(v => cleanVerse(v.t)).filter(Boolean);
+    let verses = (opt.verses || []).map(v => cleanVerse(v.t)).filter(Boolean);
+    if (!verses.length) verses = (opt.verses || []).map(v => String(v.t || '').trim()).filter(Boolean);
     const text = verses.join(' ');
     const spans = markEmphasis(text);
     const rs = runs(text, spans);
