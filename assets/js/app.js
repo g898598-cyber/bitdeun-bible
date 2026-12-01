@@ -344,7 +344,7 @@
     return `<button class="vid-card" type="button" data-act="video-open" data-id="${v.id}" data-title="${esc(v.title)}">
       <span class="vid-thumb">
         <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
-        <span class="vid-play" aria-hidden="true">▶</span>
+        <span class="vid-play" aria-hidden="true"><i class="vp-circle">▶</i></span>
         <span class="vid-badge ${esc(v.color || 'gold')}">${esc(v.tag || '영상')}</span>
       </span>
       <span class="vid-t">${esc(v.title)}</span>

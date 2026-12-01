@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v1.9.0';
+const VERSION = 'smd-v1.9.1';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -7,7 +7,7 @@ const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './assets/css/app.css?v=10',
+  './assets/css/app.css?v=11',
   './assets/js/books.js?v=1',
   './assets/js/data.js?v=3',
   './assets/js/commentary-ot.js?v=1',
