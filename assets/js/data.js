@@ -34,7 +34,7 @@ window.SMD_QUIZ = [
 ];
 
 window.SMD_HYMNS = [
-  { id: "w_qfVPpIk70", title: "우리 곁에 오신 빛", sub: "성탄 찬양", tag: "성탄", tone: "gold" },
+  { id: "Hqk7Yqeo5QU", title: "우리 곁에 오신 빛", sub: "성탄 찬양", tag: "성탄", tone: "gold" },
   { id: "3LHEd2pMEMc", title: "아기 예수 오셨네", sub: "성탄 찬양", tag: "성탄", tone: "rose" },
   { id: "ahyn0kWXmqY", title: "상큼한 아침 찬송가 7곡", sub: "이거 듣고 일어나면 하루가 바뀝니다", tag: "아침", tone: "amber" },
   { id: "_NbL2UMCgfY", title: "주 하나님 지으신 모든 세계", sub: "웅장한 오케스트라 찬송가 연주", tag: "아침", tone: "amber" },

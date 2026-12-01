@@ -1153,9 +1153,12 @@
       </div>
       <div class="card" style="margin-top:12px">
         <div style="display:flex;align-items:center;gap:10px">
-          <div style="flex:1">
-            <b style="font-size:.92rem">글씨 크기</b><button class="btn btn-sm" data-act="senior">큰 글씨 모드</button>
-            <p style="margin:2px 0 0;font-size:.77rem;color:var(--ink-2)">어르신도 편하게 읽도록</p>
+          <div style="flex:1;min-width:0">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <b style="font-size:.92rem">글씨 크기</b>
+              <button class="btn btn-sm" data-act="senior" style="min-height:34px;padding:0 10px;font-size:.78rem;line-height:1">큰 글씨 모드</button>
+            </div>
+            <p style="margin:4px 0 0;font-size:.77rem;color:var(--ink-2)">어르신도 편하게 읽도록</p>
           </div>
           <button class="icon-btn" type="button" data-act="font-down" aria-label="글씨 작게">A−</button>
           <span style="font-size:.8rem;font-weight:800;color:var(--gold-dark);min-width:38px;text-align:center">${['작게', '보통', '크게', '아주 크게'][S.fs - 1] || '보통'}</span>
