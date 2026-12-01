@@ -483,7 +483,7 @@
           <button role="tab" aria-selected="${mode === 'kr'}" type="button" data-act="trans" data-mode="kr">개역한글</button>
           <button role="tab" aria-selected="${mode === 'easy'}" type="button" data-act="trans" data-mode="easy">쉬운 풀이</button>
           <button role="tab" aria-selected="${mode === 'note'}" type="button" data-act="trans" data-mode="note">주석</button>
-          <button role="tab" aria-selected="${mode === 'niv'}" type="button" data-act="trans" data-mode="niv">개역개정</button>
+          <button role="tab" aria-selected="${mode === 'niv'}" type="button" data-act="trans" data-mode="niv">개역개정(공식 링크)</button>
         </div>
       </div>`;
   }
@@ -609,7 +609,7 @@
         ${nextC ? `<button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${b}/${nextC}">${nextC}장 ›</button>`
         : nextBook ? `<button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${nextBook.id}/1">${esc(nextBook.short)} 1장 ›</button>` : '<span></span>'}
       </div>
-      <div class="reader-hint">${esc(book.name)} ${c}장 · 개역한글 · 형광펜과 메모는 이 기기에 저장됩니다</div>`;
+      <div class="reader-hint">${esc(book.name)} ${c}장 · 성경전서 개역한글판 © 대한성서공회 1961 · 형광펜과 메모는 이 기기에 저장됩니다</div>`;
   }
 
   /* 책/장 선택 */
@@ -1251,16 +1251,23 @@
       title = '앱 정보';
       inner = `
         <div class="card">
-          <b style="font-size:.95rem">빛든말씀 v1.0.0</b>
+          <b style="font-size:.95rem">빛든말씀 v1.0.4</b>
           <p class="stat-line" style="margin:6px 0 0">성경에 근간을 둔 무료 기독교 웹앱입니다. 광고 없이, 로그인 없이 쓸 수 있습니다.</p>
         </div>
         <div class="card">
           <b style="font-size:.9rem">본문과 저작권</b>
           <ul class="pointlist" style="margin-top:8px">
-            <li>성경 본문: <b>개역한글(1961)</b> — 대한성서공회가 저작재산권 보호기간 만료로 저작권료 없이 사용할 수 있다고 안내하는 본문입니다. 표기와 본문 동일성을 지켰습니다.</li>
+            <li>성경 본문: <b>성경전서 개역한글판 © 대한성서공회 1961</b> — 대한성서공회가 저작재산권 보호기간(50년) 만료로 저작권료 없이 사용할 수 있다고 안내하는 본문입니다. 저작인격권(성명표시권·동일성유지권)을 지켜 역본 이름과 출처를 그대로 밝히고, 본문을 고치지 않았습니다. (문의: 대한성서공회 www.bskorea.or.kr)</li>
             <li><b>개역개정</b>은 대한성서공회의 저작권 본문이므로 전문을 담지 않고, 공식 성경플랫폼·갓피플성경으로 연결합니다.</li>
             <li>쉬운 풀이와 주석, 오늘의 말씀 해설은 빛든말씀이 직접 정리한 글이며 교단의 공식 해석이 아닙니다.</li>
             <li>믿음의 선배 어록은 성경 본문과 남긴 저작·기록에서 확인되는 문장만 실었고, 출처를 함께 밝혔습니다.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <b style="font-size:.9rem">글꼴 라이선스</b>
+          <ul class="pointlist" style="margin-top:8px">
+            <li><b>나눔손글씨 붓</b>(Nanum Brush Script) · <b>나눔손글씨 펜</b>(Nanum Pen Script) · <b>주아</b>(Jua) — SIL Open Font License 1.1. 출처: Google Fonts.</li>
+            <li>세 글꼴은 OFL 1.1에 따라 앱과 함께 재배포하며, 폰트 파일 자체를 따로 판매하지 않습니다. 라이선스 전문: <a href="https://openfontlicense.org/open-font-license-official-text/" target="_blank" rel="noopener">openfontlicense.org</a></li>
           </ul>
         </div>
         <div class="card">
