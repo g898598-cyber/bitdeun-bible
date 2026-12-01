@@ -2025,7 +2025,7 @@
         <div class="set-row">
           ${['작게', '보통', '크게', '아주 크게'].map((n, i) => `<button class="set-chip ${S.fs === i + 1 ? 'on' : ''}" type="button" data-act="my-font" data-n="${i + 1}">${n}</button>`).join('')}
         </div>
-        <p class="set-note">처음 화면은 작게 맞춰 두었습니다. 어르신은 ‘크게·아주 크게’로 보시면 됩니다.</p>
+        <p class="set-note">기본은 보통입니다. 어르신은 ‘크게·아주 크게’로 보시면 됩니다.</p>
       </div>
 
       <div class="set-block">
@@ -2038,7 +2038,7 @@
           <input id="bgmVol" type="range" min="0" max="100" step="1" value="${vol}" aria-label="배경음악 음량">
           <b id="bgmVolVal">${vol}%</b>
         </div>
-        <p class="set-note">앱을 열면 빛든강 발표곡 「${BGM_TITLE}」이 작은 소리로 흐릅니다. 성경 음성이나 영상을 틀면 저절로 멈춥니다.</p>
+        <p class="set-note">앱을 열면 빛든강 발표곡 「${BGM_TITLE}」가 작은 소리로 흐릅니다. 성경 음성이나 영상을 틀면 저절로 멈춥니다.</p>
       </div>
 
       <div class="set-block">
