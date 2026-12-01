@@ -1141,7 +1141,6 @@
     const readCount = Object.keys(S.read).length;
     view.innerHTML = `
       <div class="me-hero">
-        <img class="me-watermark" src="assets/images/couple.jpg" alt="" aria-hidden="true">
         <h1>내 묵상</h1>
         <p>말씀 앞에 남긴 나의 기록들</p>
         <div class="stat-grid">
@@ -1360,11 +1359,12 @@
   let cardState = null;
   function pageCard(route) {
     ensureStatic().then(() => {
-      if (!cardState) {
-        const b = route.q.get('b') || (todayItem() ? todayItem().book : 'psa');
-        const c = parseInt(route.q.get('c'), 10) || (todayItem() ? todayItem().chapter : 23);
-        const v = route.q.get('v') || (todayItem() ? todayItem().range : '1');
-        cardState = { b, c, v, bg: 0, char: true, align: 'center' };
+      const qb = route.q.get('b'), qc = route.q.get('c'), qv = route.q.get('v');
+      if (!cardState || qb || qc || qv) {
+        const b = qb || (cardState && cardState.b) || (todayItem() ? todayItem().book : 'psa');
+        const c = parseInt(qc, 10) || (cardState && cardState.c) || (todayItem() ? todayItem().chapter : 23);
+        const v = qv || (cardState && cardState.v) || (todayItem() ? todayItem().range : '1');
+        cardState = { b, c, v, bg: cardState ? cardState.bg : 0 };
         loadCardVerses(b, c, v).then(() => drawCard());
       } else {
         drawCard();
@@ -1397,26 +1397,27 @@
         ${bgs.map((g, i) => `<button class="bg-opt ${i === cardState.bg ? 'sel' : ''}" type="button" data-act="card-bg" data-i="${i}" style="background:${g.css}" aria-label="${g.name}"></button>`).join('')}
       </div>
       <div class="today-actions" style="margin-top:10px">
-        <button class="btn btn-sm ${cardState.char ? 'btn-primary' : ''}" type="button" data-act="card-char">${cardState.char ? '✓ ' : ''}캐릭터 넣기</button>
         <button class="btn btn-sm" type="button" data-act="card-random">다른 말씀</button>
+        <button class="btn btn-sm" type="button" data-act="card-share">공유하기</button>
       </div>
       <div class="today-actions">
-        <button class="btn btn-primary" type="button" data-act="card-save">이미지로 저장</button>
-        <button class="btn" type="button" data-act="card-share">공유하기</button>
+        <button class="btn btn-primary btn-block" type="button" data-act="card-save">이미지로 저장</button>
       </div>
-      <div class="notice" style="margin-top:12px">카드는 휴대폰 사진첩에 저장하거나 카카오톡으로 바로 나눌 수 있습니다. 이미지에 개인정보는 담기지 않습니다.</div>`;
+      <div class="notice" style="margin-top:12px">붓글씨·수채화 카드로 만들어 드립니다. 휴대폰 사진첩에 저장하거나 카카오톡으로 바로 나눌 수 있습니다. 이미지에 개인정보는 담기지 않습니다.</div>`;
     drawCard();
   }
   window.__smdCardRedraw = () => { try { drawCard(); } catch (e) {} };
   function drawCard() {
     const cv = $('#cardCanvas');
     if (!cv || !cardVerses.length) return;
-    window.SMD_drawCard(cv, {
+    const paint = () => window.SMD_drawCard(cv, {
       verses: cardVerses,
       ref: `${BMAP[cardState.b].name} ${cardState.c}:${cardState.v}`,
-      bg: (window.SMD_CARD_BGS || [])[cardState.bg],
-      char: cardState.char
+      bg: (window.SMD_CARD_BGS || [])[cardState.bg]
     });
+    // 폰트·그림이 준비된 뒤에 그린다(안드로이드 WebView에서 폰트 대체 방지)
+    if (window.SMD_cardAssets) window.SMD_cardAssets().then(paint).catch(paint);
+    else paint();
   }
 
   /* ── 액션 ─────────────────────────────── */
@@ -1570,12 +1571,11 @@
         pageQuiz(); break;
       }
       case 'card-bg': cardState.bg = +d.i; renderCardPage(); break;
-      case 'card-char': cardState.char = !cardState.char; renderCardPage(); break;
       case 'card-random': {
         const list = TODAY || [];
         if (!list.length) break;
         const it = list[Math.floor(Math.random() * list.length)];
-        cardState = { b: it.book, c: it.chapter, v: it.range, bg: cardState.bg, char: cardState.char };
+        cardState = { b: it.book, c: it.chapter, v: it.range, bg: cardState.bg };
         ensureStatic().then(() => loadCardVerses(it.book, it.chapter, it.range)).then(() => renderCardPage());
         break;
       }

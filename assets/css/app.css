@@ -1,6 +1,11 @@
 /* 빛든말씀 — 따뜻한 종이빛 성경 앱
    Mobile first / 390×700·390×844 최적화 / PC 1280은 좌측 내비게이션 */
 
+/* 말씀카드 붓글씨 — 앱에 내장(오프라인·안드로이드 WebView에서도 동일하게) */
+@font-face{font-family:'BitdeunBrush';src:url('../fonts/NanumBrushScript.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:'BitdeunPen';src:url('../fonts/NanumPenScript.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
+@font-face{font-family:'BitdeunJua';src:url('../fonts/Jua.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
+
 :root{
   --bg:#FFF9F0;
   --bg-soft:#FBF1E1;
@@ -459,10 +464,6 @@ img{max-width:100%;display:block}
   padding:16px;border-radius:var(--radius);background:linear-gradient(150deg,#FDF6E9,#F6E7CB);
   border:1px solid #EEDDBD;
 }
-.me-watermark{
-  position:absolute;right:-14px;top:-10px;width:132px;height:120px;object-fit:cover;object-position:50% 20%;
-  border-radius:18px;opacity:.22;filter:saturate(.9);pointer-events:none;
-}
 .me-hero h1{margin:0 0 3px;font-size:1.1rem}
 .me-hero p{margin:0;font-size:.79rem;color:var(--ink-2)}
 .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:13px}
@@ -551,7 +552,7 @@ img{max-width:100%;display:block}
 /* 카드 만들기 */
 .card-preview-wrap{display:flex;justify-content:center;margin:6px 0 12px}
 #cardCanvas{
-  width:100%;max-width:290px;height:auto;border-radius:14px;box-shadow:0 12px 30px rgba(70,48,26,.2);
+  width:100%;max-width:320px;height:auto;border-radius:14px;box-shadow:0 12px 30px rgba(70,48,26,.18);
   border:1px solid var(--line-2);
 }
 .bg-row{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
