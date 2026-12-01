@@ -259,7 +259,7 @@
   }
   function popSheet() {
     sheetStack.pop();
-    if (!sheetStack.length) { document.body.style.overflow = ''; if (sheetAfterClose) { const f = sheetAfterClose; sheetAfterClose = null; f(); } }
+    if (!sheetStack.length) { document.body.style.overflow = ''; if (sheetAfterClose) { const f = sheetAfterClose; sheetAfterClose = null; f(); } bgmResume('video'); }
     renderSheet();
   }
   function replaceSheet(html, after) {
@@ -340,8 +340,8 @@
   /* ── 홈 ───────────────────────────────── */
   function hotVideos() { return window.SMD_HOT_VIDEOS || []; }
 
-  function videoCard(v) {
-    return `<button class="vid-card" type="button" data-act="video-open" data-id="${v.id}" data-title="${esc(v.title)}">
+  function videoCard(v, sm) {
+    return `<button class="vid-card${sm ? ' sm' : ''}" type="button" data-act="video-open" data-id="${v.id}" data-title="${esc(v.title)}">
       <span class="vid-thumb">
         <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
         <span class="vid-play" aria-hidden="true"><i class="vp-circle">▶</i></span>
@@ -367,34 +367,22 @@
     const d = new Date();
     const nd = newsData();
     const news3 = (nd.domestic || []).slice().sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0)).slice(0, 3);
-    const quick = [
-      ['#/search', 'search', '말씀 검색'],
-      ['#/card', 'image', '말씀 카드'],
-      ['#/practice', 'pen', '필사·암송'],
-      ['#/study', 'home', '가정예배'],
-      ['#/quiz', 'check', '성경 퀴즈'],
-      ['#/me', 'heart', '내 묵상'],
-      ['#/me/backup', 'save', '기록 백업'],
-      ['widget', 'phone', '말씀 위젯']
+    /* 4×2 = 8개 컴팩트 버튼 (교계소식+핫이슈 통합, 위젯 버튼 없음) */
+    const tiles = [
+      ['heroes-all', '', '🕯', '믿음의 선배', 'gold'],
+      ['go', '#/share', '💬', '은혜나눔', 'apricot'],
+      ['go', '#/news', '📰', '교계·핫이슈', 'sky'],
+      ['go', '#/mission', '🌿', '선교이야기', 'green'],
+      ['go', '#/search', '🔍', '말씀 검색', 'cream'],
+      ['go', '#/card', '🖼', '말씀 카드', 'cream'],
+      ['go', '#/study', '🏠', '가정예배', 'cream'],
+      ['go', '#/quiz', '🏅', '성경 퀴즈', 'cream']
     ];
-    const paths = {
-      book: 'M3 4h7a2 2 0 0 1 2 2v15a4 4 0 0 0-4-2H3z M21 4h-7a2 2 0 0 0-2 2v15a4 4 0 0 1 4-2h5z',
-      search: 'M16 16l5 5 M18 10a8 8 0 1 1-16 0 8 8 0 0 1 16 0',
-      heart: 'M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z',
-      music: 'M9 18V5l12-3v13 M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M21 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0',
-      pen: 'M4 20l4-1L21 6l-3-3L5 16z M14 7l3 3',
-      image: 'M3 3h18v18H3z M3 17l6-6 4 4 3-3 5 5',
-      home: 'M2 11 12 3l10 8 M5 9v12h14V9 M10 21v-7h4v7',
-      check: 'M5 3h14v18H5z M8 12l3 3 5-6',
-      save: 'M4 4h13l3 3v13H4z M8 4v6h8V4 M8 20v-6h8v6',
-      phone: 'M7 2h10v20H7z M10 5h4 M11 19h2'
-    };
     view.innerHTML = `<div class="hm">
 
       <header class="hm-head">
         <span class="hm-date">${dateKo(todayKey())} · ${DAYS[d.getDay()]}</span>
         <h1>오늘도 말씀과 함께</h1>
-        <p>어르신도 편하게 읽는 큰 글씨 성경</p>
       </header>
 
       ${item ? `<article class="hm-verse">
@@ -409,23 +397,10 @@
         </div>
       </article>` : ''}
 
-      <section class="hm-big">
-        <button class="hm-bigbtn gold" type="button" data-act="heroes-all">
-          <span class="hb-ic" aria-hidden="true">🕯</span>
-          <span class="hb-t"><b>믿음의 선배</b><small>오늘의 어록과 사역</small></span>
-        </button>
-        <button class="hm-bigbtn apricot" type="button" data-act="go" data-go="#/share">
-          <span class="hb-ic" aria-hidden="true">💬</span>
-          <span class="hb-t"><b>은혜나눔</b><small>간증 · 상담 · 합심기도</small></span>
-        </button>
-        <button class="hm-bigbtn sky" type="button" data-act="go" data-go="#/news">
-          <span class="hb-ic" aria-hidden="true">📰</span>
-          <span class="hb-t"><b>교계소식</b><small>국내 · 세계 교회 소식</small></span>
-        </button>
-        <button class="hm-bigbtn green" type="button" data-act="go" data-go="#/mission">
-          <span class="hb-ic" aria-hidden="true">🌿</span>
-          <span class="hb-t"><b>선교이야기</b><small>순종으로 걸어간 사람들</small></span>
-        </button>
+      <section class="hm-grid8" aria-label="주요 메뉴">
+        ${tiles.map(([act, to, ic, label, tone]) => `<button class="hm8 ${tone}" type="button" data-act="${act}"${to ? ` data-go="${to}"` : ''}>
+          <span class="hm8-ic" aria-hidden="true">${ic}</span><span class="hm8-t">${label}</span>
+        </button>`).join('')}
       </section>
 
       <section class="hm-pray">
@@ -439,7 +414,7 @@
 
       <section class="hm-sec">
         <div class="hm-sec-head"><h2>핫이슈 영상</h2><button type="button" data-act="videos-all">전체 보기 ›</button></div>
-        <div class="hm-row">${hotVideos().slice(0, 3).map(videoCard).join('')}</div>
+        <div class="hm-vids">${hotVideos().slice(0, 3).map(v => videoCard(v, true)).join('')}</div>
         <p class="hm-note">누르면 앱 안에서 바로 재생됩니다 · 빛든 유튜브 채널</p>
       </section>
 
@@ -454,16 +429,6 @@
           <div class="hm-plan-top"><b>${PLAN_LIST[S.plan.type].name}</b><span>${plan.pct}%</span></div>
           <div class="hm-bar"><i style="width:${plan.pct}%"></i></div>
           <p>오늘 ${done}/${chapters.length}장 · 전체 ${plan.done}/${plan.total}장</p>
-        </div>
-      </section>
-
-      <section class="hm-sec">
-        <div class="hm-sec-head"><h2>이런 것도 있어요</h2></div>
-        <div class="hm-quick">
-          ${quick.map(([url, ic, label]) => `<button type="button" data-act="${url === 'widget' ? 'widget-help' : 'go'}" ${url === 'widget' ? '' : `data-go="${url}"`}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[ic]}"/></svg>
-            <span>${label}</span>
-          </button>`).join('')}
         </div>
       </section>
 
@@ -1449,7 +1414,7 @@
           </a>
         </div>
       </div>
-      <p class="reader-hint">빛든말씀 v1.0.5 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
+      <p class="reader-hint">빛든말씀 v1.0.7 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
   }
 
   function pageMeSub(sub) {
@@ -1508,7 +1473,7 @@
       title = '앱 정보';
       inner = `
         <div class="card">
-          <b style="font-size:.95rem">빛든말씀 v1.0.5</b>
+          <b style="font-size:.95rem">빛든말씀 v1.0.7</b>
           <p class="stat-line" style="margin:6px 0 0">성경에 근간을 둔 무료 기독교 웹앱입니다. 광고 없이, 로그인 없이 쓸 수 있습니다.</p>
         </div>
         <div class="card">
@@ -1855,6 +1820,7 @@
     if (TTS.playing) ttsStop(); else ttsStart();
   }
   function ttsStart() {
+    bgmPause('tts');
     TTS.playing = true;
     TTS.verseStart = Date.now();
     const bar = $('#ttsBar');
@@ -1876,6 +1842,7 @@
     if (play) { play.textContent = '▶'; play.setAttribute('aria-label', '재생'); }
     if (!silent) TTS.baseSec = ttsElapsed();
     ttsUpdateUi();
+    bgmResume('tts');
   }
   function ttsSilence() {
     try { if (window.AndroidTTS && window.AndroidTTS.stop) window.AndroidTTS.stop(); } catch (e) {}
@@ -2023,6 +1990,150 @@
     `);
   }
 
+  /* ── MY · 기본 설정과 나의 통계 ─────────── */
+  function myStatHtml() {
+    const plan = planProgress();
+    const prayers = S.prayers || [];
+    const answered = prayers.filter(p => p.answered).length;
+    const hl = Object.keys(S.highlight).filter(k => S.highlight[k]).length;
+    const notes = Object.keys(S.notes).length;
+    const readCount = Object.keys(S.read).length;
+    const praise = S.praisePlays || 0;
+    return `<div class="stat-grid my-stats">
+      <div class="stat"><b>${plan.pct}%</b><span>통독 진도</span></div>
+      <div class="stat"><b>${plan.done}장</b><span>통독 읽음</span></div>
+      <div class="stat"><b>${prayers.length}</b><span>기도 제목</span></div>
+      <div class="stat"><b>${answered}</b><span>응답된 기도</span></div>
+      <div class="stat"><b>${praise}</b><span>찬양 감상</span></div>
+      <div class="stat"><b>${readCount}</b><span>성경 읽은 장</span></div>
+      <div class="stat"><b>${S.bookmarks.length}</b><span>북마크</span></div>
+      <div class="stat"><b>${hl + notes}</b><span>형광펜·메모</span></div>
+    </div>`;
+  }
+  function mySheetHtml() {
+    const fsName = ['작게', '보통', '크게', '아주 크게'][S.fs - 1] || '보통';
+    const vol = Math.round(bgmVolume() * 100);
+    const on = S.bgm !== false;
+    const last = S.lastPraise;
+    return `<div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>MY · 나의 빛든말씀</h2>
+      <p class="sub">기본 설정과 나의 기록을 한곳에서 봅니다</p>
+
+      <div class="set-block">
+        <b>글씨 크기 · 지금 ${fsName}</b>
+        <div class="set-row">
+          ${['작게', '보통', '크게', '아주 크게'].map((n, i) => `<button class="set-chip ${S.fs === i + 1 ? 'on' : ''}" type="button" data-act="my-font" data-n="${i + 1}">${n}</button>`).join('')}
+        </div>
+        <p class="set-note">처음 화면은 작게 맞춰 두었습니다. 어르신은 ‘크게·아주 크게’로 보시면 됩니다.</p>
+      </div>
+
+      <div class="set-block">
+        <b>배경음악</b>
+        <div class="set-row">
+          <button class="set-chip ${on ? 'on' : ''}" type="button" data-act="bgm-toggle">${on ? '♪ 켜짐' : '♪ 꺼짐'}</button>
+        </div>
+        <div class="my-vol">
+          <span>음량</span>
+          <input id="bgmVol" type="range" min="0" max="100" step="1" value="${vol}" aria-label="배경음악 음량">
+          <b id="bgmVolVal">${vol}%</b>
+        </div>
+        <p class="set-note">앱을 열면 빛든강 발표곡 「${BGM_TITLE}」이 작은 소리로 흐릅니다. 성경 음성이나 영상을 틀면 저절로 멈춥니다.</p>
+      </div>
+
+      <div class="set-block">
+        <b>나의 통계</b>
+        ${myStatHtml()}
+        <p class="set-note">${last ? `최근 들은 찬양 · ${esc(last.title)} (${relDate(last.date)})` : '찬양 탭에서 빛든강 찬양을 들어 보세요.'}</p>
+      </div>
+
+      <div class="set-block">
+        <b>바로 가기</b>
+        <div class="menu my-menu">
+          <button type="button" data-act="go" data-go="#/me" data-close="1"><span class="mi">💗</span>내 묵상 <span class="chev">›</span></button>
+          <button type="button" data-act="go" data-go="#/practice" data-close="1"><span class="mi">✍</span>필사·암송 <span class="chev">›</span></button>
+          <button type="button" data-act="go" data-go="#/me/backup" data-close="1"><span class="mi">💾</span>기록 백업 <span class="chev">›</span></button>
+          <button type="button" data-act="go" data-go="#/me/about" data-close="1"><span class="mi">ℹ</span>앱 정보·본문 출처 <span class="chev">›</span></button>
+        </div>
+      </div>`;
+  }
+  function openMy(replace) {
+    if (replace && sheetStack.length) replaceSheet(mySheetHtml());
+    else openSheet(mySheetHtml());
+  }
+
+  /* ── 배경음악 (빛든강 발표곡, 기본 음량 0.22) ── */
+  const BGM_TITLE = '잠들기 전 이 기도';
+  const BGM = { el: null, mutedBy: {}, gestureArmed: false };
+  function bgmVolume() { return Math.max(0, Math.min(1, typeof S.bgmVol === 'number' ? S.bgmVol : 0.22)); }
+  function bgmBlocked() { return Object.keys(BGM.mutedBy).length > 0; }
+  function bgmSyncBtn() {
+    const b = document.getElementById('bgmBtn');
+    if (!b) return;
+    const on = S.bgm !== false;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    b.title = on ? '배경음악 끄기' : '배경음악 켜기';
+  }
+  function bgmEl() {
+    if (BGM.el) return BGM.el;
+    const a = document.createElement('audio');
+    a.id = 'bgmAudio';
+    a.loop = true;
+    a.preload = 'none';
+    a.setAttribute('playsinline', '');
+    a.src = 'assets/audio/bgm-bitdeungang.mp3';
+    a.volume = bgmVolume();
+    a.addEventListener('play', bgmSyncBtn);
+    a.addEventListener('pause', bgmSyncBtn);
+    document.body.appendChild(a);
+    BGM.el = a;
+    return a;
+  }
+  function bgmPlay() {
+    if (S.bgm === false || bgmBlocked()) { bgmSyncBtn(); return; }
+    const a = bgmEl();
+    a.volume = bgmVolume();
+    const pr = a.play();
+    if (pr && pr.catch) pr.catch(() => bgmArmGesture());
+  }
+  function bgmPause(who) { BGM.mutedBy[who || 'user'] = true; if (BGM.el) BGM.el.pause(); bgmSyncBtn(); }
+  function bgmResume(who) { delete BGM.mutedBy[who || 'user']; if (!bgmBlocked()) bgmPlay(); bgmSyncBtn(); }
+  function bgmSetEnabled(on) {
+    S.bgm = !!on; save();
+    if (on) bgmPlay();
+    else if (BGM.el) BGM.el.pause();
+    bgmSyncBtn();
+  }
+  /* 모바일 브라우저는 첫 손길 전에는 소리를 막습니다 — 첫 터치에서 자연스럽게 시작 */
+  function bgmArmGesture() {
+    if (BGM.gestureArmed) return;
+    BGM.gestureArmed = true;
+    const kick = () => {
+      document.removeEventListener('pointerdown', kick, true);
+      document.removeEventListener('touchstart', kick, true);
+      document.removeEventListener('keydown', kick, true);
+      BGM.gestureArmed = false;
+      if (S.bgm !== false && !bgmBlocked()) bgmPlay();
+    };
+    document.addEventListener('pointerdown', kick, true);
+    document.addEventListener('touchstart', kick, true);
+    document.addEventListener('keydown', kick, true);
+  }
+  document.addEventListener('input', e => {
+    if (!e.target || e.target.id !== 'bgmVol') return;
+    const v = Math.max(0, Math.min(100, +e.target.value || 0));
+    S.bgmVol = v / 100; save();
+    if (BGM.el) BGM.el.volume = bgmVolume();
+    const lab = $('#bgmVolVal'); if (lab) lab.textContent = v + '%';
+    if (v > 0 && S.bgm !== false && !bgmBlocked() && BGM.el && BGM.el.paused) bgmPlay();
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (!BGM.el) return;
+    if (document.hidden) BGM.el.pause();
+    else if (S.bgm !== false && !bgmBlocked()) bgmPlay();
+  });
+
   /* ── 액션 ─────────────────────────────── */
   function handleAction(act, el, ev) {
     const d = el.dataset;
@@ -2034,6 +2145,9 @@
         } else go(d.go);
         break;
       }
+      case 'my': openMy(); break;
+      case 'my-font': setFont(+d.n); openMy(true); break;
+      case 'bgm-toggle': bgmSetEnabled(S.bgm === false); if (sheetStack.length) openMy(true); break;
       case 'senior': setFont(S.fs === 4 ? 2 : 4); break;
       case 'font-up': setFont(S.fs + 1); break;
       case 'font-down': setFont(S.fs - 1); break;
@@ -2119,7 +2233,14 @@
         const f = document.querySelector('#sheet form[data-form="prayer"] input[name="title"]');
         if (f) { f.value = d.title || ''; }
       }, 40); break;
-      case 'video-open': openVideoSheet(d.id, d.title); break;
+      case 'video-open': {
+        S.praisePlays = (S.praisePlays || 0) + 1;
+        S.lastPraise = { title: d.title || '찬양 영상', id: d.id, date: todayKey() };
+        save();
+        bgmPause('video');
+        openVideoSheet(d.id, d.title);
+        break;
+      }
       case 'videos-all': openVideosAll(); break;
       case 'mission-open': openMissionSheet(d.id); break;
       case 'widget-help': openWidgetHelp(); break;
@@ -2598,6 +2719,8 @@
   window.__ttsError = () => { if (TTS.playing) ttsWatchdog(ttsEstimate(TTS.verses[TTS.idx] || '')); };
 
   applyFont();
+  bgmSyncBtn();
+  bgmPlay();
   if (!location.hash) history.replaceState({ view: '#/home' }, '', '#/home');
   render();
   ensureStatic().catch(() => {});

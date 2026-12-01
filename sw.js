@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v1.9.1';
+const VERSION = 'smd-v2.0.0';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -7,7 +7,7 @@ const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './assets/css/app.css?v=11',
+  './assets/css/app.css?v=12',
   './assets/js/books.js?v=1',
   './assets/js/data.js?v=3',
   './assets/js/commentary-ot.js?v=1',
@@ -16,7 +16,7 @@ const SHELL_FILES = [
   './assets/js/card.js?v=4',
   './assets/js/news.js?v=2'
   ,'./assets/js/extra.js?v=1',
-  './assets/js/app.js?v=11',
+  './assets/js/app.js?v=12',
   './assets/fonts/NanumBrushScript.woff2',
   './assets/fonts/NanumPenScript.woff2',
   './assets/fonts/Jua.woff2',
@@ -74,6 +74,8 @@ self.addEventListener('fetch', event => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  // 배경음악 파일은 Range 요청을 쓰므로 캐시를 거치지 않고 그대로 보냅니다
+  if (url.pathname.includes('/assets/audio/')) return;
 
   // 성경 본문: 캐시 먼저 보여 주고 조용히 갱신
   if (url.pathname.includes('/data/bible/')) {
