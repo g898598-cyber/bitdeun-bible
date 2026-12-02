@@ -106,14 +106,15 @@ window.SMD_CARD_BGS = [
   function paintBrushLine(ctx, line, size, weight, cx, baseY, color, opt) {
     const o = opt || {};
     const track = o.track == null ? 0 : o.track;
-    const rotAmp = o.rot == null ? 0.012 : o.rot;        // ±0.7°
-    const scaleAmp = o.scale == null ? 0.022 : o.scale;  // ±2.2%
-    const bobAmp = o.bob == null ? 0.008 : o.bob;        // ±0.8%
+    const rotAmp = o.rot == null ? 0.012 : o.rot;
+    const scaleAmp = o.scale == null ? 0.022 : o.scale;
+    const bobAmp = o.bob == null ? 0.008 : o.bob;
     const rng = rngOf(o.seed || 7);
     const widths = [];
     let total = 0;
     for (const ch of line) {
-      const w = charWidth(ctx, ch, size, weight, track, o.calli);
+      const jit = o.wild ? (rng() - 0.5) * 2 * (size * 0.006) : 0;
+      const w = charWidth(ctx, ch, size, weight, track, o.calli) + (ch === ' ' ? 0 : jit);
       widths.push(w); total += w;
     }
     let x = (o.align === 'left' ? cx : cx - total / 2);
@@ -124,16 +125,33 @@ window.SMD_CARD_BGS = [
       const ch = line[i];
       const w = widths[i];
       if (ch !== ' ') {
-        const r1 = rng(), r2 = rng(), r3 = rng();
+        const r1 = rng(), r2 = rng(), r3 = rng(), r4 = rng(), r5 = rng();
+        const rot = (r1 - 0.5) * 2 * rotAmp;
+        const scX = 1 + (r2 - 0.5) * 2 * scaleAmp;
+        const scY = 1 + (r3 - 0.5) * 2 * (scaleAmp * 1.35);
+        const bob = (r4 - 0.5) * 2 * bobAmp * size;
         const col = (o.accentFrom != null && i >= o.accentFrom && i < o.accentTo) ? o.accent : color;
         ctx.save();
-        ctx.translate(x + w / 2, baseY + (r3 - 0.5) * 2 * bobAmp * size);
-        ctx.rotate((r1 - 0.5) * 2 * rotAmp);
-        const sc = 1 + (r2 - 0.5) * 2 * scaleAmp;
-        ctx.scale(sc, sc);
+        ctx.translate(x + w / 2, baseY + bob);
+        if (o.slant) ctx.transform(1, 0, o.slant + (r5 - 0.5) * 0.03, 1, 0, 0);
+        ctx.rotate(rot);
+        ctx.scale(scX, scY);
         ctx.fillStyle = col;
         ctx.globalAlpha = o.alpha == null ? 1 : o.alpha;
         ctx.fillText(ch, -w / 2, 0);
+        if (o.wild) {
+          // 붓이 눌린 자리 — 가로로 살짝 더 그려 세로획을 두껍게(강약 근사)
+          ctx.globalAlpha = 0.32 * (o.alpha == null ? 1 : o.alpha);
+          ctx.fillText(ch, -w / 2 - size * 0.009, size * 0.002);
+          ctx.fillText(ch, -w / 2 + size * 0.011, -size * 0.002);
+          // 먹이 종이로 번진 가장자리
+          try {
+            ctx.filter = 'blur(1.1px)';
+            ctx.globalAlpha = 0.16 * (o.alpha == null ? 1 : o.alpha);
+            ctx.fillText(ch, -w / 2, 0);
+            ctx.filter = 'none';
+          } catch (e) { /* filter 미지원 */ }
+        }
         ctx.restore();
       }
       x += w;
@@ -406,10 +424,11 @@ window.SMD_CARD_BGS = [
       paintBrushLine(ctx, line, keySize, 400, W / 2, keyY, bg.ink, {
         seed: seed + i * 17,
         track: keyTrack,
-        rot: 0.014,
-        scale: 0.022,
-        bob: 0.008,
-        alpha: 0.96,
+        rot: 0.030,
+        scale: 0.042,
+        bob: 0.012,
+        alpha: 0.97,
+        wild: true,
         calli: true,
         accentFrom: range ? range.from : null,
         accentTo: range ? range.to : null,
