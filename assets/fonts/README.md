@@ -1,13 +1,22 @@
 # 말씀카드 폰트 (앱 내장)
 
 말씀카드가 인터넷 없이, 안드로이드 WebView에서도 같은 모양으로 그려지도록 폰트 파일을 앱에 넣었습니다.
+2026-12-02 개편에서 얇은 나눔붓글씨를 빼고 **굵은 먹물 붓글씨**로 바꿨습니다.
 
 | 파일 | 폰트 | 쓰는 곳 | 라이선스 |
 |---|---|---|---|
-| `NanumBrushScript.woff2` | 나눔손글씨 붓 (Nanum Brush Script) | 말씀 본문·강조 | SIL Open Font License 1.1 |
-| `NanumPenScript.woff2` | 나눔손글씨 펜 (Nanum Pen Script) | 제목·출처·브랜드 | SIL Open Font License 1.1 |
-| `Jua.woff2` | 주아 (Jua) | 붉은 낙관 도장 | SIL Open Font License 1.1 |
+| `GapyeongHanseokbong-Bold.woff2` | 가평한석봉 큰붓B | 말씀카드의 큰 핵심 어구 | 가평군, 공공저작물 자유이용(저작권법 제24조의2). 출처 표시 |
+| `HakgyoansimButpen-Bold.woff2` | 학교안심 붓펜 Bold | 강조가 필요한 짧은 문구 | 한국교육학술정보원(KERIS), SIL OFL 1.1 |
+| `HakgyoansimButpen-Medium.woff2` | 학교안심 붓펜 Medium | 카드의 작은 본문·제목·출처·브랜드 | 한국교육학술정보원(KERIS), SIL OFL 1.1 |
+| `Jua.woff2` | 주아 (Jua) | 붉은 낙관 글자(도장 이미지를 못 불러올 때만) | SIL Open Font License 1.1 |
 
-- 출처: Google Fonts (https://fonts.google.com/?subset=korean)
-- 라이선스 전문: https://openfontlicense.org/open-font-license-official-text/
-- OFL 1.1에 따라 앱과 함께 재배포할 수 있으며, 폰트 자체를 따로 판매하지 않습니다.
+## 라이선스 지키는 방법
+
+- **가평한석봉체**: 무료로 쓸 수 있지만 ① 유료로 팔 수 없고 ② 배포되는 형태 그대로(글씨 모양을 바꾸지 않고) 써야 합니다. 그래서 글리프를 빼는 서브셋은 하지 않았고, 웹에서 빨리 받도록 담는 형식만 woff2로 바꿨습니다(글씨 모양은 원본 그대로). 출처는 앱의 '정보 → 글꼴 라이선스'와 이 문서에 밝혔습니다.
+- **학교안심 붓펜**: OFL 1.1. 앱과 함께 재배포할 수 있고 폰트 파일 자체를 따로 팔지 않습니다.
+- **주아**: OFL 1.1. 출처: Google Fonts.
+
+## 뺀 폰트
+
+- `NanumBrushScript.woff2` — 너무 얇아 캘리그라피 느낌이 나지 않아 뺐습니다.
+- `NanumPenScript.woff2` — 이 파일은 글자 폭이 어긋나 작은 크기에서 글자가 겹쳐 보였습니다(빛든말씀·말씀과 기도의 집). 제목·출처·브랜드는 학교안심 붓펜 Medium으로 대체했습니다.

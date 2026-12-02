@@ -1414,7 +1414,7 @@
           </a>
         </div>
       </div>
-      <p class="reader-hint">빛든말씀 v1.0.7 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
+      <p class="reader-hint">빛든말씀 v1.0.8 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
   }
 
   function pageMeSub(sub) {
@@ -1473,7 +1473,7 @@
       title = '앱 정보';
       inner = `
         <div class="card">
-          <b style="font-size:.95rem">빛든말씀 v1.0.7</b>
+          <b style="font-size:.95rem">빛든말씀 v1.0.8</b>
           <p class="stat-line" style="margin:6px 0 0">성경에 근간을 둔 무료 기독교 웹앱입니다. 광고 없이, 로그인 없이 쓸 수 있습니다.</p>
         </div>
         <div class="card">
@@ -1488,8 +1488,10 @@
         <div class="card">
           <b style="font-size:.9rem">글꼴 라이선스</b>
           <ul class="pointlist" style="margin-top:8px">
-            <li><b>나눔손글씨 붓</b>(Nanum Brush Script) · <b>나눔손글씨 펜</b>(Nanum Pen Script) · <b>주아</b>(Jua) — SIL Open Font License 1.1. 출처: Google Fonts.</li>
-            <li>세 글꼴은 OFL 1.1에 따라 앱과 함께 재배포하며, 폰트 파일 자체를 따로 판매하지 않습니다. 라이선스 전문: <a href="https://openfontlicense.org/open-font-license-official-text/" target="_blank" rel="noopener">openfontlicense.org</a></li>
+            <li><b>가평한석봉 큰붓B</b>(Gapyeong Hanseokbong Bold) — 가평군. 저작권법 제24조의2(공공저작물 자유이용)에 따라 무료로 쓰며 출처를 밝힙니다. 글씨 형태는 바꾸지 않았고(서브셋 없음), 웹에서 빠르게 받도록 woff2 형식으로만 담았습니다.</li>
+            <li><b>학교안심 붓펜</b> Bold·Medium — 한국교육학술정보원(KERIS), SIL Open Font License 1.1.</li>
+            <li><b>주아</b>(Jua) — SIL Open Font License 1.1. 출처: Google Fonts. (붉은 낙관 글자용 예비)</li>
+            <li>폰트 파일 자체를 따로 판매하지 않으며, 앱과 함께 담아 오프라인에서도 같은 글씨로 그려집니다.</li>
           </ul>
         </div>
         <div class="card">

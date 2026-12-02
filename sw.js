@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v2.0.0';
+const VERSION = 'smd-v2.0.1';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -7,18 +7,19 @@ const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './assets/css/app.css?v=12',
+  './assets/css/app.css?v=13',
   './assets/js/books.js?v=1',
   './assets/js/data.js?v=3',
   './assets/js/commentary-ot.js?v=1',
   './assets/js/commentary-nt.js?v=1',
   './assets/js/heroes.js?v=1',
-  './assets/js/card.js?v=4',
+  './assets/js/card.js?v=5',
   './assets/js/news.js?v=2'
   ,'./assets/js/extra.js?v=1',
-  './assets/js/app.js?v=12',
-  './assets/fonts/NanumBrushScript.woff2',
-  './assets/fonts/NanumPenScript.woff2',
+  './assets/js/app.js?v=13',
+  './assets/fonts/GapyeongHanseokbong-Bold.woff2',
+  './assets/fonts/HakgyoansimButpen-Bold.woff2',
+  './assets/fonts/HakgyoansimButpen-Medium.woff2',
   './assets/fonts/Jua.woff2',
   './assets/images/card/deco-spray.png',
   './assets/images/card/deco-sprig.png',

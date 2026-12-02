@@ -1,28 +1,33 @@
 /* 빛든말씀 — 말씀카드 캔버스 렌더 (1080×1350)
-   붓글씨 캘리그라피 + POP 포인트 컬러 + 한지·수채화 + 붉은 낙관 */
+   굵은 먹물 붓펜 캘리그라피 + 강약 대비 + 긴 붓획 + 수채화 한지 + 붉은 낙관 */
 window.SMD_CARD_BGS = [
-  { name: '한지 크림', css: 'linear-gradient(160deg,#FFFCF4,#F4EAD5)', a: '#FFFCF4', b: '#F4EAD5', ink: '#23221F', sub: '#8A7255', accent: '#C92735', accent2: '#397D43', seal: '#B5342C', sealInk: '#FBF1DF', decor: 0.42, dark: false },
-  { name: '새벽 하늘', css: 'linear-gradient(160deg,#F4FAFF,#DCECF5)', a: '#F4FAFF', b: '#DCECF5', ink: '#253746', sub: '#5E7484', accent: '#C3444D', accent2: '#347A8D', seal: '#B54A44', sealInk: '#FBF6EC', decor: 0.34, dark: false },
-  { name: '연두 들판', css: 'linear-gradient(160deg,#FAFCEF,#E3EED1)', a: '#FAFCEF', b: '#E3EED1', ink: '#28382B', sub: '#5E6E52', accent: '#B63835', accent2: '#427C38', seal: '#AF4638', sealInk: '#FAF4E4', decor: 0.38, dark: false },
-  { name: '분홍 노을', css: 'linear-gradient(160deg,#FFF9F7,#F3DBDF)', a: '#FFF9F7', b: '#F3DBDF', ink: '#382B30', sub: '#7E6068', accent: '#B82F50', accent2: '#527B5B', seal: '#B03350', sealInk: '#FDF3F0', decor: 0.36, dark: false },
-  { name: '고요한 밤', css: 'linear-gradient(160deg,#233247,#111B2B)', a: '#233247', b: '#111B2B', ink: '#F8F3E7', sub: '#C3B99F', accent: '#FF9C8C', accent2: '#D9C584', seal: '#C0483C', sealInk: '#FBEFDC', decor: 0.24, dark: true },
-  { name: '린넨', css: 'linear-gradient(160deg,#FAF8F2,#E9E4DA)', a: '#FAF8F2', b: '#E9E4DA', ink: '#302D29', sub: '#7A6E60', accent: '#B83232', accent2: '#647B48', seal: '#A93B34', sealInk: '#FBF6EC', decor: 0.30, dark: false }
+  { name: '한지 크림', css: 'linear-gradient(160deg,#FFFCF4,#F4EAD5)', a: '#FFFCF4', b: '#F4EAD5', ink: '#1E1C19', sub: '#8A7255', accent: '#C92735', accent2: '#397D43', seal: '#B5342C', sealInk: '#FBF1DF', decor: 0.40, dark: false },
+  { name: '새벽 하늘', css: 'linear-gradient(160deg,#F4FAFF,#DCECF5)', a: '#F4FAFF', b: '#DCECF5', ink: '#20303C', sub: '#5E7484', accent: '#C3444D', accent2: '#347A8D', seal: '#B54A44', sealInk: '#FBF6EC', decor: 0.32, dark: false },
+  { name: '연두 들판', css: 'linear-gradient(160deg,#FAFCEF,#E3EED1)', a: '#FAFCEF', b: '#E3EED1', ink: '#243227', sub: '#5E6E52', accent: '#B63835', accent2: '#427C38', seal: '#AF4638', sealInk: '#FAF4E4', decor: 0.36, dark: false },
+  { name: '분홍 노을', css: 'linear-gradient(160deg,#FFF9F7,#F3DBDF)', a: '#FFF9F7', b: '#F3DBDF', ink: '#33262B', sub: '#7E6068', accent: '#B82F50', accent2: '#527B5B', seal: '#B03350', sealInk: '#FDF3F0', decor: 0.34, dark: false },
+  { name: '고요한 밤', css: 'linear-gradient(160deg,#233247,#111B2B)', a: '#233247', b: '#111B2B', ink: '#FAF4E6', sub: '#C3B99F', accent: '#FF9C8C', accent2: '#D9C584', seal: '#C0483C', sealInk: '#FBEFDC', decor: 0.22, dark: true },
+  { name: '린넨', css: 'linear-gradient(160deg,#FAF8F2,#E9E4DA)', a: '#FAF8F2', b: '#E9E4DA', ink: '#2B2824', sub: '#7A6E60', accent: '#B83232', accent2: '#647B48', seal: '#A93B34', sealInk: '#FBF6EC', decor: 0.28, dark: false }
 ];
 
 (() => {
-  const F_BRUSH = 'BitdeunBrush';
-  const F_PEN = 'BitdeunPen';
-  const F_JUA = 'BitdeunJua';
+  const F_CALLI = 'BitdeunCalli';   // 가평한석봉 큰붓B — 큰 핵심 어구
+  const F_BRUSH = 'BitdeunBrush';   // 학교안심 붓펜 (Bold 700 / Medium 500)
+  const F_PEN = F_BRUSH;            // 제목·출처·브랜드는 같은 붓펜(Medium)으로 — 나눔손글씨 펜은 글자 겹침이 있어 뺌
+  const F_JUA = 'BitdeunJua';       // 주아 — 낙관 글자(이미지 실패 시)
   const IMG = {};
   let assetPromise = null;
+  let noiseLayer = null;
 
-  // 강조 단어 — 긴 어구를 먼저 본다(짧은 말이 그 안에서 먼저 잡히지 않게)
-  const KEYWORDS = [
-    '하나님의 사랑', '주님의 사랑', '영원한 생명', '평안을 주', '기쁨과 평안',
-    '사랑', '은혜', '소망', '평안', '믿음', '구원', '목자', '기쁨', '감사',
-    '위로', '치유', '생명', '빛', '영생', '축복', '자비', '은총', '진리',
-    '자유', '쉼', '능력', '주의 사랑', '하나님', '예수'
-  ];
+  /* ── 고정 난수(다시 그려도 글씨 위치가 흔들리지 않게) ── */
+  function hashStr(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function rngOf(seed) {
+    let s = seed >>> 0;
+    return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  }
 
   function loadImg(src) {
     return new Promise(res => {
@@ -49,9 +54,10 @@ window.SMD_CARD_BGS = [
       if (document.fonts && document.fonts.load) {
         const jobs = [];
         try {
-          jobs.push(document.fonts.load(`64px "${F_BRUSH}"`, '사랑'));
-          jobs.push(document.fonts.load(`64px "${F_BRUSH}"`, '하나님'));
-          jobs.push(document.fonts.load(`40px "${F_PEN}"`, '오늘의 말씀'));
+          jobs.push(document.fonts.load(`700 120px "${F_CALLI}"`, '여호와는나의목자시니'));
+          jobs.push(document.fonts.load(`700 120px "${F_BRUSH}"`, '여호와는나의목자시니'));
+          jobs.push(document.fonts.load(`500 44px "${F_BRUSH}"`, '내영혼을소생시키고'));
+          jobs.push(document.fonts.load(`500 44px "${F_BRUSH}"`, '오늘의 말씀'));
           jobs.push(document.fonts.load(`32px "${F_JUA}"`, '빛든말씀'));
         } catch (e) { /* 구형 브라우저 */ }
         return Promise.all(jobs).catch(() => undefined);
@@ -90,127 +96,215 @@ window.SMD_CARD_BGS = [
       .trim();
   }
 
-  /* 강조 구간 표시(최대 2곳, 서로 떨어지게) */
-  function markEmphasis(text) {
-    const spans = [];
-    for (const kw of KEYWORDS) {
-      if (spans.length >= 2) break;
-      let idx = text.indexOf(kw);
-      while (idx >= 0) {
-        const clash = spans.some(s => idx < s.end && idx + kw.length > s.start);
-        const near = spans.some(s => Math.abs(s.start - idx) < 9);
-        if (!clash && !near) {
-          spans.push({ start: idx, end: idx + kw.length, which: spans.length ? 2 : 1 });
-          break;
-        }
-        idx = text.indexOf(kw, idx + 1);
-      }
+  /* ── 아주 굵은 붓글씨로 '한 글자씩' 눌러 쓰기 ──
+     글자마다 살짝 돌리고·키우고·내려서 손으로 쓴 리듬을 만든다. */
+  function brushFont(size, weight, calli) {
+    return `${weight || 700} ${size}px "${calli ? F_CALLI : F_BRUSH}","${F_BRUSH}",serif`;
+  }
+
+  function charWidth(ctx, ch, size, weight, track, calli) {
+    ctx.font = brushFont(size, weight, calli);
+    return ctx.measureText(ch).width + track * size;
+  }
+
+  /* 한 줄을 붓으로 쓴다 — 글자마다 눌리고 기울고 흔들리게, 먹은 여러 번 겹쳐 */
+  function paintBrushLine(ctx, line, size, weight, cx, baseY, color, opt) {
+    const o = opt || {};
+    const track = o.track == null ? -0.018 : o.track;
+    const rotAmp = o.rot == null ? 0.06 : o.rot;          // ±3.4°
+    const scaleAmp = o.scale == null ? 0.10 : o.scale;    // ±10%
+    const bobAmp = o.bob == null ? 0.035 : o.bob;         // ±3.5% 세로 흔들림
+    const rng = rngOf(o.seed || 7);
+    const widths = [];
+    let total = 0;
+    for (const ch of line) {
+      const j = (rng() - 0.5) * 2 * 0.012 * size;         // 자간 흔들림
+      const w = charWidth(ctx, ch, size, weight, track, o.calli) + (ch === ' ' ? 0 : j);
+      widths.push(w); total += w;
     }
-    return spans;
-  }
-
-  function runs(text, spans) {
-    const out = [];
-    for (let i = 0; i < text.length; i++) {
-      let em = 0;
-      for (const s of spans) if (i >= s.start && i < s.end) em = s.which;
-      out.push({ ch: text[i], em });
-    }
-    return out;
-  }
-
-  function makeMeasure(ctx, size, emScale, track) {
-    return function (r) {
-      const s = r.em ? size * emScale : size;
-      ctx.font = `${s}px "${F_BRUSH}","Nanum Pen Script",serif`;
-      return ctx.measureText(r.ch).width + track * size;
-    };
-  }
-
-  function wrap(ctx, rs, size, maxW, emScale, track) {
-    const meas = makeMeasure(ctx, size, emScale, track);
-    const lines = [];
-    let cur = [];
-    let curW = 0;
-    let lastSpace = -1;
-    const push = () => { lines.push(cur); cur = []; curW = 0; lastSpace = -1; };
-    for (let i = 0; i < rs.length; i++) {
-      const r = rs[i];
-      const w = meas(r);
-      if (curW + w > maxW && cur.length) {
-        if (lastSpace >= 0) {
-          const rest = cur.slice(lastSpace + 1);
-          lines.push(cur.slice(0, lastSpace));
-          cur = rest;
-          curW = rest.reduce((a, x) => a + meas(x), 0);
-          lastSpace = -1;
-        } else {
-          push();
-        }
-        if (r.ch === ' ') continue;
-      }
-      cur.push(r);
-      curW += w;
-      if (r.ch === ' ') lastSpace = cur.length - 1;
-    }
-    if (cur.length) lines.push(cur);
-    // 줄 끝 공백 제거
-    return lines.map(l => {
-      while (l.length && l[l.length - 1].ch === ' ') l.pop();
-      return l;
-    });
-  }
-
-  function drawLine(ctx, line, size, emScale, track, cx, baseY, bg) {
-    const meas = makeMeasure(ctx, size, emScale, track);
-    const widths = line.map(meas);
-    const total = widths.reduce((a, b) => a + b, 0);
-    let x = cx - total / 2;
+    let x = (o.align === 'left' ? cx : cx - total / 2);
+    const startX = x;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = color;
+    // 먹물은 한 번에 찍히지 않는다 — 살짝 어긋난 여러 겹으로 두께와 진함을 만든다
+    const layers = o.thin
+      ? [[0, 0, 1]]
+      : [[0, 0, 1], [size * 0.010, size * 0.005, 0.55], [-size * 0.008, size * 0.006, 0.38]];
     for (let i = 0; i < line.length; i++) {
-      const r = line[i];
-      const s = r.em ? size * emScale : size;
-      ctx.font = `${s}px "${F_BRUSH}","Nanum Pen Script",serif`;
-      const col = r.em === 1 ? bg.accent : r.em === 2 ? bg.accent2 : bg.ink;
-      ctx.fillStyle = col;
-      ctx.fillText(r.ch, x, baseY);
-      if (r.em) {
-        // POP 강조는 붓으로 한 번 더 눌러 쓴 듯 조금 두껍게
-        ctx.strokeStyle = col;
-        ctx.lineWidth = size * 0.022;
-        ctx.lineJoin = 'round';
-        ctx.strokeText(r.ch, x, baseY);
+      const ch = line[i];
+      const w = widths[i];
+      if (ch !== ' ') {
+        const r1 = rng(), r2 = rng(), r3 = rng(), r4 = rng(), r5 = rng();
+        const rot = (r1 - 0.5) * 2 * rotAmp;
+        const scX = 1 + (r2 - 0.5) * 2 * scaleAmp;
+        const scY = 1 + (r3 - 0.5) * 2 * (scaleAmp * 1.15);
+        const bob = (r4 - 0.5) * 2 * bobAmp * size;
+        const nudge = (r5 - 0.5) * 2 * (o.calli ? 0.012 : 0.006) * size;
+        ctx.save();
+        ctx.translate(x + w / 2 + nudge, baseY + bob);
+        if (o.slant) ctx.transform(1, 0, o.slant, 1, 0, 0);
+        ctx.rotate(rot);
+        ctx.scale(scX, scY);
+        for (const [dx, dy, alpha] of layers) {
+          ctx.globalAlpha = alpha * (o.alpha == null ? 1 : o.alpha);
+          ctx.fillText(ch, -w / 2 + dx, dy);
+        }
+        ctx.restore();
       }
-      x += widths[i];
+      x += w;
     }
+    ctx.globalAlpha = 1;
+    return { width: total, left: startX };
+  }
+
+  function wrapWords(ctx, text, size, weight, maxW, track, calli) {
+    const words = String(text).split(/\s+/).filter(Boolean);
+    const lines = [];
+    let cur = '';
+    let curW = 0;
+    const wOf = s => {
+      let t = 0;
+      for (const ch of s) t += charWidth(ctx, ch, size, weight, track, calli);
+      return t;
+    };
+    for (const word of words) {
+      const spaceW = charWidth(ctx, ' ', size, weight, track, calli);
+      const w = wOf(word);
+      if (!cur) {
+        if (w <= maxW) { cur = word; curW = w; continue; }
+        // 한 단어가 한 줄보다 길면 글자 단위로 쪼갠다
+        let part = '';
+        let partW = 0;
+        for (const ch of word) {
+          const cw = charWidth(ctx, ch, size, weight, track, calli);
+          if (partW + cw > maxW && part) { lines.push(part); part = ''; partW = 0; }
+          part += ch; partW += cw;
+        }
+        cur = part; curW = partW;
+        continue;
+      }
+      if (curW + spaceW + w <= maxW) { cur += ' ' + word; curW += spaceW + w; }
+      else { lines.push(cur); cur = word; curW = w; }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+
+  /* ── 긴 붓획(스워시) : 시작은 얇게, 25%에서 가장 두껍게, 끝은 뾰족하게 ── */
+  function brushSweep(ctx, x0, y0, x1, y1, opt) {
+    const o = opt || {};
+    const bend = o.bend == null ? 10 : o.bend;
+    const wMax = o.w == null ? 30 : o.w;
+    const rng = rngOf(o.seed || 11);
+    const N = 56;
+    const top = [];
+    const bot = [];
+    const cx = (x0 + x1) / 2;
+    const cy = (y0 + y1) / 2 + bend;
+    const jAt = [];
+    let drift = 0;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      const px = (1 - t) * (1 - t) * x0 + 2 * (1 - t) * t * cx + t * t * x1;
+      const py = (1 - t) * (1 - t) * y0 + 2 * (1 - t) * t * cy + t * t * y1;
+      // 압력 곡선: 0% 얇게 → 25% 최대 → 50%부터 테이퍼 → 끝은 점
+      let prof;
+      if (t < 0.25) prof = 0.22 + 0.78 * Math.pow(t / 0.25, 0.75);
+      else if (t < 0.5) prof = 1 - 0.28 * ((t - 0.25) / 0.25);
+      else prof = 0.72 * Math.pow(1 - (t - 0.5) / 0.5, 1.95);
+      const w = Math.max(0.35, wMax * prof * (0.94 + rng() * 0.12));
+      drift += (rng() - 0.5) * 0.9;                    // 중심선 떨림
+      const jy = drift + Math.sin(t * 9.1) * 0.8;
+      top.push([px, py + jy - w / 2]);
+      bot.push([px, py + jy + w / 2]);
+    }
+    ctx.save();
+    ctx.fillStyle = o.color;
+    ctx.globalAlpha = o.alpha == null ? 0.95 : o.alpha;
+    ctx.beginPath();
+    ctx.moveTo(top[0][0], top[0][1]);
+    for (let i = 1; i < top.length; i++) ctx.lineTo(top[i][0], top[i][1]);
+    for (let i = bot.length - 1; i >= 0; i--) ctx.lineTo(bot[i][0], bot[i][1]);
+    ctx.closePath();
+    ctx.fill();
+    // 끝의 마른 붓 터치 — 가는 결 몇 가닥
+    for (let i = 0; i < 3; i++) {
+      const bx = x1 - 10 - rng() * 34;
+      const by = y1 - rng() * 10;
+      ctx.globalAlpha = 0.3 + rng() * 0.35;
+      ctx.beginPath();
+      ctx.ellipse(bx, by, 3 + rng() * 8, 0.6 + rng() * 1.2, (rng() - 0.5) * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  /* 먹물 질감 — 글자 레이어에만 구멍을 내 '마른 붓' 느낌 (캐시) */
+  function noisePattern(ctx) {
+    if (!noiseLayer) {
+      const n = document.createElement('canvas');
+      n.width = n.height = 220;
+      const nc = n.getContext('2d');
+      const rng = rngOf(20261202);
+      // 마른 붓 결 — 제각각 방향의 가는 섬유(전체 면적의 5% 안쪽)
+      for (let i = 0; i < 520; i++) {
+        const x = rng() * 220, y = rng() * 220;
+        const len = 5 + rng() * 24;
+        const ang = rng() * Math.PI;
+        nc.save();
+        nc.translate(x, y);
+        nc.rotate(ang);
+        nc.fillStyle = `rgba(0,0,0,${0.45 + rng() * 0.5})`;
+        nc.fillRect(0, 0, 0.5 + rng() * 1.9, len);
+        nc.restore();
+      }
+      noiseLayer = n;
+    }
+    return ctx.createPattern(noiseLayer, 'repeat');
+  }
+
+  /* 큰 글씨 레이어에만 질감·번짐을 준다 */
+  function inkLayerText(W, H, draw) {
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const cx2 = c.getContext('2d');
+    draw(cx2);
+    // 마른 붓 구멍
+    cx2.save();
+    cx2.globalCompositeOperation = 'destination-out';
+    cx2.globalAlpha = 0.20;
+    cx2.fillStyle = noisePattern(cx2);
+    cx2.fillRect(0, 0, W, H);
+    cx2.restore();
+    return c;
   }
 
   function drawTitle(ctx, W, bg) {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = bg.dark ? bg.sub : shade(bg.sub, bg.ink, 0.35);
-    const size = 50;
-    ctx.font = `${size}px "${F_PEN}","BitdeunBrush",serif`;
+    ctx.fillStyle = bg.dark ? bg.sub : shade(bg.sub, bg.ink, 0.30);
+    const size = 46;
+    ctx.font = `500 ${size}px "${F_BRUSH}",serif`;
     const label = '오늘의 말씀';
-    const track = size * 0.14;
+    const track = size * 0.16;
     let total = 0;
     for (const ch of label) total += ctx.measureText(ch).width + track;
     total -= track;
     let x = W / 2 - total / 2;
     ctx.textAlign = 'left';
     for (const ch of label) {
-      ctx.fillText(ch, x, 160);
+      ctx.fillText(ch, x, 150);
       x += ctx.measureText(ch).width + track;
     }
     // 붓으로 스친 듯한 짧은 선
     ctx.strokeStyle = bg.sub;
-    ctx.globalAlpha = 0.38;
-    ctx.lineWidth = 2.4;
+    ctx.globalAlpha = 0.34;
+    ctx.lineWidth = 2.2;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(W / 2 - 34, 188);
-    ctx.quadraticCurveTo(W / 2, 192, W / 2 + 34, 186);
+    ctx.moveTo(W / 2 - 40, 178);
+    ctx.quadraticCurveTo(W / 2, 183, W / 2 + 40, 176);
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
@@ -230,8 +324,7 @@ window.SMD_CARD_BGS = [
       ctx.restore();
       return;
     }
-    // 이미지를 못 불러왔을 때만: 글자로 낙관을 그린다
-    const s = 116, x = W - 170, y = H - 226, seed = 17;
+    const s = 116, x = W - 170, y = H - 226;
     ctx.save();
     ctx.translate(x + s / 2, y + s / 2);
     ctx.rotate(-4 * Math.PI / 180);
@@ -252,6 +345,57 @@ window.SMD_CARD_BGS = [
     }
     ctx.restore();
     ctx.globalAlpha = 1;
+  }
+
+  /* ── 큰 글씨로 뽑을 핵심 어구 고르기 ──
+     '말이 끊기는 자리'에서 8~16자로 자른다. 나머지는 작은 본문이 된다. */
+  const GOOD_END = ['하시고', '하시니', '하시며', '하셨으니', '하사', '시니', '이니라', '니라', '도다',
+    '하며', '으며', '하고', '없고', '않고', '쫓나니', '하나니', '말고', '자들아', '하리라', '되리라', '오라'];
+
+  function isGoodEnd(w) {
+    if (GOOD_END.some(e => w.endsWith(e))) return true;
+    return /[고며라니]$/.test(w);
+  }
+
+  const LEAD_FILLER = ['이와 같이 ', '그러므로 ', '그런즉 ', '그러나 ', '그 때에 ', '이러므로 '];
+
+  function keyPhraseOf(text) {
+    let t = String(text || '').trim();
+    if (!t) return { key: '', rest: '' };
+    // '이와 같이' 같은 군더더기로 시작하면 핵심부터
+    for (const f of LEAD_FILLER) {
+      if (t.startsWith(f) && t.length > f.length + 8) { t = t.slice(f.length).trim(); break; }
+    }
+    let key = '';
+
+    // 1) 쉼표 앞 어구가 알맞은 길이면 그대로
+    let cut = -1;
+    for (let i = 0; i < t.length; i++) if (t[i] === ',' || t[i] === '·' || t[i] === ';') { cut = i; break; }
+    if (cut > 0) {
+      const clause = t.slice(0, cut).trim();
+      if (clause.length >= 5 && clause.length <= 16) key = clause;
+    }
+
+    // 2) 낱말 경계를 따라가며 말이 끊기는 자리 찾기
+    if (!key) {
+      const words = t.split(/\s+/).filter(Boolean);
+      let acc = '';
+      let lastOk = '';
+      for (const w0 of words) {
+        const next = acc ? acc + ' ' + w0 : w0;
+        if (next.length > 20) break;
+        acc = next;
+        if (next.length >= 8 && isGoodEnd(w0)) { key = next; break; }
+        if (next.length >= 5) lastOk = next;
+      }
+      if (!key) key = lastOk || words.slice(0, 3).join(' ').slice(0, 20);
+      if (key.length < 4) key = t.slice(0, 12).trim();
+    }
+
+    key = key.replace(/[,·;]\s*$/, '').trim();
+    let rest = t.slice(t.indexOf(key) + key.length);
+    rest = rest.replace(/^[\s,·;]+/, '').trim();
+    return { key, rest };
   }
 
   window.SMD_drawCard = function (canvas, opt) {
@@ -280,7 +424,7 @@ window.SMD_CARD_BGS = [
     if (IMG.paper) {
       ctx.save();
       ctx.globalCompositeOperation = bg.dark ? 'soft-light' : 'multiply';
-      ctx.globalAlpha = bg.dark ? 0.42 : 0.4;
+      ctx.globalAlpha = bg.dark ? 0.42 : 0.34;
       ctx.drawImage(IMG.paper, 0, 0, W, H);
       ctx.restore();
     }
@@ -302,47 +446,139 @@ window.SMD_CARD_BGS = [
       ctx.restore();
     }
     if (IMG.cross) {
-      const cw = 62, chh = cw * IMG.cross.height / IMG.cross.width;
+      const cw = 58, chh = cw * IMG.cross.height / IMG.cross.width;
       ctx.save();
-      ctx.globalAlpha = A * 1.35;
-      ctx.drawImage(IMG.cross, W - 128, 1018, cw, chh);
+      ctx.globalAlpha = A * 1.25;
+      ctx.drawImage(IMG.cross, W - 130, 1032, cw, chh);
       ctx.restore();
     }
     if (IMG.heart) {
-      const hw = 46, hh = hw * IMG.heart.height / IMG.heart.width;
+      const hw = 42, hh = hw * IMG.heart.height / IMG.heart.width;
       ctx.save();
-      ctx.globalAlpha = A * 1.15;
-      ctx.drawImage(IMG.heart, 96, 236, hw, hh);
+      ctx.globalAlpha = A * 1.05;
+      ctx.drawImage(IMG.heart, 92, 232, hw, hh);
       ctx.restore();
     }
 
     drawTitle(ctx, W, bg);
 
-    /* 본문 */
+    /* ── 본문 ── */
     let verses = (opt.verses || []).map(v => cleanVerse(v.t)).filter(Boolean);
     if (!verses.length) verses = (opt.verses || []).map(v => String(v.t || '').trim()).filter(Boolean);
-    const text = verses.join(' ');
-    const spans = markEmphasis(text);
-    const rs = runs(text, spans);
-    const maxW = W - 200;
-    const top = 252, bottom = 1058;
-    const regionH = bottom - top;
-    const emScale = 1.14;
-    const track = -0.012;
+    const full = verses.join(' ');
+    const { key, rest } = keyPhraseOf(full);
+    const body = rest || '';
+    const maxW = W - 152;
+    const top = 222;
+    const bottom = 1042;
 
-    let size = 108, lines = [];
-    for (; size >= 52; size -= 2) {
-      lines = wrap(ctx, rs, size, maxW, emScale, track);
-      const lh = size * 1.4;
-      if (lines.length * lh <= regionH && lines.every(l => l.length > 0)) break;
+    /* 큰 핵심 어구 — 크기는 줄 수에 맞춰 자동 */
+    const trackKey = -0.022;
+    let keySize = 186;
+    let keyLines = [];
+    for (; keySize >= 88; keySize -= 2) {
+      keyLines = wrapWords(ctx, key, keySize, 700, maxW, trackKey, true);
+      if (keyLines.length <= 2) break;
     }
-    const lh = size * 1.4;
-    const totalH = lines.length * lh;
-    let y = top + Math.max(0, (regionH - totalH) / 2) + size * 0.86;
-    const jitter = [0, 4, -5, 3, -3, 5, -2];
-    lines.forEach((line, i) => {
-      drawLine(ctx, line, size, emScale, track, W / 2 + jitter[i % jitter.length] * (size / 108), y, bg);
-      y += lh;
+    if (keyLines.length > 2) {
+      // 3줄까지는 허용하되 조금 작게
+      for (; keySize >= 76; keySize -= 2) {
+        keyLines = wrapWords(ctx, key, keySize, 700, maxW, trackKey, true);
+        if (keyLines.length <= 3) break;
+      }
+    }
+    const keyLH = keySize * 1.02;
+    const keyH = keyLines.length * keyLH;
+
+    /* 작은 본문 — 남는 높이에 맞춰 자동 축소 */
+    let bodySize = 46;
+    let bodyLines = [];
+    const bodyTopBase = top + keyH + (keyLines.length ? 62 : 0);
+    for (; bodySize >= 28; bodySize -= 2) {
+      bodyLines = body ? wrapWords(ctx, body, bodySize, 500, maxW - 30, -0.006) : [];
+      const lh = bodySize * 1.58;
+      if (bodyTopBase + bodyLines.length * lh <= bottom - 18) break;
+    }
+    if (body && bodyTopBase + bodyLines.length * bodySize * 1.62 > bottom) {
+      // 그래도 넘치면 마지막 줄을 줄임표로 자른다
+      const lh = bodySize * 1.58;
+      const maxLines = Math.max(1, Math.floor((bottom - 18 - bodyTopBase) / lh));
+      bodyLines = bodyLines.slice(0, maxLines);
+      const last = bodyLines[maxLines - 1] || '';
+      bodyLines[maxLines - 1] = last.replace(/.{0,2}$/, ' …');
+    }
+    const bodyLH = bodySize * 1.58;
+    const bodyH = bodyLines.length * bodyLH;
+
+    /* 세로 배치 — 글 전체를 본문 영역 가운데에 */
+    const contentH = keyH + (bodyH ? 62 + bodyH : 96);
+    let contentTop = Math.max(top, top + ((bottom - top) - contentH) / 2 * 0.94);
+    // 다 그린 뒤 마지막 줄이 아래로 넘치면 통째로 위로 당긴다
+    const estBottom = contentTop + keyH + (bodyH ? 62 + bodySize * 0.92 + bodyH : 96);
+    if (estBottom > bottom) contentTop = Math.max(150, contentTop - (estBottom - bottom));
+
+    const keySeed = hashStr(key || 'a');
+    const ink = ctx;
+
+    /* 큰 글씨는 레이어에 그린 뒤 먹물 질감을 얹어 합성한다 */
+    const keyCanvas = inkLayerText(W, H, layer => {
+      let y = contentTop + keySize * 0.86;
+      keyLines.forEach((line, i) => {
+        const rng = rngOf(keySeed + i * 97);
+        const tilt = (rng() - 0.5) * 0.05;           // 줄마다 살짝 기울임
+        const dx = (rng() - 0.5) * 26;                // 줄마다 좌우로 흘림
+        layer.save();
+        layer.translate(W / 2 + dx, y);
+        layer.rotate(tilt);
+        paintBrushLine(layer, line, keySize, 700, 0, 0, bg.ink, {
+          seed: keySeed + i * 31,
+          track: trackKey,
+          rot: 0.065,
+          scale: 0.11,
+          bob: 0.045,
+          slant: -0.085,
+          calli: true
+        });
+        layer.restore();
+        y += keyLH;
+      });
+    });
+    // 먹이 종이로 번진 느낌 — 살짝 번진 층을 먼저 깔고 그 위에 또렷한 층
+    try {
+      ctx.save();
+      ctx.globalAlpha = 0.14;
+      ctx.filter = 'blur(1.4px)';
+      ctx.drawImage(keyCanvas, 0, 0);
+      ctx.restore();
+    } catch (e) { /* filter 미지원 브라우저 */ }
+    ctx.drawImage(keyCanvas, 0, 0);
+
+    /* 마지막 줄에서 길게 뻗는 붓획 */
+    const lastLine = keyLines[keyLines.length - 1] || '';
+    let lastW = 0;
+    for (const ch of lastLine) lastW += charWidth(ctx, ch, keySize, 700, trackKey, true);
+    const sweepY = contentTop + keySize * 0.86 + (keyLines.length - 1) * keyLH + keySize * 0.38;
+    const sweepHalf = Math.min(maxW / 2 + 30, lastW / 2 + keySize * 1.15);
+    brushSweep(ctx, W / 2 - sweepHalf, sweepY + 3, W / 2 + sweepHalf, sweepY - keySize * 0.10, {
+      w: Math.max(13, keySize * 0.17),
+      bend: keySize * 0.20,
+      color: bg.ink,
+      alpha: 0.92,
+      seed: keySeed + 5
+    });
+
+    /* 작은 본문 */
+    let by = contentTop + keyH + 62 + bodySize * 0.92;
+    bodyLines.forEach((line, i) => {
+      paintBrushLine(ctx, line, bodySize, 500, W / 2 + ((i % 2) ? 6 : -4), by, bg.dark ? bg.ink : shade(bg.ink, bg.b, 0.12), {
+        seed: keySeed + 200 + i * 13,
+        track: -0.008,
+        rot: 0.02,
+        scale: 0.02,
+        bob: 0.012,
+        thin: true
+      });
+      by += bodyLH;
     });
 
     /* 출처 */
@@ -351,23 +587,23 @@ window.SMD_CARD_BGS = [
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = bg.sub;
     const ss = 40;
-    ctx.font = `${ss}px "${F_PEN}","${F_BRUSH}",serif`;
+    ctx.font = `500 ${ss}px "${F_BRUSH}",serif`;
     const sTrack = ss * 0.06;
     let sw2 = 0;
     for (const ch of src) sw2 += ctx.measureText(ch).width + sTrack;
     sw2 -= sTrack;
+    const srcY = bodyLines.length ? Math.min(1152, by + 44) : Math.min(1152, sweepY + 96);
     let sx = W / 2 - sw2 / 2;
     for (const ch of src) {
-      ctx.fillText(ch, sx, 1150);
+      ctx.fillText(ch, sx, srcY);
       sx += ctx.measureText(ch).width + sTrack;
     }
-    // 좌우 짧은 획
     ctx.strokeStyle = bg.sub;
     ctx.globalAlpha = 0.42;
     ctx.lineWidth = 2;
     ctx.beginPath();
-    ctx.moveTo(W / 2 - sw2 / 2 - 30, 1140); ctx.lineTo(W / 2 - sw2 / 2 - 12, 1140);
-    ctx.moveTo(W / 2 + sw2 / 2 + 12, 1140); ctx.lineTo(W / 2 + sw2 / 2 + 30, 1140);
+    ctx.moveTo(W / 2 - sw2 / 2 - 30, srcY - 10); ctx.lineTo(W / 2 - sw2 / 2 - 12, srcY - 10);
+    ctx.moveTo(W / 2 + sw2 / 2 + 12, srcY - 10); ctx.lineTo(W / 2 + sw2 / 2 + 30, srcY - 10);
     ctx.stroke();
     ctx.globalAlpha = 1;
 
@@ -375,18 +611,32 @@ window.SMD_CARD_BGS = [
     ctx.textAlign = 'center';
     ctx.fillStyle = bg.sub;
     ctx.globalAlpha = 0.9;
-    ctx.font = `27px "${F_PEN}","${F_BRUSH}",serif`;
-    ctx.fillText('빛든말씀 · 말씀과 기도의 집', W / 2, 1288);
+    ctx.font = `500 30px "${F_BRUSH}",serif`;
+    ctx.fillText('빛든말씀 · 말씀과 기도의 집', W / 2, 1292);
     ctx.globalAlpha = 1;
 
     /* 붉은 낙관 */
     drawSeal(ctx, W, H, bg);
 
-    /* 가장자리 여백 정리(사방 살짝 어둡게) */
+    /* 가장자리 여백 정리 */
     const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.34, W / 2, H / 2, W * 0.78);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
     vg.addColorStop(1, bg.dark ? 'rgba(0,0,0,0.3)' : 'rgba(120,90,50,0.03)');
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, W, H);
+
+    /* 검수용 계측값(화면에는 영향 없음) */
+    window.__cardMetrics = {
+      key: key, keySize, keyLines: keyLines.length, keyH,
+      bodySize, bodyLines: bodyLines.length, bodyBottom: by, sweepY, srcY, contentTop
+    };
+  };
+
+  /* 검사용: 카드의 최대 글자 크기/줄 배치를 돌려준다 */
+  window.SMD_cardLayoutInfo = function (opt) {
+    let verses = (opt.verses || []).map(v => cleanVerse(v.t)).filter(Boolean);
+    const full = verses.join(' ');
+    const { key, rest } = keyPhraseOf(full);
+    return { key, body: rest };
   };
 })();
