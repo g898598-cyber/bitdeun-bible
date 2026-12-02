@@ -1674,7 +1674,7 @@
 
   /* ── 말씀카드 ─────────────────────────── */
   /* 빛든강 블로그의 말씀카드 모음 글 주소 (발행 후 갱신) */
-  const MORE_CARDS_URL = window.SMD_MORE_CARDS_URL || 'https://pstk11.blogspot.com/';
+  const MORE_CARDS_URL = window.SMD_MORE_CARDS_URL || 'https://pstk11.blogspot.com/2026/12/6-23-8.html';
   let cardState = null;
   function pageCard(route) {
     ensureStatic().then(() => {
