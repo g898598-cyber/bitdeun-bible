@@ -271,7 +271,11 @@
   window.addEventListener('popstate', () => {
     if (sheetStack.length) {
       popSheet();
-      if (!sheetStack.length && pendingGo) { const g = pendingGo; pendingGo = null; go(g); }
+      if (!sheetStack.length && pendingGo) {
+        const g = pendingGo; pendingGo = null; go(g);
+        // 말씀카드로 넘어갈 때는 카드 윗부분부터 보이게 한다(시트 닫힌 뒤 스크롤 복원을 덮어씀)
+        if (g.indexOf('#/card') === 0) requestAnimationFrame(() => window.scrollTo(0, 0));
+      }
       return;
     }
     render();
@@ -510,7 +514,7 @@
             <div class="verse-body" style="font-size:.97rem">${verseHtml(v)}</div>
             <div class="today-actions">
               <button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${v.book}/${v.chapter}" data-close="1">본문 보기</button>
-              <button class="btn btn-sm" type="button" data-act="card" data-b="${v.book}" data-c="${v.chapter}" data-v="${v.range}">말씀카드</button>
+              <button class="btn btn-sm" type="button" data-act="card" data-close="1" data-b="${v.book}" data-c="${v.chapter}" data-v="${v.range}">말씀카드</button>
             </div>
           </div>`).join('')}
         <div class="today" style="margin-top:4px">
@@ -2467,7 +2471,10 @@
         if (d.b) qs.set('b', d.b);
         if (d.c) qs.set('c', d.c);
         if (d.v) qs.set('v', d.v);
-        go('#/card' + (qs.toString() ? '?' + qs.toString() : ''));
+        const target = '#/card' + (qs.toString() ? '?' + qs.toString() : '');
+        // 시트(모달) 안에서 누른 경우: 시트를 먼저 닫고 이동해야 말씀카드 화면이 보인다
+        if (d.close && sheetStack.length) { pendingGo = target; closeSheet(); }
+        else go(target);
         break;
       }
       case 'card-share': saveCard(true); break;
