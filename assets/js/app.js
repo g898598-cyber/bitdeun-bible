@@ -1292,7 +1292,7 @@
     if (!reply) return '';
     return `
       <div class="ai-reply">
-        <div class="aih">✝ 말씀 위로 답글 · ${esc(reply.title)}</div>
+        <div class="aih">🕊 말씀 위로 답글 · ${esc(reply.title)}</div>
         <p>${esc(reply.text)}</p>
         <div class="refs">${reply.refs.map(r => {
           const m = /^([a-z0-9]+?)(\d+):(.+)$/.exec(r);
@@ -1674,7 +1674,7 @@
 
   /* ── 말씀카드 ─────────────────────────── */
   /* 빛든강 블로그의 말씀카드 모음 글 주소 (발행 후 갱신) */
-  const MORE_CARDS_URL = window.SMD_MORE_CARDS_URL || 'https://pstk11.blogspot.com/2026/12/6.html';
+  const MORE_CARDS_URL = window.SMD_MORE_CARDS_URL || 'https://pstk11.blogspot.com/';
   let cardState = null;
   function pageCard(route) {
     ensureStatic().then(() => {

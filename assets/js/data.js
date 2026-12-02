@@ -56,7 +56,7 @@ window.SMD_COMMUNITY_BOARDS = [
   { key: "counsel", label: "신앙상담", short: "상담", emoji: "🙏", desc: "혼자 고민하지 마세요. 함께 기도하고 말씀으로 살펴봅니다.", color: "#5E7F8C" },
   { key: "testimony", label: "간증 나눔", short: "간증", emoji: "✨", desc: "받은 은혜와 응답을 나누면 믿음이 자랍니다.", color: "#B0803A" },
   { key: "prayer", label: "합심기도", short: "기도", emoji: "🤝", desc: "기도 제목을 올리고 함께 기도해요.", color: "#6E8B62" },
-  { key: "church", label: "우리 교회 자랑", short: "교회", emoji: "⛪", desc: "섬김과 모임 이야기를 나눠 주세요.", color: "#8B6B8C" }
+  { key: "church", label: "우리 교회 자랑", short: "교회", emoji: "🏡", desc: "섬김과 모임 이야기를 나눠 주세요.", color: "#8B6B8C" }
 ];
 
 window.SMD_COMMUNITY_SEED = [

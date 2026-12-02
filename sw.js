@@ -9,7 +9,7 @@ const SHELL_FILES = [
   './manifest.json',
   './assets/css/app.css?v=14',
   './assets/js/books.js?v=1',
-  './assets/js/data.js?v=3',
+  './assets/js/data.js?v=4',
   './assets/js/commentary-ot.js?v=1',
   './assets/js/commentary-nt.js?v=1',
   './assets/js/heroes.js?v=1',
