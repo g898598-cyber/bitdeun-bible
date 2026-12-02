@@ -7,6 +7,8 @@
   <meta name="theme-color" content="#FAF9F6" />
   <meta name="description" content="오늘의 말씀과 쉬운 해설, 개역한글 성경 읽기와 주석, 통독 진도, 기도 제목, 찬양, 은혜나눔까지. 무료로 쓰는 기독교 웹앱 빛든말씀." />
   <meta name="format-detection" content="telephone=no" />
+  <!-- 음성 읽기(구글 TTS) 요청에 페이지 주소(Referer)를 보내지 않습니다. 구글은 다른 사이트 주소가 붙으면 음성을 거절합니다. -->
+  <meta name="referrer" content="no-referrer" />
   <meta property="og:site_name" content="빛든말씀" />
   <meta property="og:title" content="빛든말씀 · 오늘의 말씀과 기도" />
   <meta property="og:description" content="매일 바뀌는 오늘의 말씀, 개역한글 성경과 주석, 통독 진도, 기도 제목, 찬양, 은혜나눔을 한곳에서." />
@@ -27,7 +29,9 @@
   <link rel="icon" href="assets/images/favicon-64.png" sizes="64x64" />
   <link rel="icon" href="assets/images/icon-192.png" sizes="192x192" />
   <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png" />
-  <link rel="stylesheet" href="assets/css/app.css?v=13" />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/EastSeaDokdo.woff2" crossorigin />
+  <link rel="preload" as="font" type="font/woff2" href="assets/fonts/NanumBrushScript.woff2" crossorigin />
+  <link rel="stylesheet" href="assets/css/app.css?v=14" />
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 바로가기</a>
@@ -38,8 +42,9 @@
       <span class="brand-text"><strong>빛든말씀</strong><em>말씀과 기도의 집</em></span>
     </button>
     <div class="top-actions">
-      <button class="icon-btn" type="button" id="fontDown" aria-label="글씨 작게" title="글씨 작게">A−</button>
-      <button class="icon-btn" type="button" id="fontUp" aria-label="글씨 크게" title="글씨 크게">A+</button>
+      <button class="icon-btn search-btn" type="button" id="topSearch" data-act="go" data-go="#/search" aria-label="성경 검색" title="성경 검색">
+        <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.6" fill="#FFF6E4" stroke="#8A5A18" stroke-width="2.1"/><path d="M15.6 15.6 21 21" stroke="#8A5A18" stroke-width="2.6" stroke-linecap="round"/><circle cx="8.7" cy="8.6" r="1.5" fill="#FFD98A"/></svg>
+      </button>
       <button class="icon-btn bgm-btn" type="button" id="bgmBtn" data-act="bgm-toggle" aria-pressed="false" aria-label="배경음악" title="배경음악 켜기">♪</button>
       <button class="icon-btn my-btn" type="button" data-act="my" aria-label="MY · 설정과 통계" title="MY">MY</button>
     </div>
@@ -69,9 +74,9 @@
   <script src="assets/js/commentary-ot.js?v=1"></script>
   <script src="assets/js/commentary-nt.js?v=1"></script>
   <script src="assets/js/heroes.js?v=1"></script>
-  <script src="assets/js/card.js?v=8"></script>
+  <script src="assets/js/card.js?v=9"></script>
   <script src="assets/js/news.js?v=2"></script>
   <script src="assets/js/extra.js?v=1"></script>
-  <script src="assets/js/app.js?v=15"></script>
+  <script src="assets/js/app.js?v=16"></script>
 </body>
 </html>

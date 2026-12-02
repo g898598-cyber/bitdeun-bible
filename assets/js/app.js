@@ -369,14 +369,14 @@
     const news3 = (nd.domestic || []).slice().sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0)).slice(0, 3);
     /* 4×2 = 8개 컴팩트 버튼 (교계소식+핫이슈 통합, 위젯 버튼 없음) */
     const tiles = [
-      ['heroes-all', '', '🕯', '믿음의 선배', 'gold'],
-      ['go', '#/share', '💬', '은혜나눔', 'apricot'],
-      ['go', '#/news', '📰', '교계·핫이슈', 'sky'],
-      ['go', '#/mission', '🌿', '선교이야기', 'green'],
-      ['go', '#/search', '🔍', '말씀 검색', 'cream'],
-      ['go', '#/card', '🖼', '말씀 카드', 'cream'],
-      ['go', '#/study', '🏠', '가정예배', 'cream'],
-      ['go', '#/quiz', '🏅', '성경 퀴즈', 'cream']
+      ['heroes-all', '', 'faith-sheep', '믿음의 선배', 'gold'],
+      ['go', '#/share', 'grace-heart', '은혜나눔', 'apricot'],
+      ['go', '#/news', 'news-sprout', '교계·핫이슈', 'sky'],
+      ['go', '#/mission', 'mission-plane', '선교이야기', 'green'],
+      ['go', '#/search', 'search-book', '말씀 검색', 'cream'],
+      ['go', '#/card', 'card-flower', '말씀 카드', 'cream'],
+      ['go', '#/study', 'home-heart', '가정예배', 'cream'],
+      ['go', '#/quiz', 'quiz-medal', '성경 퀴즈', 'cream']
     ];
     view.innerHTML = `<div class="hm">
 
@@ -386,7 +386,7 @@
       </header>
 
       ${item ? `<article class="hm-verse">
-        <div class="hm-verse-k">오늘의 말씀 <span aria-hidden="true">✝</span></div>
+        <div class="hm-verse-k">오늘의 말씀 <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="4.4" fill="#E8A93C"/><g stroke="#E8A93C" stroke-width="1.9" stroke-linecap="round"><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></g></svg></div>
         <h2>${esc(item.title)}</h2>
         <div class="verse-body">${todayVersesHtml(item)}</div>
         <p class="hm-ref">${esc(item.label)} · 개역한글</p>
@@ -399,7 +399,7 @@
 
       <section class="hm-grid8" aria-label="주요 메뉴">
         ${tiles.map(([act, to, ic, label, tone]) => `<button class="hm8 ${tone}" type="button" data-act="${act}"${to ? ` data-go="${to}"` : ''}>
-          <span class="hm8-ic" aria-hidden="true">${ic}</span><span class="hm8-t">${label}</span>
+          <span class="hm8-ic" aria-hidden="true"><img src="assets/images/stickers/${ic}.svg" alt="" loading="eager" decoding="async"></span><span class="hm8-t">${label}</span>
         </button>`).join('')}
       </section>
 
@@ -1414,7 +1414,7 @@
           </a>
         </div>
       </div>
-      <p class="reader-hint">빛든말씀 v1.0.8 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
+      <p class="reader-hint">빛든말씀 v1.1.0 · 무료 · 광고 없음<br>모든 기록은 이 기기 브라우저에만 저장됩니다.</p>`;
   }
 
   function pageMeSub(sub) {
@@ -1525,7 +1525,7 @@
         <div class="ms-hero-t"><b>한 사람의 순종이</b><p>한 민족을 바꿉니다</p></div>
       </div>
       ${list.map(m => `<button class="ms-card" type="button" data-act="mission-open" data-id="${m.id}">
-        <span class="ms-em" aria-hidden="true">✝</span>
+        <span class="ms-em" aria-hidden="true"><img src="assets/images/stickers/mission-plane.svg" alt=""></span>
         <span class="ms-t"><b>${esc(m.name)}</b><small>${esc(m.role)}</small><em>${esc(m.years)}</em></span>
         <span class="ms-go" aria-hidden="true">›</span>
       </button>`).join('')}
@@ -1673,6 +1673,8 @@
   }
 
   /* ── 말씀카드 ─────────────────────────── */
+  /* 빛든강 블로그의 말씀카드 모음 글 주소 (발행 후 갱신) */
+  const MORE_CARDS_URL = window.SMD_MORE_CARDS_URL || 'https://pstk11.blogspot.com/2026/12/6.html';
   let cardState = null;
   function pageCard(route) {
     ensureStatic().then(() => {
@@ -1719,6 +1721,7 @@
       </div>
       <div class="today-actions">
         <button class="btn btn-primary btn-block" type="button" data-act="card-save">이미지로 저장</button>
+        <a class="btn btn-block btn-more-cards" href="${MORE_CARDS_URL}" target="_blank" rel="noopener"><span class="mc-ic" aria-hidden="true">🗂</span>더 많은 카드 다운받기</a>
       </div>
       <div class="notice" style="margin-top:12px">붓글씨·수채화 카드로 만들어 드립니다. 휴대폰 사진첩에 저장하거나 카카오톡으로 바로 나눌 수 있습니다. 이미지에 개인정보는 담기지 않습니다.</div>`;
     drawCard();
@@ -1741,7 +1744,8 @@
   const TTS = {
     b: null, c: null, verses: [], idx: 0, playing: false,
     rate: 1, autoNext: true, follow: true,
-    baseSec: 0, verseStart: 0, ticker: null, watchdog: null, token: 0, autostart: false, warned: false
+    baseSec: 0, verseStart: 0, ticker: null, watchdog: null, token: 0, autostart: false, warned: false,
+    engine: 'auto', audio: null, chunkList: [], chunkI: 0, proxyTried: false, warnShown: false, audioFail: ''
   };
   TTS.rate = S.ttsRate || 1;
   TTS.autoNext = S.ttsAuto !== false;
@@ -1758,7 +1762,12 @@
   }
   function ttsElapsed() {
     if (!TTS.playing) return TTS.baseSec;
-    return TTS.baseSec + Math.min(ttsEstimate(TTS.verses[TTS.idx] || ''), (Date.now() - TTS.verseStart) / 1000);
+    const est = ttsEstimate(TTS.verses[TTS.idx] || '');
+    const a = TTS.audio;
+    if (TTS.engine !== 'ticker' && TTS.chunkI === 0 && a && !a.paused && a.readyState >= 1 && a.currentTime > 0) {
+      return TTS.baseSec + Math.min(est, a.currentTime);
+    }
+    return TTS.baseSec + Math.min(est, (Date.now() - TTS.verseStart) / 1000);
   }
   function ttsHost() { return $('#ttsHost'); }
   function ttsBarHtml() {
@@ -1775,6 +1784,7 @@
         <span class="tts-now" id="ttsNow">${TTS.verses.length ? '1절부터' : ''}</span>
         <button class="tts-set" type="button" data-act="tts-settings">음원 설정</button>
       </div>
+      <audio id="ttsAudio" preload="auto" playsinline style="display:none"></audio>
     </div>`;
   }
   function mountTts(b, c, verses) {
@@ -1824,6 +1834,8 @@
   function ttsStart() {
     bgmPause('tts');
     TTS.playing = true;
+    TTS.warnShown = false;
+    const warn = document.getElementById('ttsWarn'); if (warn) warn.hidden = true;
     TTS.verseStart = Date.now();
     const bar = $('#ttsBar');
     if (bar) bar.classList.add('playing');
@@ -1835,6 +1847,7 @@
   function ttsStop(silent) {
     TTS.playing = false;
     TTS.token++;
+    TTS.chunkList = []; TTS.chunkI = 0;
     if (TTS.watchdog) { clearTimeout(TTS.watchdog); TTS.watchdog = null; }
     if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
     ttsSilence();
@@ -1849,6 +1862,55 @@
   function ttsSilence() {
     try { if (window.AndroidTTS && window.AndroidTTS.stop) window.AndroidTTS.stop(); } catch (e) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
+    const a = TTS.audio;
+    if (a) { try { a.onended = null; a.onerror = null; a.pause(); } catch (e) {} }
+  }
+  /* ── 실제 소리 ──
+     카카오톡 인앱·모바일 웹뷰에서는 speechSynthesis가 무음인 경우가 많다.
+     그래서 <audio>로 진짜 음성(구글 한국어 TTS 오디오)을 먼저 재생하고,
+     막히면 안드로이드 TTS → 웹 음성 → 따라읽기 순서로 내려간다. */
+  function ttsAudioEl() {
+    let a = document.getElementById('ttsAudio');
+    if (!a) {
+      a = document.createElement('audio');
+      a.id = 'ttsAudio';
+      a.preload = 'auto';
+      a.setAttribute('playsinline', '');
+      a.style.display = 'none';
+      const bar = document.getElementById('ttsBar');
+      (bar || document.body).appendChild(a);
+    }
+    TTS.audio = a;
+    return a;
+  }
+  function ttsVoiceUrl(text) {
+    return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=' + encodeURIComponent(String(text).replace(/\s+/g, ' ').trim());
+  }
+  /* 구글 TTS는 한 번에 약 180자까지 → 긴 절은 문장 단위로 나눠 이어 읽는다 */
+  function ttsChunks(text) {
+    const s = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!s) return [''];
+    if (s.length <= 180) return [s];
+    const out = [];
+    let cur = '';
+    s.split(' ').forEach(w => {
+      const next = cur ? cur + ' ' + w : w;
+      if (next.length > 172 && cur) { out.push(cur); cur = w; }
+      else cur = next;
+    });
+    if (cur) out.push(cur);
+    return out;
+  }
+  function ttsShowWarn() {
+    if (TTS.warnShown) return;
+    TTS.warnShown = true;
+    const host = ttsHost();
+    if (!host) return;
+    let w = document.getElementById('ttsWarn');
+    if (!w) { w = document.createElement('div'); w.id = 'ttsWarn'; w.className = 'tts-warn'; host.appendChild(w); }
+    w.innerHTML = '이 브라우저가 음성 재생을 막아 <b>따라읽기</b>로 넘어갑니다. 소리를 들으려면 <b>카카오톡 대신 Chrome</b>에서 빛든말씀을 열어 주세요. (휴대폰 미디어 음량도 확인)';
+    w.hidden = false;
+    if (!TTS.warned) { TTS.warned = true; toast('소리가 막혀 따라읽기로 넘어갑니다 · Chrome에서 열면 소리가 납니다', 4200); }
   }
   function ttsSpeak() {
     const text = TTS.verses[TTS.idx];
@@ -1858,6 +1920,47 @@
     const dur = ttsEstimate(text);
     ttsSilence();
     TTS.verseStart = Date.now();
+    TTS.chunkList = ttsChunks(text);
+    TTS.chunkI = 0;
+    TTS.proxyTried = false;
+    if (TTS.engine === 'speech') { ttsSpeakNative(String(text), token, dur); return; }
+    if (TTS.engine === 'ticker') { ttsWatchdog(dur); return; }
+    ttsPlayChunk(token, dur);
+  }
+  function ttsPlayChunk(token, dur) {
+    if (token !== TTS.token || !TTS.playing) return;
+    const chunk = TTS.chunkList[TTS.chunkI] || '';
+    if (!chunk) { ttsNextVerse(); return; }
+    const a = ttsAudioEl();
+    /* 첫 시도는 구글 음성, 실패하면 서비스워커를 거쳐 Referer 없이 한 번 더 */
+    const url = TTS.proxyTried ? ('tts?q=' + encodeURIComponent(chunk)) : ttsVoiceUrl(chunk);
+    try { a.onended = null; a.onerror = null; a.pause(); } catch (e) {}
+    a.src = url;
+    a.playbackRate = Math.min(2, Math.max(0.5, TTS.rate || 1));
+    a.onended = () => {
+      if (token !== TTS.token || !TTS.playing) return;
+      if (TTS.chunkI < TTS.chunkList.length - 1) {
+        TTS.chunkI++;
+        TTS.verseStart = Date.now();
+        ttsPlayChunk(token, dur);
+      } else {
+        ttsNextVerse();
+      }
+    };
+    const fail = (why) => {
+      if (token !== TTS.token || !TTS.playing) return;
+      if (!TTS.proxyTried) { TTS.proxyTried = true; ttsPlayChunk(token, dur); return; }
+      TTS.audioFail = String(why || 'audio');
+      TTS.engine = 'speech';
+      ttsSpeakNative(TTS.verses[TTS.idx] || '', token, dur);
+    };
+    a.onerror = () => fail('audio');
+    let pr = null;
+    try { pr = a.play(); } catch (e) { fail(e); return; }
+    if (pr && pr.catch) pr.catch(e => fail(e));
+    ttsWatchdog(dur + 2);
+  }
+  function ttsSpeakNative(text, token, dur) {
     let spoken = false;
     if (window.AndroidTTS && window.AndroidTTS.speak) {
       try { window.AndroidTTS.speak(String(text), TTS.rate); spoken = true; } catch (e) { spoken = false; }
@@ -1870,17 +1973,22 @@
         const vs = window.speechSynthesis.getVoices ? window.speechSynthesis.getVoices() : [];
         const ko = vs.find(v => /ko/i.test(v.lang));
         if (ko) u.voice = ko;
+        let started = false;
+        u.onstart = () => { started = true; };
         u.onend = () => { if (token === TTS.token) ttsNextVerse(); };
-        u.onerror = () => { if (token === TTS.token) ttsWatchdog(dur); };
+        u.onerror = () => { if (token === TTS.token) { TTS.engine = 'ticker'; ttsShowWarn(); ttsWatchdog(dur); } };
         window.speechSynthesis.speak(u);
         spoken = true;
+        setTimeout(() => {
+          if (!started && token === TTS.token && TTS.playing && TTS.engine !== 'ticker') {
+            TTS.engine = 'ticker';
+            ttsShowWarn();
+            ttsWatchdog(dur);
+          }
+        }, 1800);
       } catch (e) { spoken = false; }
     }
-    if (!spoken) {
-      if (!TTS.warned) { TTS.warned = true; toast('이 브라우저에서는 소리를 낼 수 없어 따라읽기로 넘어갑니다'); }
-      ttsWatchdog(dur);
-      return;
-    }
+    if (!spoken) { TTS.engine = 'ticker'; ttsShowWarn(); ttsWatchdog(dur); return; }
     ttsWatchdog(dur);
   }
   /* 음성 엔진이 끝을 알려 주지 않는 경우(웹뷰·무음 모드)에도 다음 절로 넘어가게 */
@@ -1983,12 +2091,33 @@
       </div>
       <div class="set-block">
         <b>읽어 주는 방식</b>
-        <p class="set-note">${nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)으로 읽어 줍니다. 설정 → 언어 및 입력 → 텍스트 음성 변환에서 한국어 음성을 받으시면 더 자연스럽습니다.' : '웹 음성 엔진(한국어)으로 읽어 줍니다. 소리가 나지 않으면 휴대폰의 음성 설정이나 무음 모드를 확인해 주세요.'}</p>
+        <p class="set-note">${nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.'} 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요.</p>
       </div>
       <div class="today-actions">
         <button class="btn btn-primary" type="button" data-act="tts-toggle">${TTS.playing ? '일시정지' : '지금 듣기'}</button>
-        <button class="btn" type="button" data-sheet-close>닫기</button>
+        <button class="btn" type="button" data-act="tts-test">소리 확인</button>
       </div>
+      <div class="today-actions">
+        <button class="btn btn-block" type="button" data-sheet-close>닫기</button>
+      </div>");
+  }
+  function ttsTest() {
+    const a = ttsAudioEl();
+    const text = '빛든말씀 음성 안내입니다. 말씀을 소리로 들려 드립니다.';
+    let done = false;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      toast(ok ? '소리가 잘 나옵니다 👍' : '소리가 막혔습니다 · Chrome에서 열어 주세요', 4200);
+      if (!ok) ttsShowWarn();
+    };
+    try { a.onended = null; a.onerror = null; a.pause(); } catch (e) {}
+    a.src = ttsVoiceUrl(text);
+    a.playbackRate = 1;
+    a.onplaying = () => setTimeout(() => finish(!a.paused && a.currentTime > 0), 700);
+    a.onerror = () => finish(false);
+    try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => finish(false)); } catch (e) { finish(false); }
+    setTimeout(() => finish(a.currentTime > 0 && !a.paused), 3800);
     `);
   }
 
@@ -2222,6 +2351,7 @@
       case 'tts-prev': ttsPrev(); break;
       case 'tts-next': ttsNext(); break;
       case 'tts-settings': openTtsSettings(); break;
+      case 'tts-test': ttsTest(); break;
       case 'tts-rate': { TTS.rate = +d.rate; S.ttsRate = TTS.rate; save(); ttsUpdateUi(); if (TTS.playing) ttsSpeak(); openTtsSettings(); toast(d.rate + '배속'); break; }
       case 'tts-auto': TTS.autoNext = !TTS.autoNext; S.ttsAuto = TTS.autoNext; save(); openTtsSettings(); break;
       case 'tts-follow': TTS.follow = !TTS.follow; S.ttsFollow = TTS.follow; save(); openTtsSettings(); if (TTS.follow) ttsHighlight(TTS.idx); break;
@@ -2491,7 +2621,7 @@
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
       <h2>믿음의 선배들</h2>
       <p class="sub">${HEROES.length}명 · 매일 한 사람씩 만나요</p>
-      <img class="sns-banner" src="assets/images/family/senior-reading.jpg" alt="말씀을 읽는 어르신의 모습">
+      <img class="sns-banner" src="assets/images/family/senior-reading.jpg" alt="온 가족이 함께 말씀을 읽는 모습">
       <div class="book-list">
         ${HEROES.map((h, i) => `
           <div style="padding:11px 2px;border-bottom:1px solid #F6EBD9">
@@ -2650,7 +2780,9 @@
   let lastRouteKey = null;
 
   function pageSearch(){
-    view.innerHTML=`<div class="page-head"><h1>성경 검색</h1><p>단어 또는 장절을 입력하세요.</p></div><form class="card" data-form="fullsearch"><div class="field"><label>말씀 검색</label><input name="q" required placeholder="사랑 또는 요한복음 3:16"></div><button class="btn btn-primary">검색</button></form><div id="searchResults" aria-live="polite"></div>`;
+    view.innerHTML=`<div class="page-head"><h1>성경 검색</h1><p>단어 또는 장절을 입력하세요.</p></div><form class="card" data-form="fullsearch"><div class="field"><label>말씀 검색</label><input name="q" id="searchQ" required placeholder="사랑 또는 요한복음 3:16" autocomplete="off" enterkeyhint="search"></div><button class="btn btn-primary">검색</button></form><div id="searchResults" aria-live="polite"></div>`;
+    const q=$('#searchQ');
+    if(q){ try{ q.focus({preventScroll:true}); }catch(e){} }
   }
   async function runSearch(q){
     const host=$('#searchResults'); if(!host||!q)return;
@@ -2703,8 +2835,6 @@
     }
   }
 
-  $('#fontUp').addEventListener('click', () => setFont(S.fs + 1));
-  $('#fontDown').addEventListener('click', () => setFont(S.fs - 1));
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && sheetStack.length) { e.preventDefault(); closeSheet(); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.closest) {

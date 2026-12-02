@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v2.0.3';
+const VERSION = 'smd-v2.1.0';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -7,16 +7,16 @@ const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './assets/css/app.css?v=13',
+  './assets/css/app.css?v=14',
   './assets/js/books.js?v=1',
   './assets/js/data.js?v=3',
   './assets/js/commentary-ot.js?v=1',
   './assets/js/commentary-nt.js?v=1',
   './assets/js/heroes.js?v=1',
-  './assets/js/card.js?v=8',
+  './assets/js/card.js?v=9',
   './assets/js/news.js?v=2'
   ,'./assets/js/extra.js?v=1',
-  './assets/js/app.js?v=15',
+  './assets/js/app.js?v=16',
   './assets/fonts/EastSeaDokdo.woff2',
   './assets/fonts/NanumBrushScript.woff2',
   './assets/fonts/Jua.woff2',
@@ -39,6 +39,14 @@ const SHELL_FILES = [
   './assets/images/family/family-pray.jpg',
   './assets/images/family/senior-reading.jpg',
   './assets/images/family/mission-walk.jpg',
+  './assets/images/stickers/faith-sheep.svg',
+  './assets/images/stickers/grace-heart.svg',
+  './assets/images/stickers/news-sprout.svg',
+  './assets/images/stickers/mission-plane.svg',
+  './assets/images/stickers/search-book.svg',
+  './assets/images/stickers/card-flower.svg',
+  './assets/images/stickers/home-heart.svg',
+  './assets/images/stickers/quiz-medal.svg',
   './privacy.html',
   './data/index.json',
   './data/today.json',
@@ -76,6 +84,21 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
   // 배경음악 파일은 Range 요청을 쓰므로 캐시를 거치지 않고 그대로 보냅니다
   if (url.pathname.includes('/assets/audio/')) return;
+
+  // 성경 음성(TTS) 중계: 구글 음성은 다른 사이트 주소(Referer)가 붙으면 거절하므로,
+  // 서비스워커가 Referer 없이 받아 그대로 오디오로 돌려줍니다.
+  if (url.pathname.endsWith('/tts')) {
+    const q = url.searchParams.get('q') || '';
+    event.respondWith((async () => {
+      const target = 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=' + encodeURIComponent(q);
+      try {
+        const res = await fetch(target, { mode: 'no-cors', referrerPolicy: 'no-referrer', cache: 'no-store' });
+        if (res && (res.ok || res.type === 'opaque')) return res;
+      } catch (e) { /* 아래에서 실패 응답 */ }
+      return new Response('', { status: 502 });
+    })());
+    return;
+  }
 
   // 성경 본문: 캐시 먼저 보여 주고 조용히 갱신
   if (url.pathname.includes('/data/bible/')) {

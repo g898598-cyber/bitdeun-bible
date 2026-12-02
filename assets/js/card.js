@@ -36,6 +36,41 @@ window.SMD_CARD_BGS = [
     });
   }
 
+  /* ── 폰트 확실히 불러오기 ──
+     모바일·인앱 브라우저는 캔버스를 먼저 그리면 웹폰트를 못 쓴 채 명조체로 굳는다.
+     FontFace로 직접 받아 document.fonts에 넣고, load·ready·check 세 가지를 모두 통과한 뒤에 그린다. */
+  const FONT_FILES = {
+    [F_CALLI]: 'assets/fonts/EastSeaDokdo.woff2',
+    [F_BRUSH]: 'assets/fonts/NanumBrushScript.woff2',
+    [F_JUA]: 'assets/fonts/Jua.woff2'
+  };
+  const FONT_SAMPLE = '여호와는나의목자시니내가부족함이없으리로다빛든말씀';
+  const fontState = {};
+  window.__cardFonts = fontState;
+
+  function fontReady(family, size) {
+    try { return document.fonts.check(`400 ${size || 40}px "${family}"`, FONT_SAMPLE); } catch (e) { return false; }
+  }
+  async function ensureFont(family) {
+    if (!document.fonts) return false;
+    if (fontReady(family)) { fontState[family] = 'cached'; return true; }
+    const url = FONT_FILES[family];
+    if (url && document.fonts.add && window.FontFace) {
+      try {
+        const ff = new FontFace(family, `url("${url}") format("woff2")`);
+        await ff.load();
+        document.fonts.add(ff);
+        fontState[family] = 'loaded';
+      } catch (e) { fontState[family] = 'fontface-fail'; }
+    }
+    try { await document.fonts.load(`400 40px "${family}"`, FONT_SAMPLE); } catch (e) {}
+    try { await document.fonts.ready; } catch (e) {}
+    const ok = fontReady(family);
+    if (ok && !fontState[family]) fontState[family] = 'ready';
+    if (!ok) fontState[family] = 'missing';
+    return ok;
+  }
+
   /* 폰트·그림이 준비되면 resolve — app.js가 이걸 기다렸다 그린다 */
   window.SMD_cardAssets = function () {
     if (assetPromise) return assetPromise;
@@ -47,21 +82,16 @@ window.SMD_CARD_BGS = [
       loadImg(base + 'deco-cross.png'),
       loadImg(base + 'paper.jpg'),
       loadImg(base + 'seal-bitdeun.png')
-    ]).then(([spray, sprig, heart, cross, paper, seal]) => {
+    ]).then(async ([spray, sprig, heart, cross, paper, seal]) => {
       IMG.spray = spray; IMG.sprig = sprig; IMG.heart = heart; IMG.cross = cross; IMG.paper = paper; IMG.seal = seal;
-      if (document.fonts && document.fonts.load) {
-        const jobs = [];
-        try {
-          jobs.push(document.fonts.load(`400 130px "${F_CALLI}"`, '여호와는나의목자시니'));
-          jobs.push(document.fonts.load(`400 46px "${F_BRUSH}"`, '내가부족함이없으리로다'));
-          jobs.push(document.fonts.load(`400 32px "${F_JUA}"`, '빛든말씀'));
-        } catch (e) { /* 구형 브라우저 */ }
-        return Promise.all(jobs).catch(() => undefined);
-      }
-      return undefined;
+      const res = await Promise.all([ensureFont(F_CALLI), ensureFont(F_BRUSH), ensureFont(F_JUA)]);
+      fontState.all = res.join(',');
+      if (!res[0] && !res[1]) { assetPromise = null; }   // 다음 시도 때 다시 받아 본다
+      return res;
     });
     return assetPromise;
   };
+  window.SMD_cardFontsOk = function () { return !!(fontReady(F_CALLI) && fontReady(F_BRUSH)); };
 
   function shade(c1, c2, t) {
     const p = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -95,7 +125,8 @@ window.SMD_CARD_BGS = [
   /* ── 붓 손글씨로 한 줄 ──
      손으로 쓴 정도의 아주 작은 흔들림만 준다(과하면 지저분해진다). */
   function brushFont(size, weight, calli) {
-    return `${weight || 400} ${size}px "${calli ? F_CALLI : F_BRUSH}",serif`;
+    /* 동해독도체에 없는 드문 글자는 나눔손글씨 붓으로 자연스럽게 이어 그린다(명조체로 떨어지지 않게) */
+    return `${weight || 400} ${size}px "${calli ? F_CALLI : F_BRUSH}","${F_BRUSH}","${F_JUA}",serif`;
   }
 
   function charWidth(ctx, ch, size, weight, track, calli) {
@@ -197,7 +228,7 @@ window.SMD_CARD_BGS = [
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = bg.dark ? bg.sub : shade(bg.sub, bg.ink, 0.28);
     const size = 40;
-    ctx.font = `400 ${size}px "${F_BRUSH}",serif`;
+    ctx.font = `400 ${size}px "${F_BRUSH}","${F_CALLI}",serif`;
     const label = '오늘의 말씀';
     const track = size * 0.18;
     let total = 0;
@@ -458,7 +489,7 @@ window.SMD_CARD_BGS = [
     ctx.textBaseline = 'alphabetic';
     ctx.fillStyle = bg.sub;
     const ss = 36;
-    ctx.font = `400 ${ss}px "${F_BRUSH}",serif`;
+    ctx.font = `400 ${ss}px "${F_BRUSH}","${F_CALLI}",serif`;
     const sTrack = ss * 0.10;
     let sw2 = 0;
     for (const ch of src) sw2 += ctx.measureText(ch).width + sTrack;
@@ -474,7 +505,7 @@ window.SMD_CARD_BGS = [
     ctx.textAlign = 'center';
     ctx.fillStyle = bg.sub;
     ctx.globalAlpha = 0.8;
-    ctx.font = `400 26px "${F_BRUSH}",serif`;
+    ctx.font = `400 26px "${F_BRUSH}","${F_CALLI}",serif`;
     ctx.fillText('빛든말씀 · 말씀과 기도의 집', W / 2, 1292);
     ctx.globalAlpha = 1;
 

@@ -1126,3 +1126,24 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
   .hm8{min-height:60px;padding:6px 2px;gap:3px}
   .hm8 .hm8-ic{font-size:17px}
 }
+
+/* ── 상단 성경 검색 버튼(A−/A+ 자리) ── */
+.icon-btn.search-btn{min-width:42px;padding:0;display:grid;place-items:center;background:linear-gradient(160deg,#FFF9EA,#FFEBC4);border-color:#E8D2A3}
+.icon-btn.search-btn svg{display:block}
+
+/* ── 홈 8버튼 손그림 스티커 아이콘 ── */
+.hm8 .hm8-ic{display:grid;place-items:center;width:100%;height:31px}
+.hm8 .hm8-ic img{width:31px;height:31px;display:block;filter:drop-shadow(0 1px 1px rgba(92,62,24,.20))}
+@media (max-height:720px){.hm8 .hm8-ic{height:27px}.hm8 .hm8-ic img{width:27px;height:27px}}
+
+/* 선교이야기 목록 스티커 */
+.ms-em img{width:30px;height:30px;display:block;filter:drop-shadow(0 1px 1px rgba(60,70,40,.18))}
+
+/* 말씀카드 더 보기 버튼 */
+.btn-more-cards{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:9px;background:linear-gradient(160deg,#FFF8EA,#FFE7C2);border:1px solid #E9D0A0;color:#6E460C;font-weight:900;text-decoration:none}
+.btn-more-cards:active{background:#FFE2B4}
+.btn-more-cards .mc-ic{font-size:1.02rem}
+
+/* 음성 안내 문구 */
+.tts-warn{margin:7px 2px 0;padding:9px 11px;border-radius:11px;background:#FFF4E2;border:1px solid #EBD3A8;color:#6B4A19;font-size:.76rem;line-height:1.55;font-weight:700}
+.tts-warn b{color:#8A4B12}
