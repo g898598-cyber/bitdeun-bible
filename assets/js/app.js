@@ -2099,7 +2099,8 @@
       </div>
       <div class="today-actions">
         <button class="btn btn-block" type="button" data-sheet-close>닫기</button>
-      </div>");
+      </div>
+    `);
   }
   function ttsTest() {
     const a = ttsAudioEl();
@@ -2118,7 +2119,6 @@
     a.onerror = () => finish(false);
     try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => finish(false)); } catch (e) { finish(false); }
     setTimeout(() => finish(a.currentTime > 0 && !a.paused), 3800);
-    `);
   }
 
   /* ── MY · 기본 설정과 나의 통계 ─────────── */
