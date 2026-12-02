@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v2.0.2';
+const VERSION = 'smd-v2.0.3';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -13,19 +13,19 @@ const SHELL_FILES = [
   './assets/js/commentary-ot.js?v=1',
   './assets/js/commentary-nt.js?v=1',
   './assets/js/heroes.js?v=1',
-  './assets/js/card.js?v=6',
+  './assets/js/card.js?v=7',
   './assets/js/news.js?v=2'
   ,'./assets/js/extra.js?v=1',
-  './assets/js/app.js?v=14',
-  './assets/fonts/KimjungchulScript-Bold.woff2',
-  './assets/fonts/KimjungchulScript-Regular.woff2',
+  './assets/js/app.js?v=15',
+  './assets/fonts/EastSeaDokdo.woff2',
+  './assets/fonts/NanumBrushScript.woff2',
   './assets/fonts/Jua.woff2',
   './assets/images/card/deco-spray.png',
   './assets/images/card/deco-sprig.png',
   './assets/images/card/deco-heart.png',
   './assets/images/card/deco-cross.png',
   './assets/images/card/paper.jpg',
-  './assets/images/card/stamp-bitdeun.png',
+  './assets/images/card/seal-bitdeun.png',
   './assets/images/alps/alps-1.jpg',
   './assets/images/alps/alps-2.jpg',
   './assets/images/alps/alps-3.jpg',

@@ -1488,7 +1488,8 @@
         <div class="card">
           <b style="font-size:.9rem">글꼴 라이선스</b>
           <ul class="pointlist" style="margin-top:8px">
-            <li><b>김정철 손글씨</b> Bold·Regular — ㈜정림건축. 개인·기업 모두 무료로 상업 사용과 앱 번들이 가능하며, 폰트 자체를 유료로 파는 것만 금지되어 있습니다.</li>
+            <li><b>동해독도체</b>(East Sea Dokdo) — SIL Open Font License 1.1. 출처: Google Fonts. (말씀카드의 큰 붓글씨)</li>
+            <li><b>나눔손글씨 붓</b>(Nanum Brush Script) — SIL Open Font License 1.1. 출처: Google Fonts. (카드 본문·출처)</li>
             <li><b>주아</b>(Jua) — SIL Open Font License 1.1. 출처: Google Fonts. (붉은 낙관 도장 글자)</li>
             <li>폰트 파일 자체를 따로 판매하지 않으며, 앱과 함께 담아 오프라인에서도 같은 글씨로 그려집니다.</li>
           </ul>
