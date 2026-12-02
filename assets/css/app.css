@@ -1,10 +1,9 @@
 /* 빛든말씀 — 따뜻한 종이빛 성경 앱
    Mobile first / 390×700·390×844 최적화 / PC 1280은 좌측 내비게이션 */
 
-/* 말씀카드 붓글씨 — 앱에 내장(오프라인·안드로이드 WebView에서도 동일하게) */
-@font-face{font-family:'BitdeunCalli';src:url('../fonts/GapyeongHanseokbong-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:block}
-@font-face{font-family:'BitdeunBrush';src:url('../fonts/HakgyoansimButpen-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:block}
-@font-face{font-family:'BitdeunBrush';src:url('../fonts/HakgyoansimButpen-Medium.woff2') format('woff2');font-weight:500;font-style:normal;font-display:block}
+/* 말씀카드 붓 손글씨 — 앱에 내장(오프라인·안드로이드 WebView에서도 동일하게) */
+@font-face{font-family:'BitdeunCalli';src:url('../fonts/KimjungchulScript-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:block}
+@font-face{font-family:'BitdeunBrush';src:url('../fonts/KimjungchulScript-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
 @font-face{font-family:'BitdeunJua';src:url('../fonts/Jua.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
 
 :root{

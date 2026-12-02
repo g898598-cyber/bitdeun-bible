@@ -1488,9 +1488,8 @@
         <div class="card">
           <b style="font-size:.9rem">글꼴 라이선스</b>
           <ul class="pointlist" style="margin-top:8px">
-            <li><b>가평한석봉 큰붓B</b>(Gapyeong Hanseokbong Bold) — 가평군. 저작권법 제24조의2(공공저작물 자유이용)에 따라 무료로 쓰며 출처를 밝힙니다. 글씨 형태는 바꾸지 않았고(서브셋 없음), 웹에서 빠르게 받도록 woff2 형식으로만 담았습니다.</li>
-            <li><b>학교안심 붓펜</b> Bold·Medium — 한국교육학술정보원(KERIS), SIL Open Font License 1.1.</li>
-            <li><b>주아</b>(Jua) — SIL Open Font License 1.1. 출처: Google Fonts. (붉은 낙관 글자용 예비)</li>
+            <li><b>김정철 손글씨</b> Bold·Regular — ㈜정림건축. 개인·기업 모두 무료로 상업 사용과 앱 번들이 가능하며, 폰트 자체를 유료로 파는 것만 금지되어 있습니다.</li>
+            <li><b>주아</b>(Jua) — SIL Open Font License 1.1. 출처: Google Fonts. (붉은 낙관 도장 글자)</li>
             <li>폰트 파일 자체를 따로 판매하지 않으며, 앱과 함께 담아 오프라인에서도 같은 글씨로 그려집니다.</li>
           </ul>
         </div>
