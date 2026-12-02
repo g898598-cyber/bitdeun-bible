@@ -292,13 +292,13 @@
     handleForm(form.dataset.form, form);
   });
 
-  function toast(msg) {
+  function toast(msg, ms) {
     const t = $('#toast');
     t.textContent = msg;
     t.classList.toggle('over-sheet', sheetStack.length > 0);
     t.classList.add('show');
     clearTimeout(t._h);
-    t._h = setTimeout(() => t.classList.remove('show'), 2100);
+    t._h = setTimeout(() => t.classList.remove('show'), ms || 2100);
   }
   function copyText(text) {
     if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
@@ -563,7 +563,7 @@
   function readerShell(book, c, mode) {
     return `
       <div class="reader-top">
-        <div class="reader-bar"><button class="icon-btn" data-act="go" data-go="#/search" aria-label="말씀 검색">⌕</button>
+        <div class="reader-bar"><button class="icon-btn search-btn" data-act="go" data-go="#/search" aria-label="말씀 검색"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.6" fill="#FFF6E4" stroke="#8A5A18" stroke-width="2.1"/><path d="M15.6 15.6 21 21" stroke="#8A5A18" stroke-width="2.6" stroke-linecap="round"/></svg></button>
           <button class="reader-title" type="button" data-act="pick-book">
             <span>${esc(book.name)} ${c}장</span><span class="chev">▾</span>
           </button>
@@ -2091,7 +2091,7 @@
       </div>
       <div class="set-block">
         <b>읽어 주는 방식</b>
-        <p class="set-note">${nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.'} 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요.</p>
+        <p class="set-note">${nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.'} 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요. 음성은 구글의 한국어 음성을 이용하며, 성경 본문 글자만 전송됩니다.</p>
       </div>
       <div class="today-actions">
         <button class="btn btn-primary" type="button" data-act="tts-toggle">${TTS.playing ? '일시정지' : '지금 듣기'}</button>
@@ -2347,7 +2347,7 @@
         else toast('완료를 해제했습니다');
         break;
       }
-      case 'tts-toggle': { if (sheetStack.length) closeSheet(); setTimeout(ttsToggle, 60); break; }
+      case 'tts-toggle': { if (sheetStack.length) { closeSheet(); setTimeout(ttsToggle, 60); } else ttsToggle(); break; }
       case 'tts-prev': ttsPrev(); break;
       case 'tts-next': ttsNext(); break;
       case 'tts-settings': openTtsSettings(); break;
@@ -2780,7 +2780,7 @@
   let lastRouteKey = null;
 
   function pageSearch(){
-    view.innerHTML=`<div class="page-head"><h1>성경 검색</h1><p>단어 또는 장절을 입력하세요.</p></div><form class="card" data-form="fullsearch"><div class="field"><label>말씀 검색</label><input name="q" id="searchQ" required placeholder="사랑 또는 요한복음 3:16" autocomplete="off" enterkeyhint="search"></div><button class="btn btn-primary">검색</button></form><div id="searchResults" aria-live="polite"></div>`;
+    view.innerHTML=`<div class="page-head"><h1>성경 검색</h1><p>단어 또는 장절을 입력하세요.</p></div><form class="card" data-form="fullsearch"><div class="field"><label>말씀 검색</label><input name="q" id="searchQ" required placeholder="사랑 또는 요한복음 3:16" autocomplete="off" enterkeyhint="search"></div><button class="btn btn-primary btn-block">검색</button></form><div id="searchResults" aria-live="polite"></div>`;
     const q=$('#searchQ');
     if(q){ try{ q.focus({preventScroll:true}); }catch(e){} }
   }
