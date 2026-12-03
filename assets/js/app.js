@@ -267,6 +267,21 @@
     sheetStack[sheetStack.length - 1] = { html, after };
     renderSheet();
   }
+  /* 2026-12-03 · 안드로이드 시스템 뒤로가기 (MainActivity 의 OnBackPressedCallback 이 부른다)
+     · 열린 시트가 있으면 시트 한 장 → 없으면 왔던 화면 한 칸.
+     · 최상위 홈(#/home)에서만 'exit' 를 돌려주어 앱을 나간다(그때 네이티브가 "한 번 더" 안내). */
+  window.SMDBack = function () {
+    try {
+      if (sheetStack.length) { history.back(); return 'handled'; }
+      const h = (location.hash || '#/home').replace(/^#\/?/, '').split('?')[0];
+      const top = (h || 'home').split('/')[0];
+      if (top === '' || top === 'home') return 'exit';
+      if (history.length > 1) { history.back(); return 'handled'; }
+      location.hash = '#/home';
+      return 'handled';
+    } catch (e) { return 'exit'; }
+  };
+
   let pendingGo = null;
   window.addEventListener('popstate', () => {
     if (sheetStack.length) {
