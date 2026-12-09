@@ -14,7 +14,9 @@ window.SMD_NEWS = {
       date: "2026.12.09",
       summary: "세례 요한과 예수님의 나사렛 이야기 (누가복음 1~2장 · 마태복음 3~4장). 성경 원문과 정통 신학, 권위 있는 성경 주석을 깊이 대조해 엄격히 검수한 정통 성경 이야기입니다.",
       url: "https://litt.ly/bitdeungang/sale/6vbrDVi",
-      cta: "리틀리에서 바로 보기 ›"
+      cta: "리틀리에서 바로 보기 ›",
+      thumb: "assets/images/books/vol2-cover.jpg",
+      thumbAlt: "빛든강 성경 이야기 2권 『우리도 가보자, 나사렛 동네』 표지"
     },
     {
       badge: "출간",
@@ -23,7 +25,9 @@ window.SMD_NEWS = {
       date: "2026.12.08",
       summary: "예수님 탄생 실화 (누가복음 2장 · 마태복음 2장). 성경 원문과 정통 신학, 권위 있는 성경 주석을 깊이 대조해 엄격히 검수한 정통 성경 이야기입니다.",
       url: "https://litt.ly/bitdeungang/sale/6vbrDVi",
-      cta: "리틀리에서 바로 보기 ›"
+      cta: "리틀리에서 바로 보기 ›",
+      thumb: "assets/images/books/vol1-cover.jpg",
+      thumbAlt: "빛든강 성경 이야기 1권 『왕이신 예수 오신 밤』 표지"
     }
   ],
   domestic: [

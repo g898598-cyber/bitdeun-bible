@@ -698,6 +698,18 @@ img{max-width:100%;display:block}
   word-break:keep-all;overflow-wrap:anywhere;
 }
 .news p{margin:0;font-size:.82rem;line-height:1.75;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
+.news .n-body{display:block}
+/* 표지 썸네일이 있는 카드(출간 소식)만 신문 기사처럼 오른쪽에 작은 표지 사진 */
+.news.has-thumb .n-body{display:flex;align-items:flex-start;gap:12px}
+.news.has-thumb .n-text{flex:1 1 auto;min-width:0}
+.news .n-thumb{
+  flex:0 0 auto;width:88px;height:88px;object-fit:cover;border-radius:11px;
+  border:1px solid #E7DAC0;background:#F7F0E2;box-shadow:0 2px 5px rgba(84,58,20,.14);
+}
+@media (max-width:359px){
+  .news.has-thumb .n-body{gap:10px}
+  .news .n-thumb{width:76px;height:76px;border-radius:10px}
+}
 .news .n-open{display:inline-block;margin-top:8px;font-size:.73rem;font-weight:800;color:var(--gold-dark)}
 .news-mini{background:#fff;border:1px solid var(--line);border-radius:16px;padding:3px 14px;box-shadow:var(--shadow-sm)}
 .news-mini .m-row{display:flex;gap:8px;align-items:baseline;padding:9px 0;text-decoration:none;color:inherit;min-width:0}

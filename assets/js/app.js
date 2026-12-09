@@ -1158,15 +1158,23 @@
     };
   }
   function newsCard(n) {
+    const thumb = n.thumb
+      ? `<img class="n-thumb" src="${esc(n.thumb)}" alt="${esc(n.thumbAlt || n.title)}" width="88" height="88" loading="lazy" decoding="async" />`
+      : '';
     return `
-      <a class="news" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
+      <a class="news${thumb ? ' has-thumb' : ''}" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
         <div class="n-top">
           <span class="n-src">${esc(n.source)}</span>
           ${n.badge ? `<span class="n-hot">${esc(n.badge)}</span>` : (n.hot ? '<span class="n-hot">화제</span>' : '')}
           <span class="n-date">${esc(n.date)}</span>
         </div>
-        <h3>${esc(n.title)}</h3>
-        <p>${esc(n.summary)}</p>
+        <div class="n-body">
+          <div class="n-text">
+            <h3>${esc(n.title)}</h3>
+            <p>${esc(n.summary)}</p>
+          </div>
+          ${thumb}
+        </div>
         <span class="n-open">${esc(n.cta || '원문 기사 보기 ›')}</span>
       </a>`;
   }

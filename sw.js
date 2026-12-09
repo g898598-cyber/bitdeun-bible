@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v2.3.0';
+const VERSION = 'smd-v2.3.1';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -7,16 +7,16 @@ const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './assets/css/app.css?v=15',
+  './assets/css/app.css?v=16',
   './assets/js/books.js?v=1',
   './assets/js/data.js?v=4',
   './assets/js/commentary-ot.js?v=1',
   './assets/js/commentary-nt.js?v=1',
   './assets/js/heroes.js?v=1',
   './assets/js/card.js?v=9',
-  './assets/js/news.js?v=3'
+  './assets/js/news.js?v=4'
   ,'./assets/js/extra.js?v=1',
-  './assets/js/app.js?v=20',
+  './assets/js/app.js?v=21',
   './assets/fonts/EastSeaDokdo.woff2',
   './assets/fonts/NanumBrushScript.woff2',
   './assets/fonts/Jua.woff2',
@@ -34,6 +34,8 @@ const SHELL_FILES = [
   './assets/images/icon-192.png',
   './assets/images/icon-512.png',
   './assets/images/og-share.png',
+  './assets/images/books/vol1-cover.jpg',
+  './assets/images/books/vol2-cover.jpg',
   './assets/images/favicon-64.png',
   './assets/images/logo-mark.png',
   './assets/images/family/family-pray.jpg',
