@@ -37,14 +37,6 @@ window.SMD_HOT_VIDEOS = [
     desc: '오늘 이 말씀이 당신을 살립니다'
   },
   {
-    id: 'gLp6XES7UmI',
-    title: '주일예배 대표기도, 이렇게 하세요',
-    ch: '빛든기도',
-    tag: '기도',
-    color: 'sky',
-    desc: '예배를 수종드는 아름다운 기도'
-  },
-  {
     id: 'BPg1H4BdJLM',
     title: '꿈속에서도 듣는 기도 · 평안한 밤',
     ch: '빛든기도',
