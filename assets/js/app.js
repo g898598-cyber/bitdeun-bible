@@ -2251,7 +2251,7 @@
   function mySheetHtml() {
     const fsName = ['작게', '보통', '크게', '아주 크게'][S.fs - 1] || '보통';
     const vol = Math.round(bgmVolume() * 100);
-    const on = S.bgm !== false;
+    const on = bgmWanted();
     const last = S.lastPraise;
     return `<div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
@@ -2276,7 +2276,7 @@
           <input id="bgmVol" type="range" min="0" max="100" step="1" value="${vol}" aria-label="배경음악 음량">
           <b id="bgmVolVal">${vol}%</b>
         </div>
-        <p class="set-note">앱을 열면 빛든강 발표곡 「${BGM_TITLE}」가 작은 소리로 흐릅니다. 성경 음성이나 영상을 틀면 저절로 멈춥니다.</p>
+        <p class="set-note">위쪽 ♪ 버튼을 누르면 빛든강 발표곡 「${BGM_TITLE}」가 작은 소리로 흐릅니다. 성경 음성이나 영상을 틀면 저절로 멈춥니다.</p>
       </div>
 
       <div class="set-block">
@@ -2302,16 +2302,19 @@
 
   /* ── 배경음악 (빛든강 발표곡, 기본 음량 0.22) ── */
   const BGM_TITLE = '잠들기 전 이 기도';
-  const BGM = { el: null, mutedBy: {}, gestureArmed: false };
+  /* 2026-12-09 · 앱에 들어와도 음악은 켜지 않는다.
+     위쪽 ♪ [음악감상] 버튼을 눌렀을 때만 재생·정지합니다(예전에는 앱을 열면 자동 재생). */
+  const BGM = { el: null, mutedBy: {}, want: false };
+  function bgmWanted() { return BGM.want === true; }
   function bgmVolume() { return Math.max(0, Math.min(1, typeof S.bgmVol === 'number' ? S.bgmVol : 0.22)); }
   function bgmBlocked() { return Object.keys(BGM.mutedBy).length > 0; }
   function bgmSyncBtn() {
     const b = document.getElementById('bgmBtn');
     if (!b) return;
-    const on = S.bgm !== false;
+    const on = bgmWanted();
     b.classList.toggle('on', on);
     b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.title = on ? '배경음악 끄기' : '배경음악 켜기';
+    b.title = on ? '음악감상 끄기' : '음악감상 켜기';
   }
   function bgmEl() {
     if (BGM.el) return BGM.el;
@@ -2329,34 +2332,20 @@
     return a;
   }
   function bgmPlay() {
-    if (S.bgm === false || bgmBlocked()) { bgmSyncBtn(); return; }
+    if (!bgmWanted() || bgmBlocked()) { bgmSyncBtn(); return; }
     const a = bgmEl();
     a.volume = bgmVolume();
     const pr = a.play();
-    if (pr && pr.catch) pr.catch(() => bgmArmGesture());
+    if (pr && pr.catch) pr.catch(() => bgmSyncBtn());
   }
   function bgmPause(who) { BGM.mutedBy[who || 'user'] = true; if (BGM.el) BGM.el.pause(); bgmSyncBtn(); }
   function bgmResume(who) { delete BGM.mutedBy[who || 'user']; if (!bgmBlocked()) bgmPlay(); bgmSyncBtn(); }
   function bgmSetEnabled(on) {
+    BGM.want = !!on;
     S.bgm = !!on; save();
     if (on) bgmPlay();
     else if (BGM.el) BGM.el.pause();
     bgmSyncBtn();
-  }
-  /* 모바일 브라우저는 첫 손길 전에는 소리를 막습니다 — 첫 터치에서 자연스럽게 시작 */
-  function bgmArmGesture() {
-    if (BGM.gestureArmed) return;
-    BGM.gestureArmed = true;
-    const kick = () => {
-      document.removeEventListener('pointerdown', kick, true);
-      document.removeEventListener('touchstart', kick, true);
-      document.removeEventListener('keydown', kick, true);
-      BGM.gestureArmed = false;
-      if (S.bgm !== false && !bgmBlocked()) bgmPlay();
-    };
-    document.addEventListener('pointerdown', kick, true);
-    document.addEventListener('touchstart', kick, true);
-    document.addEventListener('keydown', kick, true);
   }
   document.addEventListener('input', e => {
     if (!e.target || e.target.id !== 'bgmVol') return;
@@ -2364,12 +2353,12 @@
     S.bgmVol = v / 100; save();
     if (BGM.el) BGM.el.volume = bgmVolume();
     const lab = $('#bgmVolVal'); if (lab) lab.textContent = v + '%';
-    if (v > 0 && S.bgm !== false && !bgmBlocked() && BGM.el && BGM.el.paused) bgmPlay();
+    if (v > 0 && bgmWanted() && !bgmBlocked() && BGM.el && BGM.el.paused) bgmPlay();
   });
   document.addEventListener('visibilitychange', () => {
     if (!BGM.el) return;
     if (document.hidden) BGM.el.pause();
-    else if (S.bgm !== false && !bgmBlocked()) bgmPlay();
+    else if (bgmWanted() && !bgmBlocked()) bgmPlay();
   });
 
   /* ── 액션 ─────────────────────────────── */
@@ -2385,7 +2374,7 @@
       }
       case 'my': openMy(); break;
       case 'my-font': setFont(+d.n); openMy(true); break;
-      case 'bgm-toggle': bgmSetEnabled(S.bgm === false); if (sheetStack.length) openMy(true); break;
+      case 'bgm-toggle': bgmSetEnabled(!bgmWanted()); if (sheetStack.length) openMy(true); break;
       case 'senior': setFont(S.fs === 4 ? 2 : 4); break;
       case 'font-up': setFont(S.fs + 1); break;
       case 'font-down': setFont(S.fs - 1); break;
@@ -2961,8 +2950,7 @@
   window.__ttsError = () => { if (TTS.playing) ttsWatchdog(ttsEstimate(TTS.verses[TTS.idx] || '')); };
 
   applyFont();
-  bgmSyncBtn();
-  bgmPlay();
+  bgmSyncBtn();  /* 음악은 앱을 열 때 켜지 않습니다 — 위쪽 ♪ [음악감상] 을 눌렀을 때만 재생 */
   if (!location.hash) history.replaceState({ view: '#/home' }, '', '#/home');
   render();
   ensureStatic().catch(() => {});
