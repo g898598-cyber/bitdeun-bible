@@ -380,81 +380,105 @@
     </button>`;
   }
 
+  function homeVideoCard(v) {
+    return `<button class="hx-vcard" type="button" data-act="video-open" data-id="${v.id}" data-title="${esc(v.title)}">
+      <span class="hx-vthumb">
+        <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
+        <span class="hx-vplay" aria-hidden="true"><i>▶</i></span>
+        <span class="hx-vtag">${esc(v.tag || '영상')}</span>
+      </span>
+      <span class="hx-vt">${esc(v.title)}</span>
+      <span class="hx-vch">${esc(v.ch || '빛든 유튜브')} · 바로 재생</span>
+    </button>`;
+  }
+
   function pageHome() {
     const item = todayItem(), plan = planProgress(), days = planDays(S.plan.type), di = planDayIndex(), chapters = days[di] || [];
     const done = chapters.filter(x => isRead(x.b, x.c)).length;
-    const d = new Date();
     const nd = newsData();
     const news3 = (nd.domestic || []).slice().sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0)).slice(0, 3);
-    /* 4×2 = 8개 컴팩트 버튼 (교계소식+핫이슈 통합, 위젯 버튼 없음) */
+    /* 홈 6버튼(3×2) — 성경 검색·성경 퀴즈·믿음의 선배 버튼은 홈에서 빼고,
+       믿음의 선배는 선교이야기 안의 갈래(#/mission/heroes)로 옮겼습니다. */
+    const ICON = {
+      prayer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="5" width="17.2" height="16" rx="3"/><path d="M3.4 9.4h17.2M7.8 3v3.4M16.2 3v3.4"/><path d="M12 17.6s-2.5-1.5-2.5-3.1c0-.9.7-1.6 1.6-1.6.4 0 .7.1.9.4.2-.3.5-.4.9-.4.9 0 1.6.7 1.6 1.6 0 1.6-2.5 3.1-2.5 3.1Z" fill="currentColor" stroke="none"/></svg>',
+      card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.2" width="18" height="13.6" rx="2.6"/><path d="M6.6 9.6h6M6.6 13.2h4"/><path d="M17.4 15.4c1.4-.9 1.4-2.4.6-3-.6-.4-1.2-.2-1.6.3-.4-.5-1-.7-1.6-.3-.8.6-.8 2.1.6 3l1 .7 1-.7Z" fill="currentColor" stroke="none"/></svg>',
+      home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 10.6 12 3.6l8.4 7v8.6a1.6 1.6 0 0 1-1.6 1.6H5.2a1.6 1.6 0 0 1-1.6-1.6v-8.6Z"/><path d="M12 16.2s-2.6-1.6-2.6-3.3c0-1 .7-1.7 1.6-1.7.4 0 .8.2 1 .5.2-.3.6-.5 1-.5.9 0 1.6.7 1.6 1.7 0 1.7-2.6 3.3-2.6 3.3Z"/></svg>',
+      share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 12.4c0 3.8-3.8 6.9-8.4 6.9-1 0-2-.1-2.9-.4L4 20.4l1.5-3.9a6.4 6.4 0 0 1-1.9-4.1c0-3.8 3.8-6.9 8.4-6.9s8.4 3.1 8.4 6.9Z"/><path d="M12 13.6s-2.2-1.3-2.2-2.7c0-.8.6-1.4 1.4-1.4.3 0 .6.1.8.4.2-.3.5-.4.8-.4.8 0 1.4.6 1.4 1.4 0 1.4-2.2 2.7-2.2 2.7Z" fill="currentColor" stroke="none"/></svg>',
+      news: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.4h11.4a2 2 0 0 1 2 2v11.2H4V5.4Z"/><path d="M17.4 9h2.4a.8.8 0 0 1 .8.8v8.8h-3.2"/><path d="M6.8 9.2h6M6.8 12.4h6M6.8 15.4h3.6"/></svg>',
+      mission: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 3.6 3.9 9.9c-.8.3-.8 1.4 0 1.7l6.1 2.2 2.2 6.1c.3.8 1.4.8 1.7 0l6.7-16.3Z"/><path d="m10 13.8 4.6-4.6"/></svg>'
+    };
     const tiles = [
-      ['heroes-all', '', 'faith-sheep', '믿음의 선배', 'gold'],
-      ['go', '#/share', 'grace-heart', '은혜나눔', 'apricot'],
-      ['go', '#/news', 'news-sprout', '교계·핫이슈', 'sky'],
-      ['go', '#/mission', 'mission-plane', '선교이야기', 'green'],
-      ['go', '#/search', 'search-book', '말씀 검색', 'cream'],
-      ['go', '#/card', 'card-flower', '말씀 카드', 'cream'],
-      ['go', '#/study', 'home-heart', '가정예배', 'cream'],
-      ['go', '#/quiz', 'quiz-medal', '성경 퀴즈', 'cream']
+      { to: '#/prayer', label: '기도 달력', ic: 'prayer', cls: ' prayer' },
+      { to: '#/card', label: '말씀 카드', ic: 'card', cls: '' },
+      { to: '#/study', label: '가정예배', ic: 'home', cls: '' },
+      { to: '#/share', label: '은혜나눔', ic: 'share', cls: '' },
+      { to: '#/news', label: '교계·핫이슈', ic: 'news', cls: '' },
+      { to: '#/mission', label: '선교이야기', ic: 'mission', cls: '' }
     ];
-    view.innerHTML = `<div class="hm">
+    view.innerHTML = `<div class="hx">
 
-      <header class="hm-head">
-        <span class="hm-date">${dateKo(todayKey())} · ${DAYS[d.getDay()]}</span>
-        <h1>오늘도 말씀과 함께</h1>
-      </header>
-
-      ${item ? `<article class="hm-verse">
-        <div class="hm-verse-k">오늘의 말씀 <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" style="vertical-align:-2px"><circle cx="12" cy="12" r="4.4" fill="#E8A93C"/><g stroke="#E8A93C" stroke-width="1.9" stroke-linecap="round"><path d="M12 2.4v3M12 18.6v3M2.4 12h3M18.6 12h3M5.2 5.2l2.1 2.1M16.7 16.7l2.1 2.1M18.8 5.2l-2.1 2.1M7.3 16.7l-2.1 2.1"/></g></svg></div>
-        <h2>${esc(item.title)}</h2>
-        <div class="verse-body">${todayVersesHtml(item)}</div>
-        <p class="hm-ref">${esc(item.label)} · 개역한글</p>
-        <div class="hm-verse-actions">
-          <button class="hm-b1" type="button" data-act="go" data-go="#/bible/${item.book}/${item.chapter}">본문 읽기</button>
-          <button class="hm-b2" type="button" data-act="card" data-b="${item.book}" data-c="${item.chapter}" data-v="${item.range}">카드로 나누기</button>
-          <button class="hm-b3" type="button" data-act="today-next" aria-label="다음 말씀">›</button>
+      ${item ? `<section class="hx-verse">
+        <div class="hx-vhead">
+          <div class="hx-vlabel"><b>오늘의 말씀</b><span>${esc(item.label)}</span></div>
+          <button class="hx-cardlink" type="button" data-act="card" data-b="${item.book}" data-c="${item.chapter}" data-v="${item.range}">말씀카드 보기 <i>›</i></button>
         </div>
-      </article>` : ''}
-
-      <section class="hm-grid8" aria-label="주요 메뉴">
-        ${tiles.map(([act, to, ic, label, tone]) => `<button class="hm8 ${tone}" type="button" data-act="${act}"${to ? ` data-go="${to}"` : ''}>
-          <span class="hm8-ic" aria-hidden="true"><img src="assets/images/stickers/${ic}.svg" alt="" loading="eager" decoding="async"></span><span class="hm8-t">${label}</span>
-        </button>`).join('')}
-      </section>
-
-      <section class="hm-pray">
-        <img class="hm-pray-img" src="assets/images/family/family-pray.jpg" alt="가족이 함께 기도하는 모습">
-        <div class="hm-pray-t">
-          <b>오늘 기도</b>
-          <p>기도제목을 적으면 <strong>기도 달력</strong>에 차곡차곡 쌓입니다</p>
+        <h1 class="hx-vtitle">${esc(item.title)}</h1>
+        <div class="verse-body hx-vbody">${todayVersesHtml(item)}</div>
+        <div class="hx-vfoot">
+          <span class="hx-vref">${esc(item.label)} · 개역한글</span>
+          <span class="hx-vact">
+            <button type="button" data-act="today-next">다음 말씀</button>
+            <button type="button" data-act="go" data-go="#/bible/${item.book}/${item.chapter}">본문 읽기 <i>›</i></button>
+          </span>
         </div>
-        <button class="hm-pray-go" type="button" data-act="go" data-go="#/prayer">기도 달력 열기</button>
+      </section>
+      <div class="hx-hr"></div>` : ''}
+
+      <section class="hx-quick" aria-label="주요 메뉴">
+        ${tiles.map(t => `<button class="hx-q${t.cls}" type="button" data-act="go" data-go="${t.to}">${ICON[t.ic]}<span>${t.label}</span></button>`).join('')}
       </section>
 
-      <section class="hm-sec">
-        <div class="hm-sec-head"><h2>핫이슈 영상</h2><button type="button" data-act="videos-all">전체 보기 ›</button></div>
-        <div class="hm-vids">${hotVideos().slice(0, 3).map(v => videoCard(v, true)).join('')}</div>
-        <p class="hm-note">누르면 앱 안에서 바로 재생됩니다 · 빛든 유튜브 채널</p>
+      <a class="hx-banner" href="https://litt.ly/bitdeungang/sale/6vbrDVi" target="_blank" rel="noopener noreferrer" aria-label="성경 이야기 1·2권 출간 소식 보기">
+        <span class="txt">
+          <span class="hx-btag">출간 소식</span>
+          <span class="hx-bh">성경 이야기 1·2권 출간</span>
+          <span class="hx-bp">아이 눈높이 성경 이야기 · 정통 신학 주석 검수</span>
+          <span class="hx-bbtn">만나보기 <i>›</i></span>
+        </span>
+        <span class="hx-covers">
+          <img src="assets/images/books/vol1-cover.jpg" alt="성경 이야기 1권 표지" loading="lazy">
+          <img src="assets/images/books/vol2-cover.jpg" alt="성경 이야기 2권 표지" loading="lazy">
+        </span>
+      </a>
+
+      <section class="hx-sec">
+        <div class="hx-sechead"><h2>핫이슈 영상</h2><button type="button" data-act="videos-all">전체 보기 ›</button></div>
+        <div class="hx-vrow">${hotVideos().slice(0, 3).map(homeVideoCard).join('')}</div>
+        <p class="hx-note">누르면 앱 안에서 바로 재생됩니다 · 빛든 유튜브 채널</p>
       </section>
 
-      ${news3.length ? `<section class="hm-sec">
-        <div class="hm-sec-head"><h2>교계소식</h2><button type="button" data-act="go" data-go="#/news">전체 보기 ›</button></div>
-        <div class="hm-row">${news3.map(homeNewsCard).join('')}</div>
+      ${news3.length ? `<section class="hx-sec">
+        <div class="hx-sechead"><h2>교계소식</h2><button type="button" data-act="go" data-go="#/news">전체 보기 ›</button></div>
+        <ul class="hx-news">
+          ${news3.map(n => `<li><button type="button" data-act="go" data-go="#/news"><em>${esc(n.source)} · ${esc(n.date)}</em><b>${esc(n.title)}</b></button></li>`).join('')}
+        </ul>
       </section>` : ''}
 
-      <section class="hm-sec">
-        <div class="hm-sec-head"><h2>나의 통독</h2><button type="button" data-act="go" data-go="#/plan">통독 열기 ›</button></div>
-        <div class="hm-plan">
-          <div class="hm-plan-top"><b>${PLAN_LIST[S.plan.type].name}</b><span>${plan.pct}%</span></div>
-          <div class="hm-bar"><i style="width:${plan.pct}%"></i></div>
-          <p>오늘 ${done}/${chapters.length}장 · 전체 ${plan.done}/${plan.total}장</p>
+      <section class="hx-sec">
+        <div class="hx-sechead"><h2>나의 통독</h2><button type="button" data-act="go" data-go="#/plan">통독 열기 ›</button></div>
+        <div class="hx-plan">
+          <div class="hx-planrow"><b>${PLAN_LIST[S.plan.type].name}</b><span>${plan.pct}%</span></div>
+          <div class="hx-bar"><i style="width:${plan.pct}%"></i></div>
+          <p class="hx-note">오늘 ${done}/${chapters.length}장 · 전체 ${plan.done}/${plan.total}장</p>
         </div>
       </section>
 
-      <section class="hm-sec">
-        <div class="hm-sec-head"><h2>마음에 필요한 말씀</h2></div>
-        <div class="chips">${(MOODS || []).map(m => `<button class="chip" type="button" data-act="mood" data-key="${m.key}">${esc(m.label)}</button>`).join('')}</div>
+      <section class="hx-sec">
+        <div class="hx-sechead"><h2>마음에 필요한 말씀</h2></div>
+        <div class="chips hx-chips">${(MOODS || []).map(m => `<button class="chip" type="button" data-act="mood" data-key="${m.key}">${esc(m.label)}</button>`).join('')}</div>
       </section>
+
+      <p class="hx-foot">빛든말씀 · 오늘의 말씀과 기도<br>개역한글 · 대한성서공회 · 광고도 로그인도 없습니다</p>
     </div>`;
   }
 
@@ -1544,13 +1568,21 @@
 
   /* ── 선교이야기 ────────────────────────── */
   function missionList() { return window.SMD_MISSIONS || []; }
-  function pageMission() {
+  function missionTabs(tab) {
+    return `<div class="seg news-seg ms-seg" role="tablist" aria-label="선교이야기 갈래">
+      <button role="tab" type="button" aria-selected="${tab === 'mission'}" data-act="go" data-go="#/mission">선교이야기</button>
+      <button role="tab" type="button" aria-selected="${tab === 'heroes'}" data-act="go" data-go="#/mission/heroes">믿음의 선배</button>
+    </div>`;
+  }
+  function pageMission(route) {
+    if (route && route.p[1] === 'heroes') { pageHeroes(); return; }
     const list = missionList();
     view.innerHTML = `
       <div class="page-head">
         <h1>선교이야기</h1>
         <p>복음이 이 땅에 오기까지, 순종으로 걸어간 사람들</p>
       </div>
+      ${missionTabs('mission')}
       <div class="ms-hero">
         <img src="assets/images/family/mission-walk.jpg" alt="한 가족이 등불을 들고 길을 걷는 모습">
         <div class="ms-hero-t"><b>한 사람의 순종이</b><p>한 민족을 바꿉니다</p></div>
@@ -1562,6 +1594,50 @@
       </button>`).join('')}
       <div class="notice">역사 기록에 근거해 빛든말씀이 직접 정리한 글이며, 교단의 공식 자료가 아닙니다. 더 자세한 이야기는 교회 역사 책에서 확인하실 수 있습니다.</div>`;
   }
+
+  /* ── 믿음의 선배 (선교이야기 안의 갈래) ── */
+  function pageHeroes() {
+    const h = heroItem();
+    const idx = h ? HEROES.indexOf(h) : -1;
+    view.innerHTML = `
+      <div class="page-head">
+        <h1>선교이야기</h1>
+        <p>복음이 이 땅에 오기까지, 순종으로 걸어간 사람들</p>
+      </div>
+      ${missionTabs('heroes')}
+      ${h ? `<article class="card hero-now">
+        <div class="hero-now-top">
+          <span class="tag">${esc(h.era)}</span>
+          <span class="hero-now-role">${esc(h.role)}</span>
+          <span class="hero-now-n">${idx + 1} / ${HEROES.length}</span>
+        </div>
+        <b class="hero-now-name">오늘의 믿음의 선배 · ${esc(h.name)}</b>
+        <div class="hero-now-q">“${esc(h.quote)}”</div>
+        <div class="hero-now-s">— ${esc(h.name)} · ${esc(h.source)}</div>
+        <p class="hero-now-p"><b>사역</b> · ${esc(h.ministry)}</p>
+        <p class="hero-now-p"><b>오늘의 묵상</b> · ${esc(h.point)}</p>
+        <div class="hero-now-act">
+          <button class="btn btn-sm" type="button" data-act="hero-prev">‹ 이전 선배</button>
+          <button class="btn btn-sm" type="button" data-act="hero-next">다음 선배 ›</button>
+        </div>
+      </article>` : ''}
+      <div class="section-head"><h2>믿음의 선배 ${HEROES.length}명</h2><span class="more" style="cursor:default">매일 한 사람씩</span></div>
+      <div class="hero-list">
+        ${HEROES.map((x, i) => `<details class="hero-row">
+          <summary>
+            <span class="hero-row-top"><b>${esc(x.name)}</b><span class="tag">${esc(x.era)}</span><span class="hero-row-n">${i + 1}</span></span>
+            <span class="hero-row-q">“${esc(x.quote)}”</span>
+            <span class="hero-row-s">${esc(x.role)} · ${esc(x.source)}</span>
+          </summary>
+          <div class="hero-row-body">
+            <p><b>사역</b> · ${esc(x.ministry)}</p>
+            <p><b>오늘의 묵상</b> · ${esc(x.point)}</p>
+          </div>
+        </details>`).join('')}
+      </div>
+      <div class="notice">믿음의 선배 어록은 성경 본문과 남긴 저작·기록에서 확인되는 문장만 실었고, 출처를 함께 밝혔습니다.</div>`;
+  }
+
   function openMissionSheet(id) {
     const m = missionList().find(x => x.id === id);
     if (!m) return;
@@ -2316,7 +2392,7 @@
       case 'today-next': S.todayOffset = (S.todayOffset || 0) + 1; save(); render(); break;
       case 'hero-next': S.heroOffset = (S.heroOffset || 0) + 1; save(); render(); break;
       case 'hero-prev': S.heroOffset = (S.heroOffset || 0) - 1; save(); render(); break;
-      case 'heroes-all': openHeroesAll(); break;
+      case 'heroes-all': go('#/mission/heroes'); break;
       case 'mood': openMoodSheet(d.key); break;
       case 'trans': S.trans = d.mode; save(); render(); break;
       case 'pick-book': openBookPicker(); break;
@@ -2853,7 +2929,7 @@
         });
         view.innerHTML = `<div class="empty">불러오는 중…</div>`;
       } else if (key === 'prayer') pagePrayer();
-      else if (key === 'mission') pageMission();
+      else if (key === 'mission') pageMission(r);
       else if (key === 'praise') pagePraise();
       else if (key === 'share') pageShare(r);
       else if (key === 'news') pageNews(r);
