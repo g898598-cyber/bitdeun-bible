@@ -1152,6 +1152,7 @@
     const d = window.SMD_NEWS || {};
     return {
       updated: d.updated || '',
+      publish: Array.isArray(d.publish) ? d.publish : [],
       domestic: Array.isArray(d.domestic) ? d.domestic : [],
       world: Array.isArray(d.world) ? d.world : []
     };
@@ -1161,12 +1162,12 @@
       <a class="news" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
         <div class="n-top">
           <span class="n-src">${esc(n.source)}</span>
-          ${n.hot ? '<span class="n-hot">화제</span>' : ''}
+          ${n.badge ? `<span class="n-hot">${esc(n.badge)}</span>` : (n.hot ? '<span class="n-hot">화제</span>' : '')}
           <span class="n-date">${esc(n.date)}</span>
         </div>
         <h3>${esc(n.title)}</h3>
         <p>${esc(n.summary)}</p>
-        <span class="n-open">원문 기사 보기 ›</span>
+        <span class="n-open">${esc(n.cta || '원문 기사 보기 ›')}</span>
       </a>`;
   }
   function newsMini(n, flag) {
@@ -1178,6 +1179,9 @@
     const tab = route.p[1] === 'world' ? 'world' : 'domestic';
     const d = newsData();
     const list = tab === 'world' ? d.world : d.domestic;
+    /* 출간 소식은 '국내 교계' 맨 첫 번째에 항상 고정 */
+    const pinned = tab === 'world' ? [] : d.publish;
+    const all = pinned.concat(list);
     view.innerHTML = `
       <div class="page-head">
         <h1>교계 소식</h1>
@@ -1187,8 +1191,8 @@
         <button role="tab" aria-selected="${tab === 'domestic'}" type="button" data-act="go" data-go="#/news">국내 교계</button>
         <button role="tab" aria-selected="${tab === 'world'}" type="button" data-act="go" data-go="#/news/world">세계 교계</button>
       </div>
-      <p class="news-note">최근 보도된 주요 소식 ${list.length}건 · 기준일 ${esc(d.updated)} · 제목과 요약만 싣고 원문으로 안내합니다</p>
-      ${list.length ? list.map(n => newsCard(n)).join('') : EMPTY('📰', '소식을 준비하고 있습니다.')}
+      <p class="news-note">최근 보도된 주요 소식 ${all.length}건 · 기준일 ${esc(d.updated)} · 제목과 요약만 싣고 원문으로 안내합니다</p>
+      ${all.length ? all.map(n => newsCard(n)).join('') : EMPTY('📰', '소식을 준비하고 있습니다.')}
     `;
   }
 
