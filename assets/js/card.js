@@ -282,14 +282,38 @@ window.SMD_CARD_BGS = [
   }
 
   /* ── 큰 글씨로 뽑을 핵심 어구 고르기 ──
-     '말이 끊기는 자리'에서 8~16자로 자른다. 나머지는 작은 본문이 된다. */
-  const GOOD_END = ['하시고', '하시니', '하시며', '하셨으니', '하사', '시니', '이니라', '니라', '도다',
-    '하며', '으며', '하고', '없고', '않고', '쫓나니', '하나니', '말고', '자들아', '하리라', '되리라', '오라'];
+     글자 수로 기계적으로 자르지 않는다. 절·구가 끝나는 자연스러운 자리에서 멈추고,
+     그런 자리가 없을 때만 낱말 단위로 줄인다(낱말 중간은 절대 자르지 않는다). 나머지는 작은 본문이 된다. */
   const LEAD_FILLER = ['이와 같이 ', '그러므로 ', '그런즉 ', '그러나 ', '그 때에 ', '이러므로 '];
+  /* 문장이 끝나는 자리 — 여기서 끊으면 그 자체로 한 문장이 된다 */
+  const END_SENTENCE = ['하시니라', '하시리라', '하시리이다', '하시니이다', '하나이다', '이니이다', '이니라', '느니라', '니라',
+    '하리로다', '하리라', '되리라', '으리로다', '으리라', '리로다', '자로다', '이로다', '하노라', '노라',
+    '하였도다', '하셨도다', '하시도다', '도다', '로다', '옵소서', '하소서', '소서', '하리이다', '이라', '지라'];
+  /* 절이 이어지는 자리 — 여기서 크게 끊어도 말이 어색하지 않다 */
+  const END_CLAUSE = ['아니하며', '아니하고', '아니하니', '아니하매', '아니하되', '아니한즉', '아니하리라', '아니하시고', '아니하시며', '아니하시니',
+    '하시고', '하시며', '하시니', '하시매', '하셨으니', '하므로', '으므로', '하였으니', '하였으나', '하였으며', '하였고', '하였더니',
+    '하여도', '하여서', '하여', '이어도', '하사', '하시사', '시며', '시고', '시니', '시매', '하되', '시되', '이르시되', '이르되',
+    '거든', '하거든', '하지만', '지마는', '으나', '으되', '든지', '도록', '므로', '까지', '부터', '하며', '으며', '하고', '되고', '이고', '하매', '하나', '거나', '는데', '니까', '면서', '다가'];
+  /* 낱말 끝에 붙는 조사 — 여기서 끊으면 문장이 토막난다 */
+  const END_PARTICLE = ['에서', '에게', '에게서', '께서', '으로', '부터', '까지', '보다', '처럼', '마다', '밖에', '이랑', '라고', '라는', '에는', '에도', '으로는', '으로도', '에서도', '이라도', '입니다',
+    '을', '를', '은', '는', '이', '가', '의', '에', '도', '만', '와', '과', '로', '께', '게', '랑', '야'];
+  /* 목록에 없는 낱말도 어미 모양으로 끊김 자리를 가린다 */
+  const CLAUSE_FINAL_SYL = '니며고매면되어여아어해서사오요까나';
 
-  function isGoodEnd(w) {
-    if (GOOD_END.some(e => w.endsWith(e))) return true;
-    return /[고며라니]$/.test(w);
+  /* 낱말이 문장 끝(2)·절 끝(1)·아무 데도 아님(0)인지 */
+  function endTier(word) {
+    const w = String(word || '');
+    if (!w) return 0;
+    const core = w.replace(/[.,;:!?·…"'”’)\]]+$/, '');
+    if (!core) return 0;
+    if (core !== w) return 2;                            // 마침표·쉼표로 끝난 말
+    if (END_SENTENCE.some(e => core.endsWith(e))) return 2;
+    if (END_CLAUSE.some(e => core.endsWith(e))) return 1;
+    if (END_PARTICLE.some(e => core.endsWith(e))) return 0;
+    const last = core[core.length - 1];
+    if (last === '다') return 2;
+    if (CLAUSE_FINAL_SYL.indexOf(last) >= 0) return 1;
+    return 0;
   }
 
   function keyPhraseOf(text) {
@@ -298,30 +322,27 @@ window.SMD_CARD_BGS = [
     for (const f of LEAD_FILLER) {
       if (t.startsWith(f) && t.length > f.length + 8) { t = t.slice(f.length).trim(); break; }
     }
-    let key = '';
-    let cut = -1;
-    for (let i = 0; i < t.length; i++) if (t[i] === ',' || t[i] === '·' || t[i] === ';') { cut = i; break; }
-    if (cut > 0) {
-      const clause = t.slice(0, cut).trim();
-      if (clause.length >= 5 && clause.length <= 16) key = clause;
+    const words = t.split(/\s+/).filter(Boolean);
+    const MIN = 8;         // 이보다 짧으면 큰 글씨가 허전하다
+    const SOFT_MAX = 26;   // 첫 끊김 자리를 이 길이 안에서 찾는다
+    const HARD_MAX = 60;   // 한 절이 길면 조금 넘어도 자연스러운 끝을 택한다
+    let acc = 0, pick = -1, longPick = -1, wordCut = -1;
+    for (let i = 0; i < words.length; i++) {
+      acc += (i ? 1 : 0) + words[i].length;
+      const tier = endTier(words[i]);
+      if (tier > 0 && acc >= MIN && acc <= SOFT_MAX) { pick = i; break; }
+      if (tier > 0 && acc > SOFT_MAX && acc <= HARD_MAX && longPick < 0) longPick = i;
+      if (acc <= SOFT_MAX) wordCut = i;
+      if (acc > HARD_MAX) break;
     }
-    if (!key) {
-      const words = t.split(/\s+/).filter(Boolean);
-      let acc = '';
-      let lastOk = '';
-      for (const w0 of words) {
-        const next = acc ? acc + ' ' + w0 : w0;
-        if (next.length > 20) break;
-        acc = next;
-        if (next.length >= 8 && isGoodEnd(w0)) { key = next; break; }
-        if (next.length >= 5) lastOk = next;
-      }
-      if (!key) key = lastOk || words.slice(0, 3).join(' ').slice(0, 20);
-      if (key.length < 4) key = t.slice(0, 12).trim();
+    if (pick < 0) pick = longPick;
+    if (pick < 0) pick = wordCut;
+    if (pick < 0) {
+      const k = t.slice(0, SOFT_MAX).trim();
+      return { key: k, rest: t.slice(k.length).replace(/^[\s,·;:]+/, '').trim() };
     }
-    key = key.replace(/[,·;]\s*$/, '').trim();
-    let rest = t.slice(t.indexOf(key) + key.length);
-    rest = rest.replace(/^[\s,·;]+/, '').trim();
+    let key = words.slice(0, pick + 1).join(' ').replace(/[,·;:]\s*$/, '').trim();
+    let rest = words.slice(pick + 1).join(' ').replace(/^[\s,·;:]+/, '').trim();
     return { key, rest };
   }
 
