@@ -5,6 +5,14 @@
 
 window.SMD_HOT_VIDEOS = [
   {
+    id: 'CICBQ1XgFwk',
+    title: '성경 이야기 1·2권 출간 · 왕이신 예수 오신 밤',
+    ch: '빛든강',
+    tag: '출간 소식',
+    color: 'gold',
+    desc: '성경 그대로, 아이 눈높이로'
+  },
+  {
     id: 'GI2QBgokMGo',
     title: '성경주석 40년, 박윤선 목사가 남긴 유산',
     ch: '역대급간증',
