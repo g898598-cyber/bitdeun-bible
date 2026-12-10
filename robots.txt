@@ -1,0 +1,23 @@
+User-agent: *
+Allow: /
+
+# AI 검색·답변 크롤러도 소개글을 읽을 수 있게 허용합니다.
+User-agent: GPTBot
+Allow: /
+
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+Sitemap: https://g898598-cyber.github.io/bitdeun-bible/sitemap.xml
