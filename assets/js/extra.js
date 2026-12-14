@@ -13,6 +13,38 @@ window.SMD_HOT_VIDEOS = [
     desc: '성경 그대로, 아이 눈높이로'
   },
   {
+    id: 'DnFXtEHqTgI',
+    title: '성탄 찬양 · 숲이 하얗게 잠든 아침',
+    ch: '빛든강',
+    tag: '성탄',
+    color: 'gold',
+    desc: '겨울 숲에서 듣는 잔잔한 성탄 찬양'
+  },
+  {
+    id: 'MO5oON5BW7A',
+    title: '지금 두렵고 지치셨나요? 시편 23편',
+    ch: '빛든강',
+    tag: '위로',
+    color: 'sage',
+    desc: '오늘 이 말씀이 당신을 살립니다'
+  },
+  {
+    id: 'ntSJO22n7GI',
+    title: '사자 굴에 던져진 밤 · 다니엘',
+    ch: '역대급간증',
+    tag: '간증',
+    color: 'rose',
+    desc: '왕도 잠 못 이룬 그 밤의 이야기'
+  },
+  {
+    id: 'I0KHeebJxmM',
+    title: '성탄 캐롤 2시간 · 눈 내리는 밤',
+    ch: '빛든강',
+    tag: '찬양',
+    color: 'lav',
+    desc: '크리스마스 찬양 모음 2시간'
+  },
+  {
     id: 'GI2QBgokMGo',
     title: '성경주석 40년, 박윤선 목사가 남긴 유산',
     ch: '역대급간증',
@@ -27,30 +59,6 @@ window.SMD_HOT_VIDEOS = [
     tag: '성경 읽기',
     color: 'gold',
     desc: '막힌 성경이 단숨에 읽히는 법'
-  },
-  {
-    id: 'MO5oON5BW7A',
-    title: '지금 두렵고 지치셨나요? 시편 23편',
-    ch: '빛든강',
-    tag: '위로',
-    color: 'sage',
-    desc: '오늘 이 말씀이 당신을 살립니다'
-  },
-  {
-    id: 'BPg1H4BdJLM',
-    title: '꿈속에서도 듣는 기도 · 평안한 밤',
-    ch: '빛든기도',
-    tag: '수면',
-    color: 'lav',
-    desc: '하나님의 평안 안에서 쉬는 밤'
-  },
-  {
-    id: 'ygeNzqcjrNA',
-    title: '드보라의 간증 · 작은 불꽃에서 사사로',
-    ch: '역대급간증',
-    tag: '간증',
-    color: 'rose',
-    desc: '이스라엘을 이끈 한 여인의 믿음'
   }
 ];
 
