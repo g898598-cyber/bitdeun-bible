@@ -373,14 +373,108 @@ window.SMD_CARD_BGS = [
     return { key, rest };
   }
 
-  /* 핵심 어구 안에서 따뜻한 붉은 글씨로 살짝 짚을 낱말 (없으면 먹색 그대로) */
-  const ACCENT_WORDS = ['목자', '사랑', '은혜', '소망', '평안', '믿음', '생명', '구원', '위로', '기쁨', '감사', '영생'];
-  function accentRange(key) {
-    for (const w of ACCENT_WORDS) {
-      const i = key.indexOf(w);
-      if (i >= 0) return { from: i, to: i + w.length };
+  /* 말씀 전체에서 그림의 중심이 될 핵심 낱말 하나만 고른다. */
+  const KEYWORD_PRIORITY = [
+    '예수 그리스도', '임마누엘', '그리스도', '구주', '메시아',
+    '목자', '반석', '피난처', '산성', '방패', '분깃',
+    '부활', '십자가', '구원', '생명', '영생', '진리', '빛', '길',
+    '사랑', '은혜', '믿음', '소망', '평안', '기쁨', '감사', '위로',
+    '성령', '하나님', '여호와'
+  ];
+
+  function keywordOf(text) {
+    const src = String(text || '');
+    for (const word of KEYWORD_PRIORITY) if (src.includes(word)) return word;
+    const words = src.split(/\s+/)
+      .map(w => w.replace(/[.,;:!?·…"'”’()\[\]]/g, ''))
+      .filter(w => w.length >= 2 && w.length <= 6);
+    return words.sort((a, b) => b.length - a.length)[0] || src.slice(0, 4);
+  }
+
+  function plainFont(size) {
+    return `400 ${size}px "${F_JUA}","Noto Sans KR","Malgun Gothic",sans-serif`;
+  }
+
+  function wrapPlain(ctx, text, size, maxW) {
+    ctx.font = plainFont(size);
+    const words = String(text || '').split(/\s+/).filter(Boolean);
+    const lines = [];
+    let line = '';
+    for (const word of words) {
+      const next = line ? line + ' ' + word : word;
+      if (ctx.measureText(next).width <= maxW || !line) line = next;
+      else { lines.push(line); line = word; }
     }
-    return null;
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function paintPlainLine(ctx, line, size, cx, y, color) {
+    ctx.save();
+    ctx.font = plainFont(size);
+    ctx.fillStyle = color;
+    ctx.globalAlpha = 0.94;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(line, cx, y);
+    ctx.restore();
+  }
+
+  function starPath(ctx, x, y, outer, inner) {
+    ctx.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + i * Math.PI / 5;
+      const r = i % 2 ? inner : outer;
+      const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r;
+      if (!i) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+
+  /* 성구에 맞춰 바뀌는 작은 스티커. 핵심단어 바로 곁에 붙여 한 덩어리로 보이게 한다. */
+  function drawContextSticker(ctx, key, x, y) {
+    const k = String(key || '');
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    if (/목자/.test(k)) {
+      ctx.fillStyle = '#F8F4E8';
+      [[-24,0,21],[0,-5,25],[24,1,20]].forEach(p => { ctx.beginPath(); ctx.arc(x+p[0],y+p[1],p[2],0,Math.PI*2); ctx.fill(); });
+      ctx.fillStyle = '#5A493D';
+      ctx.beginPath(); ctx.ellipse(x+34,y+4,14,18,0,0,Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#5A493D'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(x-18,y+17); ctx.lineTo(x-18,y+36); ctx.moveTo(x+10,y+17); ctx.lineTo(x+10,y+36); ctx.stroke();
+      ctx.strokeStyle = '#6A7E48'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x+56,y-30); ctx.lineTo(x+56,y+38); ctx.arc(x+45,y-30,11,0,Math.PI); ctx.stroke();
+    } else if (/반석|피난처|산성|방패/.test(k)) {
+      ctx.fillStyle = '#A59A88';
+      ctx.beginPath(); ctx.moveTo(x-44,y+24); ctx.lineTo(x-27,y-20); ctx.lineTo(x+4,y-30); ctx.lineTo(x+38,y-8); ctx.lineTo(x+45,y+25); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#C7BDAA';
+      ctx.beginPath(); ctx.moveTo(x-30,y+21); ctx.lineTo(x-12,y-10); ctx.lineTo(x+12,y-16); ctx.lineTo(x+29,y+21); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#657A46'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x-42,y+27); ctx.quadraticCurveTo(x-15,y+15,x+18,y+28); ctx.stroke();
+    } else if (/예수|그리스도|구주|메시아|임마누엘|빛/.test(k)) {
+      ctx.fillStyle = '#D89A32'; starPath(ctx,x,y,38,15); ctx.fill();
+      ctx.fillStyle = '#C7432C';
+      [[-48,-25],[45,-20],[-42,31],[46,28]].forEach(p=>{ctx.beginPath();ctx.arc(x+p[0],y+p[1],4,0,Math.PI*2);ctx.fill();});
+    } else if (/사랑|은혜|감사|기쁨/.test(k)) {
+      ctx.fillStyle = '#C7432C';
+      [[-28,2,18],[0,-12,14],[25,5,16]].forEach(p=>{heartPath(ctx,x+p[0],y+p[1],p[2]);ctx.fill();});
+    } else if (/평안|소망|위로|생명|영생/.test(k)) {
+      ctx.strokeStyle = '#657A46'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(x-42,y+24); ctx.quadraticCurveTo(x,y-18,x+44,y-26); ctx.stroke();
+      ctx.fillStyle = '#78985A';
+      [[-20,5,-.6],[4,-10,.5],[27,-20,-.4]].forEach(p=>{ctx.save();ctx.translate(x+p[0],y+p[1]);ctx.rotate(p[2]);ctx.beginPath();ctx.ellipse(0,0,15,7,0,0,Math.PI*2);ctx.fill();ctx.restore();});
+    } else if (/십자가|부활|구원/.test(k)) {
+      ctx.fillStyle = '#C7432C'; ctx.fillRect(x-7,y-34,14,70); ctx.fillRect(x-28,y-12,56,14);
+      ctx.strokeStyle = '#D89A32'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.arc(x,y,45,-0.8,0.8); ctx.stroke();
+    } else {
+      ctx.fillStyle = '#D89A32'; starPath(ctx,x,y,30,12); ctx.fill();
+      ctx.fillStyle = '#C7432C'; for(let i=0;i<5;i++){ctx.beginPath();ctx.arc(x-42+i*21,y+34+(i%2)*4,4,0,Math.PI*2);ctx.fill();}
+    }
+    ctx.restore();
   }
 
   window.SMD_drawCard = function (canvas, opt) {
@@ -411,56 +505,55 @@ window.SMD_CARD_BGS = [
     let verses = (opt.verses || []).map(v => cleanVerse(v.t)).filter(Boolean);
     if (!verses.length) verses = (opt.verses || []).map(v => String(v.t || '').trim()).filter(Boolean);
     const full = verses.join(' ');
-    const { key, rest } = keyPhraseOf(full);
-    const body = rest || '';
-    const textCX = W * 0.63;
-    const maxW = W * 0.61;
-    const top = 180;
-    const bottom = 1045;
+    const key = keywordOf(full);
+    const keyAt = full.indexOf(key);
+    const before = keyAt >= 0 ? full.slice(0, keyAt).trim() : full;
+    const after = keyAt >= 0 ? full.slice(keyAt + key.length).trim() : '';
+    const textCX = W / 2;
+    const maxW = W - 190;
+    const top = 155;
+    const bottom = 1055;
     const seed = hashStr(key || 'a');
     const vermilion = '#C7432C';
-    const ink = '#171513';
+    const ink = '#1B1A18';
 
-    /* 핵심 문구와 본문의 비율을 1.3배 안팎으로 고정해 과장되거나 앙상해 보이지 않게 한다. */
-    let keySize = 96;
-    let bodySize = Math.round(keySize / 1.30);
-    let keyLines = [], bodyLines = [];
-    let keyLH = 0, bodyLH = 0, contentH = 0;
-    for (; keySize >= 64; keySize -= 2) {
-      bodySize = Math.max(46, Math.round(keySize / 1.30));
-      keyLines = wrapWords(ctx, key, keySize, 400, maxW, 0.002, false);
-      bodyLines = body ? wrapWords(ctx, body, bodySize, 400, maxW, 0.002, false) : [];
-      keyLH = keySize * 1.22;
-      bodyLH = bodySize * 1.54;
-      contentH = keyLines.length * keyLH + (bodyLines.length ? 40 + bodyLines.length * bodyLH : 0);
+    let bodySize = 48;
+    let beforeLines = [], afterLines = [];
+    let keySize = key.length <= 2 ? 190 : (key.length <= 4 ? 164 : 138);
+    const keyScaleX = key.length <= 2 ? 1.22 : 1.10;
+    let bodyLH = 0, contentH = 0;
+    for (; bodySize >= 36; bodySize -= 2) {
+      beforeLines = wrapPlain(ctx, before, bodySize, maxW);
+      afterLines = wrapPlain(ctx, after, bodySize, maxW);
+      bodyLH = bodySize * 1.52;
+      contentH = beforeLines.length * bodyLH + 30 + keySize * 1.08 +
+        (afterLines.length ? 30 + afterLines.length * bodyLH : 0);
       if (contentH <= bottom - top) break;
+      keySize -= 4;
     }
 
-    const contentTop = top + Math.max(0, (bottom - top - contentH) * 0.42);
-    drawHeartCluster(ctx, W * 0.155, contentTop + Math.min(250, contentH * 0.36), vermilion, seed + 901);
+    const contentTop = top + Math.max(0, (bottom - top - contentH) * 0.43);
+    let y = contentTop + bodySize;
+    beforeLines.forEach(line => { paintPlainLine(ctx, line, bodySize, textCX, y, ink); y += bodyLH; });
 
-    /* 핵심 문구 전체는 주홍빛, 나머지 구절은 작은 먹색으로 균형을 맞춘다. */
-    let keyY = contentTop + keySize * 0.80;
-    keyLines.forEach((line, i) => {
-      paintBrushLine(ctx, line, keySize, 400, textCX, keyY, vermilion, {
-        seed: seed + i * 17, track: 0.002, rot: 0.014, scale: 0.024,
-        bob: 0.006, alpha: 0.98, wild: false, calli: false, slant: 0.012
-      });
-      keyY += keyLH;
+    const keyY = y + keySize * 0.76;
+    ctx.save();
+    ctx.translate(textCX, keyY);
+    ctx.scale(keyScaleX, 1);
+    paintBrushLine(ctx, key, keySize, 400, 0, 0, vermilion, {
+      seed, track: 0.008, rot: 0.012, scale: 0.018,
+      bob: 0.004, alpha: 0.99, wild: false, calli: true, slant: 0.008
     });
+    ctx.restore();
 
-    let by = contentTop + keyLines.length * keyLH + 40 + bodySize * 0.80;
-    bodyLines.forEach((line, i) => {
-      paintBrushLine(ctx, line, bodySize, 400, textCX, by, ink, {
-        seed: seed + 200 + i * 13, track: 0.002, rot: 0.008,
-        scale: 0.012, bob: 0.004, alpha: 0.95, calli: false
-      });
-      by += bodyLH;
-    });
+    const stickerX = textCX - Math.min(250, keySize * key.length * 0.32) - 68;
+    drawContextSticker(ctx, key, stickerX, keyY - keySize * 0.20);
+    y += keySize * 1.08 + 30;
 
-    const textBottom = bodyLines.length ? by - bodySize * 0.62 : contentTop + keyLines.length * keyLH;
-    const ribbonY = Math.min(1100, textBottom + 42);
-    drawOliveRibbon(ctx, W * 0.11, ribbonY, W * 0.76);
+    afterLines.forEach(line => { paintPlainLine(ctx, line, bodySize, textCX, y, ink); y += bodyLH; });
+
+    const ribbonY = Math.min(1120, y + 24);
+    drawOliveRibbon(ctx, W * 0.24, ribbonY, W * 0.76);
 
     /* 성경 출처와 작은 세로 '빛든강' 직인 */
     const src = opt.ref || '';
@@ -484,8 +577,8 @@ window.SMD_CARD_BGS = [
 
     /* 검수용 계측값(화면에는 영향 없음) */
     window.__cardMetrics = {
-      key, keySize, keyLines: keyLines.length, keyH: keyLines.length * keyLH,
-      bodySize, bodyLines: bodyLines.length, bodyBottom: by, srcY, contentTop
+      key, keySize, keyLines: 1, keyH: keySize,
+      bodySize, bodyLines: beforeLines.length + afterLines.length, bodyBottom: y, srcY, contentTop
     };
   };
 
