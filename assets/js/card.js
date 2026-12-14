@@ -242,41 +242,68 @@ window.SMD_CARD_BGS = [
     }
   }
 
-  /* 붉은 직인 — 전상숙 님이 주신 실제 인주 도장을 그대로 찍는다 */
-  function drawSeal(ctx, W, H, bg) {
-    if (IMG.seal) {
-      const w = Math.min(250, W * 0.235);
-      const h = w * IMG.seal.height / IMG.seal.width;
-      const x = W - w - 84;
-      const y = H - h - 168;
-      ctx.save();
-      ctx.globalAlpha = 0.93;
-      ctx.translate(x + w / 2, y + h / 2);
-      ctx.rotate(-3.5 * Math.PI / 180);
-      ctx.drawImage(IMG.seal, -w / 2, -h / 2, w, h);
-      ctx.restore();
-      return;
-    }
-    // 도장 이미지를 못 불러왔을 때만 글자로
-    const s2 = 104, x2 = W - s2 - 96, y2 = H - s2 - 186;
+  /* 표본처럼 작고 소박한 장식: 작은 하트 무리, 올리브색 손그림 선, 세로 직인 */
+  function heartPath(ctx, x, y, s) {
+    ctx.beginPath();
+    ctx.moveTo(x, y + s * 0.28);
+    ctx.bezierCurveTo(x - s * 0.72, y - s * 0.25, x - s * 0.58, y - s * 0.88, x, y - s * 0.40);
+    ctx.bezierCurveTo(x + s * 0.58, y - s * 0.88, x + s * 0.72, y - s * 0.25, x, y + s * 0.28);
+    ctx.closePath();
+  }
+
+  function drawHeartCluster(ctx, x, y, color, seed) {
+    const rng = rngOf(seed || 17);
     ctx.save();
-    ctx.translate(x2 + s2 / 2, y2 + s2 / 2);
-    ctx.rotate(-3 * Math.PI / 180);
-    ctx.translate(-s2 / 2, -s2 / 2);
+    ctx.fillStyle = color;
     ctx.globalAlpha = 0.92;
-    ctx.fillStyle = bg.seal;
-    roundRect(ctx, 0, 0, s2, s2, s2 * 0.08);
+    for (let i = 0; i < 42; i++) {
+      const row = Math.floor(i / 7), col = i % 7;
+      const px = x + (col - 3) * 17 + (rng() - 0.5) * 8;
+      const py = y + row * 16 + (rng() - 0.5) * 8;
+      const curve = Math.abs(col - 3) * 5 + Math.max(0, row - 3) * 3;
+      heartPath(ctx, px, py + curve, 7 + rng() * 4);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawOliveRibbon(ctx, x1, y, x2) {
+    ctx.save();
+    ctx.strokeStyle = '#5C7A43';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(x1, y);
+    ctx.bezierCurveTo(x1 + 70, y + 20, x2 - 90, y - 16, x2, y - 2);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x1 + 10, y + 2);
+    ctx.bezierCurveTo(x1 - 18, y - 18, x1 - 26, y + 24, x1 + 3, y + 11);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawSeal(ctx, x, y) {
+    const w = 27, h = 66;
+    ctx.save();
+    ctx.translate(x + w / 2, y + h / 2);
+    ctx.rotate(-1.5 * Math.PI / 180);
+    ctx.translate(-w / 2, -h / 2);
+    ctx.globalAlpha = 0.93;
+    ctx.fillStyle = '#B73527';
+    roundRect(ctx, 0, 0, w, h, 4);
     ctx.fill();
-    ctx.globalAlpha = 0.96;
-    ctx.fillStyle = '#FBF1DF';
+    ctx.strokeStyle = 'rgba(125,25,18,0.62)';
+    ctx.lineWidth = 1.4;
+    roundRect(ctx, 1.5, 1.5, w - 3, h - 3, 3);
+    ctx.stroke();
+    ctx.fillStyle = '#FFF8EE';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    const fs = s2 * 0.33;
-    ctx.font = `400 ${fs}px "${F_JUA}",serif`;
-    const chars = ['빛', '든', '말', '씀'];
-    for (let i = 0; i < 4; i++) {
-      ctx.fillText(chars[i], s2 * (0.29 + (i % 2) * 0.42), s2 * (0.30 + Math.floor(i / 2) * 0.40));
-    }
+    ctx.font = `400 16px "${F_JUA}","sans-serif"`;
+    ['빛', '든', '강'].forEach((ch, i) => ctx.fillText(ch, w / 2, 13 + i * 20));
     ctx.restore();
     ctx.globalAlpha = 1;
   }
@@ -362,53 +389,23 @@ window.SMD_CARD_BGS = [
     const bg = opt.bg || window.SMD_CARD_BGS[0];
     ctx.clearRect(0, 0, W, H);
 
-    /* 배경 — 진짜 종이 질감(코튼지) 위에 테마 색을 옅게 입힌다 */
-    ctx.fillStyle = bg.dark ? '#1A2433' : '#FFFDF8';
+    /* 표본과 같은 질감 있는 흰 종이. 선택 테마색은 이미지에 덧입히지 않는다. */
+    ctx.fillStyle = '#FFFDFC';
     ctx.fillRect(0, 0, W, H);
     if (IMG.paper) {
       const iw = IMG.paper.width, ih = IMG.paper.height;
       const sc = Math.max(W / iw, H / ih) * 1.02;
       const dw = iw * sc, dh = ih * sc;
-      const dx = (W - dw) / 2, dy = (H - dh) / 2;
       ctx.save();
-      ctx.globalAlpha = bg.dark ? 0.92 : 1;
-      ctx.drawImage(IMG.paper, dx, dy, dw, dh);
-      ctx.restore();
-      // 테마 색 — 종이 결을 살리며 옅게 물들인다
-      ctx.save();
-      ctx.globalCompositeOperation = bg.dark ? 'multiply' : 'multiply';
-      ctx.globalAlpha = bg.tintA == null ? 0.2 : bg.tintA;
-      ctx.fillStyle = bg.tint || '#F4EAD5';
-      ctx.fillRect(0, 0, W, H);
-      ctx.restore();
-      // 종이의 밝은 부분을 살짝 되살린다
-      if (!bg.dark) {
-        const rg = ctx.createRadialGradient(W * 0.5, H * 0.38, 60, W * 0.5, H * 0.38, W * 0.85);
-        rg.addColorStop(0, 'rgba(255,252,244,0.42)');
-        rg.addColorStop(1, 'rgba(255,252,244,0)');
-        ctx.fillStyle = rg;
-        ctx.fillRect(0, 0, W, H);
-      }
-    }
-
-    /* 수채화는 아주 조금 — 모서리에 작은 꽃가지만 */
-    const A = bg.decor;
-    if (IMG.sprig) {
-      const sw = 190, sh = sw * IMG.sprig.height / IMG.sprig.width;
-      ctx.save();
-      ctx.globalAlpha = A * 0.75;
-      ctx.drawImage(IMG.sprig, W - sw + 34, -40, sw, sh);
+      ctx.globalAlpha = 0.34;
+      ctx.drawImage(IMG.paper, (W - dw) / 2, (H - dh) / 2, dw, dh);
       ctx.restore();
     }
-    if (IMG.spray) {
-      const sw = 230, sh = sw * IMG.spray.height / IMG.spray.width;
-      ctx.save();
-      ctx.globalAlpha = A * 0.7;
-      ctx.drawImage(IMG.spray, -70, H - sh + 26, sw, sh);
-      ctx.restore();
-    }
-
-    drawTitle(ctx, W, bg);
+    const paperGlow = ctx.createRadialGradient(W * 0.54, H * 0.42, 80, W * 0.54, H * 0.42, W * 0.78);
+    paperGlow.addColorStop(0, 'rgba(255,255,255,0.30)');
+    paperGlow.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = paperGlow;
+    ctx.fillRect(0, 0, W, H);
 
     /* ── 본문 ── */
     let verses = (opt.verses || []).map(v => cleanVerse(v.t)).filter(Boolean);
@@ -416,133 +413,78 @@ window.SMD_CARD_BGS = [
     const full = verses.join(' ');
     const { key, rest } = keyPhraseOf(full);
     const body = rest || '';
-    const maxW = W - 210;
-    const top = 232;
-    const bottom = 1006;
+    const textCX = W * 0.63;
+    const maxW = W * 0.61;
+    const top = 180;
+    const bottom = 1045;
     const seed = hashStr(key || 'a');
+    const vermilion = '#C7432C';
+    const ink = '#171513';
 
-    /* 큰 핵심 어구 — 본문보다 살짝 큰 정도 */
-    const keyTrack = 0.005;
-    let keySize = 150;
-    let keyLines = [];
-    for (; keySize >= 84; keySize -= 2) {
-      keyLines = wrapWords(ctx, key, keySize, 400, maxW, keyTrack, true);
-      if (keyLines.length <= 2) break;
+    /* 핵심 문구와 본문의 비율을 1.3배 안팎으로 고정해 과장되거나 앙상해 보이지 않게 한다. */
+    let keySize = 96;
+    let bodySize = Math.round(keySize / 1.30);
+    let keyLines = [], bodyLines = [];
+    let keyLH = 0, bodyLH = 0, contentH = 0;
+    for (; keySize >= 64; keySize -= 2) {
+      bodySize = Math.max(46, Math.round(keySize / 1.30));
+      keyLines = wrapWords(ctx, key, keySize, 400, maxW, 0.002, false);
+      bodyLines = body ? wrapWords(ctx, body, bodySize, 400, maxW, 0.002, false) : [];
+      keyLH = keySize * 1.22;
+      bodyLH = bodySize * 1.54;
+      contentH = keyLines.length * keyLH + (bodyLines.length ? 40 + bodyLines.length * bodyLH : 0);
+      if (contentH <= bottom - top) break;
     }
-    if (keyLines.length > 2) {
-      for (; keySize >= 66; keySize -= 2) {
-        keyLines = wrapWords(ctx, key, keySize, 400, maxW, keyTrack, true);
-        if (keyLines.length <= 3) break;
-      }
-    }
-    const keyLH = keySize * 1.32;
-    const keyH = keyLines.length * keyLH;
 
-    /* 작은 본문 — 남는 높이에 맞춰 자동 조정 */
-    let bodySize = 50;
-    let bodyLines = [];
-    for (; bodySize >= 30; bodySize -= 2) {
-      bodyLines = body ? wrapWords(ctx, body, bodySize, 400, maxW, 0.004) : [];
-      const lh = bodySize * 1.78;
-      if (top + keyH + 54 + bodyLines.length * lh <= bottom) break;
-    }
-    const bodyLH = bodySize * 1.78;
-    const bodyH = bodyLines.length * bodyLH;
+    const contentTop = top + Math.max(0, (bottom - top - contentH) * 0.42);
+    drawHeartCluster(ctx, W * 0.155, contentTop + Math.min(250, contentH * 0.36), vermilion, seed + 901);
 
-    const contentH = keyH + (bodyH ? 54 + bodyH : 0);
-    let contentTop = Math.max(top, top + ((bottom - top) - contentH) / 2 * 0.96);
-    const estBottom = contentTop + keyH + (bodyH ? 54 + bodySize * 0.82 + bodyH : 0);
-    if (estBottom > bottom) contentTop = Math.max(160, contentTop - (estBottom - bottom));
-
-    /* 큰 글씨 */
-    const acc = accentRange(key);
-    let accFrom = null, accTo = null;
-    if (acc) {
-      // 줄 단위로 나뉘었으므로 각 줄에서의 위치를 계산해 붉은 글씨 구간을 표시
-      let offset = 0;
-      keyLines.forEach(line => offset += line.length + 1);
-    }
-    let keyY = contentTop + keySize * 0.78;
-    let cursor = 0;
+    /* 핵심 문구 전체는 주홍빛, 나머지 구절은 작은 먹색으로 균형을 맞춘다. */
+    let keyY = contentTop + keySize * 0.80;
     keyLines.forEach((line, i) => {
-      let range = null;
-      if (acc) {
-        const lineStart = cursor;
-        const lineEnd = cursor + line.length;
-        const from = Math.max(acc.from, lineStart);
-        const to = Math.min(acc.to, lineEnd);
-        if (to > from) range = { from: from - lineStart, to: to - lineStart };
-      }
-      paintBrushLine(ctx, line, keySize, 400, W / 2, keyY, bg.ink, {
-        seed: seed + i * 17,
-        track: keyTrack,
-        rot: 0.030,
-        scale: 0.042,
-        bob: 0.012,
-        alpha: 0.97,
-        wild: true,
-        calli: true,
-        accentFrom: range ? range.from : null,
-        accentTo: range ? range.to : null,
-        accent: bg.accent
+      paintBrushLine(ctx, line, keySize, 400, textCX, keyY, vermilion, {
+        seed: seed + i * 17, track: 0.002, rot: 0.014, scale: 0.024,
+        bob: 0.006, alpha: 0.98, wild: false, calli: false, slant: 0.012
       });
-      cursor += line.length + 1;
       keyY += keyLH;
     });
 
-    /* 작은 본문 */
-    let by = contentTop + keyH + 54 + bodySize * 0.82;
+    let by = contentTop + keyLines.length * keyLH + 40 + bodySize * 0.80;
     bodyLines.forEach((line, i) => {
-      paintBrushLine(ctx, line, bodySize, 400, W / 2, by, bg.dark ? bg.ink : shade(bg.ink, bg.tint || '#F4EAD5', 0.06), {
-        seed: seed + 200 + i * 13,
-        track: 0.004,
-        rot: 0.010,
-        scale: 0.016,
-        bob: 0.006,
-        alpha: 0.92
+      paintBrushLine(ctx, line, bodySize, 400, textCX, by, ink, {
+        seed: seed + 200 + i * 13, track: 0.002, rot: 0.008,
+        scale: 0.012, bob: 0.004, alpha: 0.95, calli: false
       });
       by += bodyLH;
     });
 
-    /* 출처 */
+    const textBottom = bodyLines.length ? by - bodySize * 0.62 : contentTop + keyLines.length * keyLH;
+    const ribbonY = Math.min(1100, textBottom + 42);
+    drawOliveRibbon(ctx, W * 0.11, ribbonY, W * 0.76);
+
+    /* 성경 출처와 작은 세로 '빛든강' 직인 */
     const src = opt.ref || '';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'alphabetic';
-    ctx.fillStyle = bg.sub;
-    const ss = 36;
+    ctx.fillStyle = '#292622';
+    const ss = 34;
     ctx.font = `400 ${ss}px "${F_BRUSH}","${F_CALLI}",serif`;
-    const sTrack = ss * 0.10;
+    const sTrack = ss * 0.08;
     let sw2 = 0;
     for (const ch of src) sw2 += ctx.measureText(ch).width + sTrack;
-    sw2 -= sTrack;
-    const srcY = bodyLines.length ? Math.min(1140, by + 52) : Math.min(1140, contentTop + keyH + 96);
-    let sx = W / 2 - sw2 / 2;
+    sw2 = Math.max(0, sw2 - sTrack);
+    const srcY = Math.min(1190, ribbonY + 82);
+    const sealGap = 14, sealW = 27;
+    let sx = textCX - (sw2 + sealGap + sealW) / 2;
     for (const ch of src) {
       ctx.fillText(ch, sx, srcY);
       sx += ctx.measureText(ch).width + sTrack;
     }
-
-    /* 브랜드 */
-    ctx.textAlign = 'center';
-    ctx.fillStyle = bg.sub;
-    ctx.globalAlpha = 0.8;
-    ctx.font = `400 26px "${F_BRUSH}","${F_CALLI}",serif`;
-    ctx.fillText('빛든말씀 · 말씀과 기도의 집', W / 2, 1292);
-    ctx.globalAlpha = 1;
-
-    /* 붉은 낙관 */
-    drawSeal(ctx, W, H, bg);
-
-    /* 가장자리 여백 정리 */
-    const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.36, W / 2, H / 2, W * 0.8);
-    vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, bg.dark ? 'rgba(0,0,0,0.28)' : 'rgba(120,90,50,0.03)');
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, W, H);
+    drawSeal(ctx, sx + sealGap, srcY - 38);
 
     /* 검수용 계측값(화면에는 영향 없음) */
     window.__cardMetrics = {
-      key, keySize, keyLines: keyLines.length, keyH,
+      key, keySize, keyLines: keyLines.length, keyH: keyLines.length * keyLH,
       bodySize, bodyLines: bodyLines.length, bodyBottom: by, srcY, contentTop
     };
   };
