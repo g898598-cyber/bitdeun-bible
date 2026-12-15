@@ -243,18 +243,16 @@ window.SMD_CARD_BGS = [
     }
   }
 
-  /* 붉은 직인 — 보내주신 세로형 빛든강 원본만 사용 */
-  function drawSeal(ctx, W, H, bg) {
+  /* 붉은 직인 — 흰 여백 없이, 성구 끝 바로 옆에 찍는다 */
+  function drawSeal(ctx, x, y) {
     if (!IMG.seal) return;
-    const w = 44, h = 94;
-    const x = W - w - 84;
-    const y = H - h - 168;
-    const sx = IMG.seal.width * 0.12;
-    const sy = IMG.seal.height * 0.07;
-    const sw = IMG.seal.width * 0.76;
-    const sh = IMG.seal.height * 0.82;
+    const w = 30, h = 64;
+    const sx = IMG.seal.width * 0.20;
+    const sy = IMG.seal.height * 0.13;
+    const sw = IMG.seal.width * 0.62;
+    const sh = IMG.seal.height * 0.74;
     ctx.save();
-    ctx.globalAlpha = 0.96;
+    ctx.globalAlpha = 0.98;
     ctx.drawImage(IMG.seal, sx, sy, sw, sh, x, y, w, h);
     ctx.restore();
   }
@@ -420,7 +418,8 @@ window.SMD_CARD_BGS = [
     let bodySize = 50;
     let bodyLines = [];
     for (; bodySize >= 30; bodySize -= 2) {
-      bodyLines = body ? wrapWords(ctx, body, bodySize, 400, maxW, 0.004) : [];
+      const bodyMaxW = W - 360;
+      bodyLines = body ? wrapWords(ctx, body, bodySize, 400, bodyMaxW, 0.004) : [];
       const lh = bodySize * 1.78;
       if (top + keyH + 54 + bodyLines.length * lh <= bottom) break;
     }
@@ -508,8 +507,8 @@ window.SMD_CARD_BGS = [
     ctx.fillText('빛든말씀 · 말씀과 기도의 집', W / 2, 1292);
     ctx.globalAlpha = 1;
 
-    /* 붉은 낙관 */
-    drawSeal(ctx, W, H, bg);
+    /* 붉은 낙관 — 출처 마지막 글자 바로 옆 */
+    drawSeal(ctx, sx + 10, srcY - 43);
 
     /* 가장자리 여백 정리 */
     const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.36, W / 2, H / 2, W * 0.8);
