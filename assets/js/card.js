@@ -206,21 +206,27 @@ window.SMD_CARD_BGS = [
       const spaceW = charWidth(ctx, ' ', size, weight, track, calli);
       const w = wOf(word);
       if (!cur) {
-        if (w <= maxW) { cur = word; curW = w; continue; }
-        let part = '';
-        let partW = 0;
-        for (const ch of word) {
-          const cw = charWidth(ctx, ch, size, weight, track, calli);
-          if (partW + cw > maxW && part) { lines.push(part); part = ''; partW = 0; }
-          part += ch; partW += cw;
-        }
-        cur = part; curW = partW;
+        /* 한 단어는 폭이 넓더라도 글자 사이에서 절대 자르지 않는다. */
+        cur = word; curW = w;
         continue;
       }
       if (curW + spaceW + w <= maxW) { cur += ' ' + word; curW += spaceW + w; }
       else { lines.push(cur); cur = word; curW = w; }
     }
     if (cur) lines.push(cur);
+
+    /* '내 육체와', '그 이름을'처럼 다음 말과 한 덩어리인 한 글자가
+       줄 끝에 외톨이로 남으면 다음 줄의 첫 단어와 함께 보낸다. */
+    const carryWords = new Set(['내', '나', '네', '너', '그', '이', '저', '주']);
+    for (let i = 0; i < lines.length - 1; i++) {
+      const parts = lines[i].split(/\s+/).filter(Boolean);
+      const last = parts[parts.length - 1];
+      if (parts.length > 1 && carryWords.has(last)) {
+        parts.pop();
+        lines[i] = parts.join(' ');
+        lines[i + 1] = last + ' ' + lines[i + 1];
+      }
+    }
     return lines;
   }
 
