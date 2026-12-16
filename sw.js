@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v2.5.4';
+const VERSION = 'smd-v2.5.5';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
