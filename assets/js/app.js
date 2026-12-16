@@ -1228,7 +1228,7 @@
       </div>
       <div class="hymn-grid">
         ${list.map(h => `
-          <a class="hymn" href="https://www.youtube.com/watch?v=${h.id}" target="_blank" rel="noopener">
+          <a class="hymn" href="https://www.youtube.com/watch?v=${h.id}" target="_blank" rel="noopener" data-act="praise-play" data-id="${h.id}" data-title="${esc(h.title)}">
             <span class="thumb">
               <img src="https://i.ytimg.com/vi/${h.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
               <span class="play"><i>▶</i></span>
@@ -2562,6 +2562,13 @@
         const f = document.querySelector('#sheet form[data-form="prayer"] input[name="title"]');
         if (f) { f.value = d.title || ''; }
       }, 40); break;
+      case 'praise-play': {
+        /* 찬양 탭에서 찬양을 골라 들을 때도 '찬양 감상'에 잡히게 (유튜브로 이동은 그대로) */
+        S.praisePlays = (S.praisePlays || 0) + 1;
+        S.lastPraise = { title: d.title || '찬양', id: d.id, date: todayKey() };
+        saveNow();
+        break;
+      }
       case 'video-open': {
         S.praisePlays = (S.praisePlays || 0) + 1;
         S.lastPraise = { title: d.title || '찬양 영상', id: d.id, date: todayKey() };
