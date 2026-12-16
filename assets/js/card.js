@@ -249,7 +249,7 @@ window.SMD_CARD_BGS = [
     }
   }
 
-  /* 붉은 직인 — 흰 여백 없이, 성구 끝 바로 옆에 찍는다 */
+  /* 붉은 직인 — 흰 여백 없이 찍는다 (도장 그림·크기는 2026-12-16 그대로) */
   function drawSeal(ctx, x, y) {
     if (!IMG.seal) return;
     const w = 30, h = 64;
@@ -513,8 +513,27 @@ window.SMD_CARD_BGS = [
     ctx.fillText('빛든말씀 · 말씀과 기도의 집', W / 2, 1292);
     ctx.globalAlpha = 1;
 
-    /* 붉은 낙관 — 출처 마지막 글자 바로 옆 */
-    drawSeal(ctx, sx + 10, srcY - 43);
+    /* 붉은 낙관 — '몇 장 몇 절' 출처 숫자 옆이 아니라,
+       말씀 본문 글이 끝나는 지점(마지막 글자) 바로 옆에 찍는다.
+       2026-12-16 · 위치만 옮김(도장 그림·크기·모양은 그대로) */
+    let sealX = W / 2, sealY = 0;
+    if (bodyLines.length) {
+      const last = bodyLines[bodyLines.length - 1].replace(/\s+$/, '');
+      let half = 0;
+      for (const ch of last) half += charWidth(ctx, ch, bodySize, 400, 0.004);
+      sealX = W / 2 + half / 2 + 12;
+      sealY = (by - bodyLH) - bodySize * 0.36 - 32;
+    } else if (keyLines.length) {
+      const last = keyLines[keyLines.length - 1].replace(/\s+$/, '');
+      let half = 0;
+      for (const ch of last) half += charWidth(ctx, ch, keySize, 400, keyTrack, true);
+      sealX = W / 2 + half / 2 + 12;
+      sealY = (keyY - keyLH) - keySize * 0.36 - 32;
+    }
+    sealX = Math.max(60, Math.min(sealX, W - 60 - 30));
+    sealY = Math.max(120, Math.min(sealY, 1140 - 40 - 64));   // 출처·브랜드 줄을 덮지 않게
+    window.__cardSeal = { x: sealX, y: sealY, w: 30, h: 64, endX: sealX - 12 };
+    drawSeal(ctx, sealX, sealY);
 
     /* 가장자리 여백 정리 */
     const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.36, W / 2, H / 2, W * 0.8);

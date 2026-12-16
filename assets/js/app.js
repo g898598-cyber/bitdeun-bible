@@ -58,12 +58,27 @@
   }
   let S = loadState();
   let saveTimer = null;
+  let storageOK = true;   // 이 브라우저가 기록을 남길 수 있는지(막혀 있으면 MY에 안내)
+  function writeState() {
+    try { localStorage.setItem(LS_KEY, JSON.stringify(S)); storageOK = true; }
+    catch (e) { storageOK = false; /* 용량 초과·저장 차단 등 */ }
+  }
   function save() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try { localStorage.setItem(LS_KEY, JSON.stringify(S)); } catch (e) { /* 용량 초과 등 */ }
-    }, 80);
+    saveTimer = setTimeout(writeState, 80);
   }
+  /* 2026-12-16 · 읽음처럼 '바로 남아야 하는' 기록은 기다리지 않고 즉시 씁니다.
+     앱을 곧바로 닫아도 통계가 사라지지 않도록 합니다. */
+  function saveNow() { clearTimeout(saveTimer); saveTimer = null; writeState(); }
+  function flushSave() { if (saveTimer) saveNow(); }
+  (function probeStorage() {
+    try {
+      const k = LS_KEY + '.probe';
+      localStorage.setItem(k, '1');
+      storageOK = localStorage.getItem(k) === '1';
+      localStorage.removeItem(k);
+    } catch (e) { storageOK = false; }
+  })();
 
   /* ── 자주 쓰는 값 ─────────────────────── */
   const pad = n => String(n).padStart(2, '0');
@@ -188,14 +203,84 @@
     const total = days.reduce((a, d) => a + d.length, 0);
     let done = 0;
     days.forEach(d => d.forEach(x => { if (S.read[x.b + '.' + x.c]) done++; }));
-    return { done, total, pct: total ? Math.round(done / total * 100) : 0 };
+    /* 1년 1독은 1,189장이라 한 장을 읽으면 0.08%입니다. 0%로 보이지 않게 소수 한 자리까지 */
+    return { done, total, pct: total ? Math.round(done / total * 1000) / 10 : 0 };
   }
   function markRead(b, c, on) {
     const k = b + '.' + c;
     if (on) S.read[k] = todayKey(); else delete S.read[k];
-    save();
+    saveNow();   // 통계에 바로 잡히도록 즉시 저장
   }
   function isRead(b, c) { return !!S.read[b + '.' + c]; }
+
+  /* ── 읽음 자동 기록 (2026-12-16) ─────────────
+     성경 장을 실제로 읽으면 '통독 진도·통독 읽음·성경 읽은 장'이 저절로 잡힙니다.
+     ① 12초 넘게 읽으면          ② 본문 끝까지 스크롤하면 (바로)
+     ③ 8초 넘게 보고 다음 장으로    ④ 오디오 성경으로 한 장을 다 들으면
+     ⑤ '읽음 완료' 버튼을 누르면
+     어느 길로 잡혀도 장마다 한 번만 셉니다(S.read[b.c] = 읽은 날짜). */
+  const READ_DWELL_MS = 12000;   // 이만큼 머물며 읽으면 읽은 장
+  const READ_LEAVE_MS = 8000;    // 이만큼 읽고 다음 장으로 넘기면 읽은 장
+  const RD = { b: null, c: null, since: 0, timer: null, text: false };
+
+  function readPillHtml(b, c) {
+    const on = isRead(b, c);
+    return `<div class="read-state" id="readState">
+      <button class="read-pill${on ? ' on' : ''}" type="button" data-act="read-mark" data-b="${b}" data-c="${c}" aria-pressed="${on}">
+        <span class="rp-ic" aria-hidden="true">${on ? '✓' : '○'}</span>
+        <span class="rp-t">${on ? '이 장 읽음 완료 · 통계에 잡혔어요' : '읽는 중… 끝까지 읽으면 통계에 저절로 잡혀요'}</span>
+      </button>
+    </div>`;
+  }
+  function paintReadPill(b, c) {
+    const host = document.getElementById('readState');
+    if (host && String(RD.b) === String(b) && String(RD.c) === String(c)) host.outerHTML = readPillHtml(b, c);
+  }
+  function recordRead(b, c, quiet) {
+    if (!b || !c || isRead(b, c)) return false;
+    S.read[b + '.' + c] = todayKey();
+    saveNow();
+    paintReadPill(b, c);
+    if (!quiet) toast(`${BMAP[b] ? BMAP[b].name : ''} ${c}장을 읽은 장으로 기록했어요 · 성경 ${Object.keys(S.read).length}장`, 2600);
+    return true;
+  }
+  function clearReadTimer() { if (RD.timer) { clearTimeout(RD.timer); RD.timer = null; } }
+  function startReadSession(b, c, hasText) {
+    const key = b + '.' + c;
+    if (RD.b && String(RD.b) === String(b) && String(RD.c) === String(c)) {
+      /* 같은 장을 다시 그린 경우(형광펜·시트 닫기 등) — 읽던 시간을 이어 갑니다 */
+      RD.text = RD.text || !!hasText;
+      if (hasText && !isRead(b, c) && !RD.timer && !document.hidden) {
+        const left = Math.max(1200, READ_DWELL_MS - (Date.now() - RD.since));
+        RD.timer = setTimeout(() => { if (String(RD.b) === String(b) && String(RD.c) === String(c)) recordRead(b, c); }, left);
+      }
+      return;
+    }
+    leaveReadSession(key);   // 앞 장: 8초 넘게 봤다면 읽은 장으로
+    RD.b = b; RD.c = c; RD.since = Date.now(); RD.text = !!hasText;
+    clearReadTimer();
+    if (!hasText || isRead(b, c) || document.hidden) return;
+    RD.timer = setTimeout(() => { if (String(RD.b) === String(b) && String(RD.c) === String(c)) recordRead(b, c); }, READ_DWELL_MS);
+  }
+  function leaveReadSession(nextKey) {
+    clearReadTimer();
+    if (!RD.b || !RD.c) return;
+    const key = RD.b + '.' + RD.c;
+    const stayed = Date.now() - RD.since;
+    if (nextKey !== key && RD.text && stayed >= READ_LEAVE_MS && !isRead(RD.b, RD.c)) recordRead(RD.b, RD.c);
+    RD.b = null; RD.c = null; RD.since = 0; RD.text = false;
+  }
+  /* 본문 끝까지 내려 읽으면 바로 기록 */
+  function onReadScroll() {
+    if (!RD.b || !RD.c || !RD.text || isRead(RD.b, RD.c)) return;
+    const body = document.getElementById('readerBody');
+    if (!body || !body.getBoundingClientRect) return;
+    const r = body.getBoundingClientRect();
+    if (r.height < window.innerHeight * 1.15) return;   // 한 화면에 들어오는 장은 시간으로 셉니다
+    if (window.scrollY < 40) return;                    // 실제로 내려 읽기 시작했을 때만
+    if (r.bottom <= window.innerHeight + 60) recordRead(RD.b, RD.c);
+  }
+  window.addEventListener('scroll', onReadScroll, { passive: true });
 
   /* ── 라우터 ───────────────────────────── */
   const view = $('#view');
@@ -598,8 +683,11 @@
     else if (mode === 'easy') html = readerEasy(b, c, cm);
     else if (mode === 'note') html = readerNote(b, c, cm);
     else html = readerNiv(b, c);
-    body.innerHTML = html + chapterNav(b, c);
+    const hasText = mode === 'kr' && verses.length > 0;
+    body.innerHTML = html + (hasText ? readPillHtml(b, c) : '') + chapterNav(b, c);
     if (mode === 'kr' && verses.length) mountTts(b, c, verses); else unmountTts();
+    /* 이 장을 읽기 시작 — 12초 머물기·끝까지 스크롤·다음 장 이동·오디오 완청으로 통계에 잡힙니다 */
+    startReadSession(b, c, hasText);
     const target = Number(route.q.get("v")); if(target>0){const row=body.querySelector(`[data-v="${target}"]`);if(row){row.style.outline="2px solid var(--sage)";row.scrollIntoView({block:"center"});}}
   }
 
@@ -2109,6 +2197,8 @@
     if (TTS.watchdog) { clearTimeout(TTS.watchdog); TTS.watchdog = null; }
     TTS.baseSec += ttsEstimate(TTS.verses[TTS.idx] || '');
     if (TTS.idx < TTS.verses.length - 1) { TTS.idx++; ttsSpeak(); ttsUpdateUi(); return; }
+    // 마지막 절 → 이 장은 오디오로 다 들었으니 읽은 장으로 기록
+    if (TTS.b && TTS.c) recordRead(TTS.b, TTS.c);
     // 마지막 절 → 다음 장
     if (TTS.autoNext) {
       const bk = BMAP[TTS.b];
@@ -2236,6 +2326,7 @@
     const hl = Object.keys(S.highlight).filter(k => S.highlight[k]).length;
     const notes = Object.keys(S.notes).length;
     const readCount = Object.keys(S.read).length;
+    const todayRead = Object.keys(S.read).filter(k => S.read[k] === todayKey()).length;
     const praise = S.praisePlays || 0;
     return `<div class="stat-grid my-stats">
       <div class="stat"><b>${plan.pct}%</b><span>통독 진도</span></div>
@@ -2246,7 +2337,10 @@
       <div class="stat"><b>${readCount}</b><span>성경 읽은 장</span></div>
       <div class="stat"><b>${S.bookmarks.length}</b><span>북마크</span></div>
       <div class="stat"><b>${hl + notes}</b><span>형광펜·메모</span></div>
-    </div>`;
+    </div>
+    <p class="set-note">${storageOK
+      ? `오늘 ${todayRead}장 읽었어요 · 성경 장을 열어 읽으면 통독 진도와 읽은 장이 저절로 올라갑니다 (전체 ${plan.total}장 기준).`
+      : '⚠ 이 브라우저가 기록 저장을 막고 있어 통계가 남지 않습니다. Chrome에서 빛든말씀을 열어 주세요.'}</p>`;
   }
   function mySheetHtml() {
     const fsName = ['작게', '보통', '크게', '아주 크게'][S.fs - 1] || '보통';
@@ -2441,6 +2535,13 @@
         el.classList.toggle('done', on);
         if (on) toast(`${BMAP[d.b].name} ${d.c}장 완료`);
         else toast('완료를 해제했습니다');
+        break;
+      }
+      case 'read-mark': {
+        /* 성경 화면의 '읽음 완료' 표시 — 자동 기록과 같은 곳(S.read)에 적립니다 */
+        const bb = d.b, cc = +d.c;
+        if (isRead(bb, cc)) { markRead(bb, cc, false); paintReadPill(bb, cc); toast('읽음 표시를 해제했습니다'); }
+        else { markRead(bb, cc, true); paintReadPill(bb, cc); toast(`${BMAP[bb] ? BMAP[bb].name : ''} ${cc}장 읽음 완료 · 성경 ${Object.keys(S.read).length}장`, 2400); }
         break;
       }
       case 'tts-toggle': { if (sheetStack.length) { closeSheet(); setTimeout(ttsToggle, 60); } else ttsToggle(); break; }
@@ -2902,6 +3003,8 @@
   function render() {
     const r = parseRoute();
     if ((r.p[0] || 'home') !== 'bible' && TTS.playing) ttsStop(true);
+    /* 성경 화면을 떠나면 그 장의 읽던 시간을 정리(8초 넘게 봤으면 읽은 장으로) */
+    if ((r.p[0] || 'home') !== 'bible' && RD.b) leaveReadSession(null);
     const rk = r.p.join('/') + '?' + r.q.toString();
     if (rk !== lastRouteKey) { lastRouteKey = rk; window.scrollTo(0, 0); }
     setTab(r.p);

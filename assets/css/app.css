@@ -287,6 +287,21 @@ img{max-width:100%;display:block}
 }
 .chapter-nav{display:flex;justify-content:space-between;gap:8px;margin:22px 0 6px}
 .chapter-nav .btn{flex:1}
+/* 읽음 표시 (2026-12-16) — 성경 장을 읽으면 통계에 저절로 잡힙니다 */
+.read-state{margin:18px 0 0}
+.read-pill{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:9px 13px;
+  border-radius:13px;border:1px dashed var(--line-2);background:rgba(255,253,248,.92);
+  color:var(--ink-2);font-size:.82rem;font-weight:700;text-align:left;cursor:pointer;
+}
+.read-pill .rp-ic{
+  flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:1px solid var(--line-2);
+  display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;color:var(--ink-3);background:#fff;
+}
+.read-pill .rp-t{flex:1;min-width:0;line-height:1.45}
+.read-pill.on{border-style:solid;border-color:#C9D8BE;background:var(--sage-soft);color:#43573D}
+.read-pill.on .rp-ic{background:var(--sage);border-color:var(--sage);color:#fff}
+.read-pill:active{transform:translateY(1px)}
 .reader-hint{text-align:center;font-size:.74rem;color:var(--ink-3);margin-top:14px;line-height:1.7}
 
 /* 주석/쉬운풀이 */
