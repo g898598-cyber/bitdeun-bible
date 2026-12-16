@@ -6,7 +6,7 @@ window.SMD_CARD_BGS = [
   { name: '연두 들판', css: 'linear-gradient(160deg,#FAFCEF,#E3EED1)', tint: '#DDE9C6', tintA: 0.24, ink: '#24312A', sub: '#5E6E52', accent: '#A6483C', decor: 0.5, dark: false },
   { name: '분홍 노을', css: 'linear-gradient(160deg,#FFF9F7,#F3DBDF)', tint: '#F3D3D8', tintA: 0.22, ink: '#332A2E', sub: '#7E6068', accent: '#A63E55', decor: 0.45, dark: false },
   { name: '고요한 밤', css: 'linear-gradient(160deg,#2A3A50,#16212F)', tint: '#1B2739', tintA: 0.80, ink: '#F8F2E4', sub: '#C3B99F', accent: '#E8A497', decor: 0.28, dark: true },
-  { name: '순백', css: '#FFFFFF', plain: true, tint: '#FFFFFF', tintA: 0, ink: '#1F1F1D', sub: '#7B7873', accent: '#B04A38', seal: '#B5342C', decor: 0.30, dark: false }
+  { name: '순백', css: '#FFFFFF', white: true, tint: '#FFFFFF', tintA: 0, ink: '#1F1F1D', sub: '#7B7873', accent: '#B04A38', seal: '#B5342C', decor: 0.30, dark: false }
 ];
 
 (() => {
@@ -82,9 +82,10 @@ window.SMD_CARD_BGS = [
       loadImg(base + 'deco-heart.png'),
       loadImg(base + 'deco-cross.png'),
       loadImg(base + 'paper.jpg'),
+      loadImg(base + 'paper-white.jpg'),
       loadImg(EXACT_SEAL_DATA)
-    ]).then(async ([spray, sprig, heart, cross, paper, seal]) => {
-      IMG.spray = spray; IMG.sprig = sprig; IMG.heart = heart; IMG.cross = cross; IMG.paper = paper; IMG.seal = seal;
+    ]).then(async ([spray, sprig, heart, cross, paper, paperWhite, seal]) => {
+      IMG.spray = spray; IMG.sprig = sprig; IMG.heart = heart; IMG.cross = cross; IMG.paper = paper; IMG.paperWhite = paperWhite; IMG.seal = seal;
       const res = await Promise.all([ensureFont(F_CALLI), ensureFont(F_BRUSH), ensureFont(F_JUA)]);
       fontState.all = res.join(',');
       if (!res[0] && !res[1]) { assetPromise = null; }   // 다음 시도 때 다시 받아 본다
@@ -345,30 +346,35 @@ window.SMD_CARD_BGS = [
     ctx.clearRect(0, 0, W, H);
 
     /* 배경 — 진짜 종이 질감(코튼지) 위에 테마 색을 옅게 입힌다
-       · '순백'(plain)은 종이 질감·테마 색을 얹지 않고 순수 #FFFFFF로 채운다 */
-    ctx.fillStyle = bg.plain ? '#FFFFFF' : (bg.dark ? '#1A2433' : '#FFFDF8');
+       · '순백'(white)도 1~5번과 똑같은 코튼지 질감을 그대로 올린다.
+         다만 바탕은 순수 흰색이고, 결 자체가 무채색(회색 명암)인 paper-white로
+         올려 노란 기 없이 하얀 종이의 요철만 또렷하게 남긴다 */
+    ctx.fillStyle = bg.white ? '#FFFFFF' : (bg.dark ? '#1A2433' : '#FFFDF8');
     ctx.fillRect(0, 0, W, H);
-    if (IMG.paper && !bg.plain) {
-      const iw = IMG.paper.width, ih = IMG.paper.height;
+    const paperImg = bg.white ? (IMG.paperWhite || IMG.paper) : IMG.paper;
+    if (paperImg) {
+      const iw = paperImg.width, ih = paperImg.height;
       const sc = Math.max(W / iw, H / ih) * 1.02;
       const dw = iw * sc, dh = ih * sc;
       const dx = (W - dw) / 2, dy = (H - dh) / 2;
       ctx.save();
       ctx.globalAlpha = bg.dark ? 0.92 : 1;
-      ctx.drawImage(IMG.paper, dx, dy, dw, dh);
+      ctx.drawImage(paperImg, dx, dy, dw, dh);
       ctx.restore();
-      // 테마 색 — 종이 결을 살리며 옅게 물들인다
-      ctx.save();
-      ctx.globalCompositeOperation = bg.dark ? 'multiply' : 'multiply';
-      ctx.globalAlpha = bg.tintA == null ? 0.2 : bg.tintA;
-      ctx.fillStyle = bg.tint || '#F4EAD5';
-      ctx.fillRect(0, 0, W, H);
-      ctx.restore();
+      // 테마 색 — 종이 결을 살리며 옅게 물들인다 (순백은 물들이지 않는다)
+      if (!bg.white) {
+        ctx.save();
+        ctx.globalCompositeOperation = bg.dark ? 'multiply' : 'multiply';
+        ctx.globalAlpha = bg.tintA == null ? 0.2 : bg.tintA;
+        ctx.fillStyle = bg.tint || '#F4EAD5';
+        ctx.fillRect(0, 0, W, H);
+        ctx.restore();
+      }
       // 종이의 밝은 부분을 살짝 되살린다
       if (!bg.dark) {
         const rg = ctx.createRadialGradient(W * 0.5, H * 0.38, 60, W * 0.5, H * 0.38, W * 0.85);
-        rg.addColorStop(0, 'rgba(255,252,244,0.42)');
-        rg.addColorStop(1, 'rgba(255,252,244,0)');
+        rg.addColorStop(0, bg.white ? 'rgba(255,255,255,0.30)' : 'rgba(255,252,244,0.42)');
+        rg.addColorStop(1, bg.white ? 'rgba(255,255,255,0)' : 'rgba(255,252,244,0)');
         ctx.fillStyle = rg;
         ctx.fillRect(0, 0, W, H);
       }
@@ -539,7 +545,7 @@ window.SMD_CARD_BGS = [
     /* 가장자리 여백 정리 */
     const vg = ctx.createRadialGradient(W / 2, H / 2, W * 0.36, W / 2, H / 2, W * 0.8);
     vg.addColorStop(0, 'rgba(0,0,0,0)');
-    vg.addColorStop(1, bg.dark ? 'rgba(0,0,0,0.28)' : (bg.plain ? 'rgba(255,255,255,0)' : 'rgba(120,90,50,0.03)'));
+    vg.addColorStop(1, bg.dark ? 'rgba(0,0,0,0.28)' : (bg.white ? 'rgba(255,255,255,0)' : 'rgba(120,90,50,0.03)'));
     ctx.fillStyle = vg;
     ctx.fillRect(0, 0, W, H);
 
