@@ -587,6 +587,8 @@ img{max-width:100%;display:block}
 .bg-row::-webkit-scrollbar{display:none}
 .bg-opt{width:44px;height:56px;border-radius:9px;border:2px solid #fff;box-shadow:0 0 0 1px var(--line-2);cursor:pointer;flex:0 0 auto}
 .bg-opt.sel{box-shadow:0 0 0 2px var(--gold)}
+.bg-opt.bg-white{border-color:#EFEBE1;box-shadow:0 0 0 1px #C9C2B2}
+.bg-opt.bg-white.sel{box-shadow:0 0 0 2px var(--gold)}
 
 /* 퀴즈 */
 .quiz-q{font-size:1.02rem;font-weight:800;line-height:1.55;margin:4px 0 14px;letter-spacing:-.01em}

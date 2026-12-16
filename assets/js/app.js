@@ -1908,7 +1908,7 @@
       <div class="card-preview-wrap"><canvas id="cardCanvas" width="1080" height="1350" aria-label="말씀카드 미리보기"></canvas></div>
       <div style="font-size:.76rem;font-weight:800;color:var(--ink-2);margin:2px 0 6px">배경</div>
       <div class="bg-row">
-        ${bgs.map((g, i) => `<button class="bg-opt ${i === cardState.bg ? 'sel' : ''}" type="button" data-act="card-bg" data-i="${i}" style="background:${g.css}" aria-label="${g.name}"></button>`).join('')}
+        ${bgs.map((g, i) => `<button class="bg-opt ${i === cardState.bg ? 'sel' : ''} ${g.plain ? 'bg-white' : ''}" type="button" data-act="card-bg" data-i="${i}" style="background:${g.css}" aria-label="${g.name}"></button>`).join('')}
       </div>
       <div class="today-actions" style="margin-top:10px">
         <button class="btn btn-sm" type="button" data-act="card-random">다른 말씀</button>
