@@ -2475,9 +2475,8 @@
   }
   function rankTop3Html() {
     const rows = (RANK.rows || []).slice(0, RANK_TOP);
-    const medals = ['🥇', '🥈', '🥉'];
     return rows.map((r, i) => `<div class="rt3${i === 0 ? ' first' : ''}">
-      <span class="rt3-m" aria-hidden="true">${medals[i]}</span>
+      <span class="rt3-m m${i + 1}" aria-hidden="true">${i + 1}</span>
       <span class="rt3-n">${esc(r.nick || '익명')}</span>
       <span class="rt3-c">${won(r.chapters)}장</span>
     </div>`).join('');
@@ -2505,7 +2504,6 @@
   }
   function rankSheetHtml() {
     const me = rankMine();
-    const medals = ['🥇', '🥈', '🥉'];
     const rows = (RANK.rows || []);
     return `<div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
@@ -2518,7 +2516,7 @@
         </div>
         <div class="rank-top3" style="margin-top:8px">
           ${rows.length ? rows.slice(0, RANK_TOP).map((r, i) => `<div class="rt3${i === 0 ? ' first' : ''}">
-            <span class="rt3-m" aria-hidden="true">${medals[i]}</span>
+            <span class="rt3-m m${i + 1}" aria-hidden="true">${i + 1}</span>
             <span class="rt3-n">${esc(r.nick || '익명')}</span>
             <span class="rt3-c">${won(r.chapters)}장</span>
           </div>`).join('') : `<div class="rt3 empty">${RANK.rows ? '아직 1·2·3등이 없어요' : '순위를 불러오는 중…'}</div>`}
