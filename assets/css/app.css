@@ -1333,3 +1333,49 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
 .hero-row-body p{margin:0 0 7px;font-size:.82rem;color:var(--ink-2);line-height:1.7}
 .hero-row-body p:last-child{margin-bottom:0}
 .hero-row-body b{color:var(--sage)}
+
+/* ── 첫 실행 · 별명(닉네임) 등록 ─────────
+   2026-12-17 · 로그인 대신 별명 하나만 받습니다. 따뜻한 크림·골드 톤. */
+.welcome{
+  position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:18px;
+  background:
+    radial-gradient(760px 460px at 50% -8%, #FFF1D6 0%, rgba(255,241,214,0) 62%),
+    rgba(59,44,33,.42);
+  backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);
+}
+.welcome[hidden]{display:none}
+.welcome-card{
+  position:relative;width:100%;max-width:420px;max-height:calc(100dvh - 36px);overflow-y:auto;overscroll-behavior:contain;
+  background:linear-gradient(180deg,#FFFDF7 0%,#FFF8EC 100%);
+  border:1px solid #E9D3AE;border-radius:22px;
+  padding:22px 20px calc(20px + env(safe-area-inset-bottom,0px));
+  box-shadow:0 18px 48px rgba(72,48,18,.24);text-align:center;animation:welcomePop .26s ease;
+}
+@keyframes welcomePop{from{transform:translateY(12px) scale(.985);opacity:0}to{transform:none;opacity:1}}
+.welcome-mark{
+  width:54px;height:54px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;
+  background:linear-gradient(140deg,#FBEBCB,#F2D8A8);border:1px solid #E4C68F;color:#8C5B12;
+  font-size:22px;line-height:1;box-shadow:inset 0 0 0 3px #FFFDF7;
+}
+.welcome-hey{margin:0 0 5px;font-size:.72rem;font-weight:800;letter-spacing:.07em;color:#A9782B}
+.welcome-card h2{margin:0 0 14px;font-size:1.05rem;line-height:1.5;letter-spacing:-.02em;color:#3B2C21;font-weight:800}
+.welcome-form{display:flex;flex-direction:column;gap:9px;margin:0 0 9px}
+.welcome-form input{
+  width:100%;min-height:52px;padding:0 14px;border-radius:14px;border:1.5px solid #E3C99A;background:#fff;
+  font-family:inherit;font-size:1rem;font-weight:800;color:#3A342C;text-align:center;letter-spacing:.01em;
+}
+.welcome-form input::placeholder{font-weight:600;color:#B7A48D;letter-spacing:0}
+.welcome-form input:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(176,120,31,.15)}
+.welcome-err{margin:0;font-size:.78rem;font-weight:800;color:#B0453C;line-height:1.45}
+.welcome-err[hidden]{display:none}
+.welcome-form .btn{min-height:50px;font-size:.95rem;border-radius:14px}
+.welcome-help{margin:0 0 12px;font-size:.73rem;color:#7F6A55;line-height:1.65}
+.welcome-skip{
+  border:0;background:none;color:#8A7A64;font-size:.8rem;font-weight:700;cursor:pointer;padding:6px 10px;
+  text-decoration:underline;text-underline-offset:3px;
+}
+.welcome-skip:hover{color:var(--gold-dark)}
+/* MY 순위 안에서 별명을 아직 정하지 않았을 때 */
+.rank-ask{margin:8px 0 0;font-size:.75rem;font-weight:700;color:#8A5A18;background:#FFF6E4;border:1px dashed #E3C99A;border-radius:11px;padding:8px 10px;line-height:1.55}
+.rank-nick-err{margin:6px 0 0;color:#B0453C;font-weight:800}
+.rank-nick-err[hidden]{display:none}

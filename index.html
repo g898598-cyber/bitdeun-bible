@@ -37,7 +37,7 @@
   <link rel="apple-touch-icon" href="assets/images/apple-touch-icon.png?v=20261216" />
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/EastSeaDokdo.woff2" crossorigin />
   <link rel="preload" as="font" type="font/woff2" href="assets/fonts/NanumBrushScript.woff2" crossorigin />
-  <link rel="stylesheet" href="assets/css/app.css?v=23" />
+  <link rel="stylesheet" href="assets/css/app.css?v=24" />
 </head>
 <body>
   <a class="skip-link" href="#main">본문으로 바로가기</a>
@@ -73,6 +73,22 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <!-- 첫 실행 · 별명(닉네임) 등록 — 로그인 없이 이름만 정합니다 -->
+  <div class="welcome" id="welcome" hidden>
+    <div class="welcome-card" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+      <div class="welcome-mark" aria-hidden="true">✝</div>
+      <p class="welcome-hey">빛든말씀에 오신 것을 환영합니다</p>
+      <h2 id="welcomeTitle">성경 읽기 순위와 함께<br />사용할 별명을 적어 주세요</h2>
+      <form data-form="welcome-nick" class="welcome-form">
+        <input name="nick" id="welcomeNick" type="text" maxlength="12" placeholder="예: 하늘바라기" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="순위에 보일 별명" aria-describedby="welcomeHelp" />
+        <p class="welcome-err" id="welcomeErr" role="alert" hidden></p>
+        <button class="btn btn-primary btn-block" type="submit">이 이름으로 시작하기</button>
+      </form>
+      <p class="welcome-help" id="welcomeHelp">실명·전화번호·아이 이름은 적지 마세요.<br />이 별명은 이 기기에 저장되고, 성경 읽기 순위에만 쓰입니다.</p>
+      <button class="welcome-skip" type="button" data-act="welcome-skip">나중에 하기</button>
+    </div>
+  </div>
+
   <noscript><div style="padding:24px;font-weight:700">빛든말씀은 자바스크립트가 필요합니다. 브라우저에서 자바스크립트를 켜 주세요.</div></noscript>
 
   <script src="assets/js/books.js?v=1"></script>
@@ -83,6 +99,6 @@
   <script src="assets/js/card.js?v=25"></script>
   <script src="assets/js/news.js?v=5"></script>
   <script src="assets/js/extra.js?v=4"></script>
-  <script src="assets/js/app.js?v=32"></script>
+  <script src="assets/js/app.js?v=33"></script>
 </body>
 </html>

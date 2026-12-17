@@ -34,7 +34,9 @@
   /* ── 저장소 ───────────────────────────── */
   const DEFAULTS = {
     v: 1, fs: 2, trans: 'kr',
-    nick: '빛든지기',
+    /* 2026-12-17 · 별명은 처음 한 번만 묻습니다. 기본값을 비워 두어야
+       새로 쓰는 분이 '빛든지기'(앱 주인 이름)로 저절로 올라가지 않습니다. */
+    nick: '', nickSet: false, nickOwner: false,
     highlight: {}, bookmarks: [], notes: {}, read: {},
     prayers: [], gratitude: [],
     posts: [], votes: {}, comments: {},
@@ -55,6 +57,9 @@
     s.bookmarks = s.bookmarks || [];
     s.plan = Object.assign({ type: 'year', start: '' }, s.plan || {});
     s.lastRead = Object.assign({ b: 'psa', c: 23 }, s.lastRead || {});
+    /* 2026-12-17 · 이 업데이트 전부터 쓰던 분(저장된 기록이 있는 기기)에게는
+       별명 입력 창을 다시 띄우지 않습니다. 새 기기(localStorage가 빈 기기)에만 처음 한 번. */
+    if (raw && !('nickSet' in raw)) s.nickSet = true;
     return s;
   }
   let S = loadState();
@@ -2406,7 +2411,7 @@
   const RANK = {
     url: 'https://trzmrnfgyhqzpvvoqkii.supabase.co',
     key: 'sb_publishable_NufLj2sQnZShA0_uh-YX7g_Ea2mw6iM',
-    rows: null, at: 0, busy: false, err: ''
+    rows: null, at: 0, busy: false, err: '', nickTaken: false
   };
   const RANK_TTL = 60000;          // 1분 안에 다시 열면 서버를 또 부르지 않습니다
   const RANK_TOP = 3;              // 앱에 이름을 공개하는 등수
@@ -2416,16 +2421,77 @@
     if (!S.did) { S.did = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); saveNow(); }
     return S.did;
   }
-  function myNick() { return String(S.nick || DEFAULTS.nick).trim().slice(0, 12); }
+  function myNick() { return cleanNick(S.nick) || '익명'; }
+
+  /* ── 별명 정하기 (2026-12-17) ─────────────────
+     · 처음 앱을 열었을 때(저장된 별명이 없는 기기) 한 번만 묻고, '나중에 하기'로 건너뛸 수 있습니다.
+     · '빛든지기'는 앱을 만든 사람의 이름이라 다른 분은 정할 수 없습니다.
+       (순위 저장소 reading_rank에 이미 그 이름이 있으면 '이미 사용 중인 이름입니다'로 막고,
+        비어 있으면 먼저 정한 한 기기만 가집니다.) */
+  const OWNER_NICK = '빛든지기';
+  const RESERVED_NICKS = ['빛든지기', '빛든지기님', '빛든말씀', '빛든강', '운영자', '관리자'];
+  const NICK_TAKEN_MSG = '이미 사용 중인 이름입니다. 다른 별명을 적어 주세요.';
+  function nickKey(v) { return String(v || '').replace(/[\s\u200b\u00a0]+/g, ''); }
+  function isOwnerNick(v) { return nickKey(v) === OWNER_NICK; }
+  function isReservedNick(v) { return RESERVED_NICKS.indexOf(nickKey(v)) >= 0; }
+  function cleanNick(v) { return String(v || '').replace(/[\u200b\u00a0]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 12); }
+  async function rankNickTaken(nick, exceptId) {
+    const q = `${RANK.url}/rest/v1/reading_rank?select=id,nick&nick=eq.${encodeURIComponent(nick)}`;
+    const res = await fetch(q, { headers: rankHeaders() });
+    if (!res.ok) throw new Error('nick check failed');
+    const rows = await res.json();
+    return (Array.isArray(rows) ? rows : []).some(r => String(r.id || '') !== String(exceptId || ''));
+  }
+  /* 별명 저장 — 처음 화면과 MY의 [닉네임 바꾸기]가 함께 씁니다. */
+  async function saveNick(raw, opts) {
+    const o = opts || {};
+    const next = cleanNick(raw);
+    if (!next) {
+      if (o.required) return { ok: false, msg: '별명을 적어 주세요.' };
+      S.nick = ''; S.nickSet = true; S.nickOwner = false; saveNow();
+      return { ok: true, nick: '익명' };
+    }
+    if (isReservedNick(next)) {
+      if (!isOwnerNick(next)) return { ok: false, msg: NICK_TAKEN_MSG };
+      if (!S.nickOwner) {
+        /* 새 기기의 첫 화면에서는 '빛든지기'를 받지 않습니다(앱 주인 기기 이름). */
+        if (o.fromOnboarding) return { ok: false, msg: NICK_TAKEN_MSG };
+        let taken = true;
+        try { taken = await rankNickTaken(OWNER_NICK, rankDeviceId()); }
+        catch (e) { return { ok: false, msg: '이름을 확인하지 못했습니다. 잠시 뒤 다시 눌러 주세요.' }; }
+        if (taken) return { ok: false, msg: NICK_TAKEN_MSG };
+        S.nickOwner = true;
+      }
+    }
+    S.nick = next; S.nickSet = true; saveNow();
+    return { ok: true, nick: next };
+  }
+  /* 순위에 올릴 이름 — 예약어는 아직 주인이 없을 때만 이 기기가 먼저 가집니다. */
+  async function rankNickForServer() {
+    const n = myNick();
+    if (!isReservedNick(n)) return n;
+    if (S.nickOwner && isOwnerNick(n)) return OWNER_NICK;
+    let taken = null;
+    try { taken = await rankNickTaken(n, rankDeviceId()); } catch (e) { taken = null; }
+    if (taken === false && isOwnerNick(n)) { S.nickOwner = true; saveNow(); return OWNER_NICK; }
+    if (taken === false) return '익명';
+    if (taken === true) {
+      S.nick = ''; S.nickSet = true; S.nickOwner = false; saveNow();
+      RANK.nickTaken = true;
+      refreshRankViews();
+    }
+    return '익명';
+  }
   function myReadTotal() { return Object.keys(S.read || {}).length; }
   function rankHeaders() {
     return { apikey: RANK.key, Authorization: 'Bearer ' + RANK.key, 'Content-Type': 'application/json' };
   }
   async function rankSubmit() {
+    const nick = await rankNickForServer();
     const res = await fetch(`${RANK.url}/rest/v1/rpc/rank_upsert`, {
       method: 'POST',
       headers: rankHeaders(),
-      body: JSON.stringify({ p_id: rankDeviceId(), p_nick: myNick(), p_chapters: myReadTotal() })
+      body: JSON.stringify({ p_id: rankDeviceId(), p_nick: nick, p_chapters: myReadTotal() })
     });
     if (!res.ok) throw new Error('rank submit failed');
     return true;
@@ -2456,12 +2522,22 @@
     rankSubmit().then(() => rankFetchTop()).catch(() => { RANK.err = '순위를 불러오지 못했습니다'; }).then(() => {
       RANK.busy = false;
       refreshRankViews();
+      if (RANK.nickTaken) {
+        RANK.nickTaken = false;
+        toast('이미 다른 분이 쓰는 이름이라 순위에 올릴 별명을 다시 정해 주세요', 3200);
+      }
     });
   }
   function refreshRankViews() {
     const box = document.getElementById('myRankBox');
-    if (box) { box.outerHTML = rankBlockHtml(); return; }
-    if (document.getElementById('rankDetail')) replaceSheet(rankSheetHtml());
+    if (box) box.outerHTML = rankBlockHtml();
+    const det = document.getElementById('rankDetail');
+    if (!det) return;
+    /* 순위를 불러오는 사이에 닉네임을 고쳐 쓰고 있으면 화면을 갈아 끼우지 않습니다(입력이 지워지지 않게) */
+    const inp = det.querySelector('form[data-form="rank-nick"] input[name="nick"]');
+    const dirty = !!(inp && (document.activeElement === inp || inp.value.trim() !== cleanNick(S.nick)));
+    if (dirty || det.querySelector('.rank-nick-err:not([hidden])')) return;
+    replaceSheet(rankSheetHtml());
   }
   function rankMine() {
     const rows = RANK.rows || [];
@@ -2500,6 +2576,7 @@
         : (others.length
           ? '성경을 많이 읽은 순서입니다. 1·2·3등 닉네임은 앱에 공개되고, 내 등수는 이 기기에서 읽은 장 수로 매겨집니다.'
           : '성경을 많이 읽은 순서입니다. 다른 분이 함께하면 1·2·3등이 여기에 함께 보여요.')} <button class="linklike" type="button" data-act="rank">닉네임 바꾸기</button></p>
+      ${cleanNick(S.nick) ? '' : `<p class="rank-ask">순위에 오를 별명이 아직 없어 <b>익명</b>으로 보입니다. <button class="linklike" type="button" data-act="rank">별명 정하기</button></p>`}
     </div>`;
   }
   function rankSheetHtml() {
@@ -2524,10 +2601,11 @@
         <div class="set-block">
           <b>내 닉네임</b>
           <form data-form="rank-nick" class="rank-nick-form">
-            <input name="nick" type="text" maxlength="12" value="${esc(myNick())}" placeholder="예: 하늘바라기" aria-label="순위에 보일 내 닉네임">
+            <input name="nick" type="text" maxlength="12" value="${esc(cleanNick(S.nick))}" placeholder="예: 하늘바라기" aria-label="순위에 보일 내 닉네임">
             <button class="btn btn-primary btn-sm" type="submit">저장</button>
           </form>
-          <p class="set-note">1·2·3등은 이 닉네임으로 앱 안에 공개됩니다. 실명·전화번호·아이 이름은 쓰지 마세요.</p>
+          <p class="rank-nick-err set-note" hidden></p>
+          <p class="set-note">1·2·3등은 이 닉네임으로 앱 안에 공개됩니다. 실명·전화번호·아이 이름은 쓰지 마세요.<br>'빛든지기'는 앱을 만든 사람의 이름이라 다른 분은 쓸 수 없습니다.</p>
         </div>
         <div class="today-actions">
           <button class="btn" type="button" data-act="rank-forget">순위에서 내 기록 지우기</button>
@@ -2539,6 +2617,31 @@
     const html = rankSheetHtml();
     if (replace && sheetStack.length) replaceSheet(html); else openSheet(html);
     rankEnsure(true);
+  }
+
+  /* ── 첫 실행 · 별명 등록 창 ───────────────
+     저장된 별명이 없는 기기에서 앱을 처음 열었을 때 한 번만 뜨고, [나중에 하기]로 건너뛰 수 있습니다. */
+  function welcomeBox() { return document.getElementById('welcome'); }
+  function openWelcome() {
+    const box = welcomeBox();
+    if (!box) return;
+    box.hidden = false;
+    document.body.style.overflow = 'hidden';
+    const inp = document.getElementById('welcomeNick');
+    if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeWelcome() {
+    const box = welcomeBox();
+    if (!box) return;
+    box.hidden = true;
+    document.body.style.overflow = '';
+    try { sessionStorage.setItem('smd.welcome.done', '1'); } catch (e) {}
+  }
+  function welcomeError(msg) {
+    const p = document.getElementById('welcomeErr');
+    if (!p) return;
+    p.textContent = msg || '';
+    p.hidden = !msg;
   }
 
   /* ── 배경음악 (빛든강 발표곡, 기본 음량 0.22) ── */
@@ -2614,6 +2717,11 @@
         break;
       }
       case 'my': openMy(); break;
+      case 'welcome-skip': {
+        S.nickSet = true; saveNow(); closeWelcome();
+        toast('나중에 MY → 닉네임 바꾸기에서 별명을 정할 수 있어요', 3200);
+        break;
+      }
       case 'rank': openRank(); break;
       case 'rank-forget': {
         if (confirm('순위에서 내 기록(닉네임·읽은 장 수)을 지웁니다. 이 기기의 읽은 기록은 그대로 남습니다. 계속할까요?')) {
@@ -2852,8 +2960,8 @@
       case 'reset-all': {
         if (confirm('북마크·형광펜·메모·기도·감사·은혜나눔·퀴즈 기록을 모두 지웁니다. 계속할까요?')) {
           rankForgetRow().catch(() => {});   /* 순위에 올린 내 기록도 함께 지웁니다 */
-          const keep = { fs: S.fs };
-          S = Object.assign({}, DEFAULTS, { plan: { type: 'year', start: todayKey() }, lastRead: { b: 'psa', c: 23 }, fs: keep.fs });
+          const keep = { fs: S.fs, nick: S.nick, nickSet: true, nickOwner: S.nickOwner };
+          S = Object.assign({}, DEFAULTS, { plan: { type: 'year', start: todayKey() }, lastRead: { b: 'psa', c: 23 } }, keep);
           localStorage.removeItem(LS_KEY); save();
           go('#/me'); toast('모든 기록을 지웠습니다');
         }
@@ -3002,11 +3110,43 @@
   function handleForm(kind, form) {
     const fd = new FormData(form);
     if(kind === 'fullsearch'){ runSearch(String(fd.get('q')||'').trim()); return; }
+    if (kind === 'welcome-nick') {
+      const inp = form.querySelector('input[name="nick"]');
+      const btn = form.querySelector('button[type="submit"]');
+      welcomeError('');
+      if (btn) btn.disabled = true;
+      saveNick(inp ? inp.value : '', { required: true, fromOnboarding: true }).then(r => {
+        if (btn) btn.disabled = false;
+        if (!r.ok) { welcomeError(r.msg); if (inp) { inp.focus(); inp.select(); } return; }
+        closeWelcome();
+        toast(`‘${r.nick}’님, 반갑습니다 · MY에서 언제든 바꿀 수 있어요`, 3200);
+        rankEnsure(true);
+      }).catch(() => {
+        if (btn) btn.disabled = false;
+        welcomeError('별명을 저장하지 못했습니다. 다시 눌러 주세요.');
+      });
+      return;
+    }
     if (kind === 'rank-nick') {
-      S.nick = String(fd.get('nick') || '').trim().slice(0, 12);
-      saveNow();
-      toast(S.nick ? `순위에 ‘${S.nick}’ 이름으로 오릅니다` : '닉네임을 지웠습니다');
-      if (sheetStack.length) openRank(true);
+      const inp = form.querySelector('input[name="nick"]');
+      const errEl = form.parentElement ? form.parentElement.querySelector('.rank-nick-err') : null;
+      if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
+      const btn = form.querySelector('button[type="submit"]');
+      if (btn) btn.disabled = true;
+      saveNick(inp ? inp.value : '', {}).then(r => {
+        if (btn) btn.disabled = false;
+        if (!r.ok) {
+          if (errEl) { errEl.textContent = r.msg; errEl.hidden = false; } else toast(r.msg, 3000);
+          if (inp) { inp.focus(); inp.select(); }
+          return;
+        }
+        toast(r.nick === '익명' ? '별명을 지웠습니다 · 순위에는 익명으로 오릅니다' : `순위에 ‘${r.nick}’ 이름으로 오릅니다`);
+        if (sheetStack.length) openRank(true); else refreshRankViews();
+        rankEnsure(true);
+      }).catch(() => {
+        if (btn) btn.disabled = false;
+        if (errEl) { errEl.textContent = '별명을 저장하지 못했습니다. 다시 눌러 주세요.'; errEl.hidden = false; }
+      });
       return;
     }
     if(kind === 'practice'){ S.practice = S.practice || {}; S.practice[todayKey()] = {copy:String(fd.get('copy')||''),memory:String(fd.get('memory')||'')}; save(); toast('오늘의 필사·암송을 저장했습니다'); return; }
@@ -3132,6 +3272,7 @@
           if (!data || typeof data !== 'object') throw new Error('형식 오류');
           if (!confirm('현재 기록에 백업 파일을 덮어씁니다. 계속할까요?')) return;
           S = Object.assign({}, DEFAULTS, data);
+          if (!('nickSet' in data)) S.nickSet = true;   /* 예전 백업을 복원해도 별명을 다시 묻지 않음 */
           document.documentElement.dataset.fs = S.fs || 2;
           save(); render(); toast('백업을 복원했습니다');
         } catch (err) {
@@ -3225,6 +3366,13 @@
   bgmSyncBtn();  /* 음악은 앱을 열 때 켜지 않습니다 — 위쪽 ♪ [음악감상] 을 눌렀을 때만 재생 */
   if (!location.hash) history.replaceState({ view: '#/home' }, '', '#/home');
   render();
+  /* 처음 쓰는 기기(별명이 아직 없는 기기)면 별명 등록 창을 한 번 띄우고,
+     기존 사용자(localStorage에 기록이 있는 기기)에게는 다시 묻지 않습니다. */
+  if (!S.nickSet) {
+    let already = false;
+    try { already = sessionStorage.getItem('smd.welcome.done') === '1'; } catch (e) {}
+    if (!already) setTimeout(openWelcome, 60);
+  }
   ensureStatic().catch(() => {});
   // 상단바 높이 → 성경 읽기 상단 고정 위치
   const setTopH = () => {
