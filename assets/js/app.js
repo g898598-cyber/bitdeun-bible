@@ -2853,6 +2853,7 @@
       }
       case 'reset-all': {
         if (confirm('북마크·형광펜·메모·기도·감사·은혜나눔·퀴즈 기록을 모두 지웁니다. 계속할까요?')) {
+          rankForgetRow().catch(() => {});   /* 순위에 올린 내 기록도 함께 지웁니다 */
           const keep = { fs: S.fs };
           S = Object.assign({}, DEFAULTS, { plan: { type: 'year', start: todayKey() }, lastRead: { b: 'psa', c: 23 }, fs: keep.fs });
           localStorage.removeItem(LS_KEY); save();
