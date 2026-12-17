@@ -34,6 +34,7 @@
   /* ── 저장소 ───────────────────────────── */
   const DEFAULTS = {
     v: 1, fs: 2, trans: 'kr',
+    nick: '빛든지기',
     highlight: {}, bookmarks: [], notes: {}, read: {},
     prayers: [], gratitude: [],
     posts: [], votes: {}, comments: {},
@@ -2379,6 +2380,8 @@
         <p class="set-note">${last ? `최근 들은 찬양 · ${esc(last.title)} (${relDate(last.date)})` : '찬양 탭에서 빛든강 찬양을 들어 보세요.'}</p>
       </div>
 
+      ${rankBlockHtml()}
+
       <div class="set-block">
         <b>바로 가기</b>
         <div class="menu my-menu">
@@ -2392,6 +2395,152 @@
   function openMy(replace) {
     if (replace && sheetStack.length) replaceSheet(mySheetHtml());
     else openSheet(mySheetHtml());
+    rankEnsure(false);
+  }
+
+  /* ── 🏆 성경 읽기 순위 (2026-12-17) ──────────
+     등수는 여러 사람의 '읽은 장 수'를 모아 매기므로 공용 저장소(Supabase)에 모읍니다.
+     · 보내는 것: 이 기기에서 만든 무작위 ID, 내가 정한 닉네임, 읽은 장 수 — 세 가지뿐
+     · 받는 것: 읽은 장이 많은 순서 (1·2·3등 닉네임만 앱에 공개)
+     MY 화면을 열면 나의 순위와 1·2·3등이 바로 보이고, 닉네임 변경은 [닉네임 바꾸기]에서 합니다. */
+  const RANK = {
+    url: 'https://trzmrnfgyhqzpvvoqkii.supabase.co',
+    key: 'sb_publishable_NufLj2sQnZShA0_uh-YX7g_Ea2mw6iM',
+    rows: null, at: 0, busy: false, err: ''
+  };
+  const RANK_TTL = 60000;          // 1분 안에 다시 열면 서버를 또 부르지 않습니다
+  const RANK_TOP = 3;              // 앱에 이름을 공개하는 등수
+  const RANK_MIN_PCT = 5;          // 참가자가 이보다 적으면 '상위 N%'는 뜻이 없어 감춥니다
+  function rankReady() { return !!(RANK.url && RANK.key); }
+  function rankDeviceId() {
+    if (!S.did) { S.did = 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); saveNow(); }
+    return S.did;
+  }
+  function myNick() { return String(S.nick || DEFAULTS.nick).trim().slice(0, 12); }
+  function myReadTotal() { return Object.keys(S.read || {}).length; }
+  function rankHeaders() {
+    return { apikey: RANK.key, Authorization: 'Bearer ' + RANK.key, 'Content-Type': 'application/json' };
+  }
+  async function rankSubmit() {
+    const res = await fetch(`${RANK.url}/rest/v1/rpc/rank_upsert`, {
+      method: 'POST',
+      headers: rankHeaders(),
+      body: JSON.stringify({ p_id: rankDeviceId(), p_nick: myNick(), p_chapters: myReadTotal() })
+    });
+    if (!res.ok) throw new Error('rank submit failed');
+    return true;
+  }
+  async function rankFetchTop() {
+    const res = await fetch(`${RANK.url}/rest/v1/reading_rank?select=id,nick,chapters&order=chapters.desc,updated_at.asc&limit=20`, { headers: rankHeaders() });
+    if (!res.ok) throw new Error('rank fetch failed');
+    const rows = await res.json();
+    RANK.rows = Array.isArray(rows) ? rows.map(r => ({ id: String(r.id || ''), nick: String(r.nick || ''), chapters: +r.chapters || 0 })) : [];
+    RANK.at = Date.now();
+    RANK.err = '';
+    return RANK.rows;
+  }
+  async function rankForgetRow() {
+    const res = await fetch(`${RANK.url}/rest/v1/rpc/rank_forget`, {
+      method: 'POST',
+      headers: rankHeaders(),
+      body: JSON.stringify({ p_id: rankDeviceId() })
+    });
+    if (!res.ok) throw new Error('rank forget failed');
+    RANK.rows = null; RANK.at = 0;
+    return true;
+  }
+  function rankEnsure(force) {
+    if (!rankReady() || RANK.busy) return;
+    if (!force && RANK.rows && Date.now() - RANK.at < RANK_TTL) return;
+    RANK.busy = true;
+    rankSubmit().then(() => rankFetchTop()).catch(() => { RANK.err = '순위를 불러오지 못했습니다'; }).then(() => {
+      RANK.busy = false;
+      refreshRankViews();
+    });
+  }
+  function refreshRankViews() {
+    const box = document.getElementById('myRankBox');
+    if (box) { box.outerHTML = rankBlockHtml(); return; }
+    if (document.getElementById('rankDetail')) replaceSheet(rankSheetHtml());
+  }
+  function rankMine() {
+    const rows = RANK.rows || [];
+    const idx = rows.findIndex(r => r.id && r.id === rankDeviceId());
+    const mine = myReadTotal();
+    const chs = idx >= 0 ? rows[idx].chapters : mine;
+    const rank = idx >= 0 ? idx + 1 : 0;
+    /* 상위 N% — 참가자가 적으면 뜻이 없어서 감춥니다(전체 인원 수는 화면에 쓰지 않습니다) */
+    const pct = rows.length >= RANK_MIN_PCT && rank ? Math.max(1, Math.round(rank / rows.length * 100)) : 0;
+    return { rank, chs, pct };
+  }
+  function rankTop3Html() {
+    const rows = (RANK.rows || []).slice(0, RANK_TOP);
+    const medals = ['🥇', '🥈', '🥉'];
+    return rows.map((r, i) => `<div class="rt3${i === 0 ? ' first' : ''}">
+      <span class="rt3-m" aria-hidden="true">${medals[i]}</span>
+      <span class="rt3-n">${esc(r.nick || '익명')}</span>
+      <span class="rt3-c">${won(r.chapters)}장</span>
+    </div>`).join('');
+  }
+  function rankBlockHtml() {
+    const me = rankMine();
+    const others = (RANK.rows || []).filter(r => r.id !== rankDeviceId());
+    const mineCard = `<button class="rank-mine${others.length ? '' : ' wide'}" type="button" data-act="rank" aria-label="내 순위 · 닉네임 바꾸기">
+        <span class="rm-rank">${me.rank ? me.rank + '위' : '—'}</span>
+        <span class="rm-nick">${esc(myNick())}</span>
+        <span class="rm-ch">${won(me.chs)}장</span>
+        ${me.pct ? `<span class="rm-pct">상위 ${me.pct}%</span>` : ''}
+      </button>`;
+    return `<div class="set-block" id="myRankBox">
+      <b>🏆 성경 읽기 순위</b>
+      ${others.length
+        ? `<div class="rank-wrap">${mineCard}<div class="rank-top3">${rankTop3Html()}</div></div>`
+        : `<div class="rank-wrap one">${mineCard}</div>`}
+      <p class="set-note">${RANK.rows === null
+        ? '순위를 불러오는 중…'
+        : (others.length
+          ? '성경을 많이 읽은 순서입니다. 1·2·3등 닉네임은 앱에 공개되고, 내 등수는 이 기기에서 읽은 장 수로 매겨집니다.'
+          : '성경을 많이 읽은 순서입니다. 다른 분이 함께하면 1·2·3등이 여기에 함께 보여요.')} <button class="linklike" type="button" data-act="rank">닉네임 바꾸기</button></p>
+    </div>`;
+  }
+  function rankSheetHtml() {
+    const me = rankMine();
+    const medals = ['🥇', '🥈', '🥉'];
+    const rows = (RANK.rows || []);
+    return `<div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <div id="rankDetail">
+        <h2>🏆 성경 읽기 순위</h2>
+        <p class="sub">성경을 많이 읽은 순서 · 읽은 장 수 누적</p>
+        <div class="rank-me">
+          <span class="rm-rank">${me.rank ? me.rank + '위' : '—'}</span>
+          <span class="rm-t"><b>${esc(myNick())} · ${won(me.chs)}장</b>${me.pct ? `상위 ${me.pct}%` : '이 기기에서 읽은 장 수'}</span>
+        </div>
+        <div class="rank-top3" style="margin-top:8px">
+          ${rows.length ? rows.slice(0, RANK_TOP).map((r, i) => `<div class="rt3${i === 0 ? ' first' : ''}">
+            <span class="rt3-m" aria-hidden="true">${medals[i]}</span>
+            <span class="rt3-n">${esc(r.nick || '익명')}</span>
+            <span class="rt3-c">${won(r.chapters)}장</span>
+          </div>`).join('') : `<div class="rt3 empty">${RANK.rows ? '아직 1·2·3등이 없어요' : '순위를 불러오는 중…'}</div>`}
+        </div>
+        <div class="set-block">
+          <b>내 닉네임</b>
+          <form data-form="rank-nick" class="rank-nick-form">
+            <input name="nick" type="text" maxlength="12" value="${esc(myNick())}" placeholder="예: 하늘바라기" aria-label="순위에 보일 내 닉네임">
+            <button class="btn btn-primary btn-sm" type="submit">저장</button>
+          </form>
+          <p class="set-note">1·2·3등은 이 닉네임으로 앱 안에 공개됩니다. 실명·전화번호·아이 이름은 쓰지 마세요.</p>
+        </div>
+        <div class="today-actions">
+          <button class="btn" type="button" data-act="rank-forget">순위에서 내 기록 지우기</button>
+        </div>
+        <p class="set-note">${RANK.err ? esc(RANK.err) + ' · 잠시 뒤 다시 열어 주세요.' : '순위에는 기기에서 만든 무작위 ID·닉네임·읽은 장 수만 저장됩니다(이름·전화번호 없음).'}</p>
+      </div>`;
+  }
+  function openRank(replace) {
+    const html = rankSheetHtml();
+    if (replace && sheetStack.length) replaceSheet(html); else openSheet(html);
+    rankEnsure(true);
   }
 
   /* ── 배경음악 (빛든강 발표곡, 기본 음량 0.22) ── */
@@ -2467,6 +2616,13 @@
         break;
       }
       case 'my': openMy(); break;
+      case 'rank': openRank(); break;
+      case 'rank-forget': {
+        if (confirm('순위에서 내 기록(닉네임·읽은 장 수)을 지웁니다. 이 기기의 읽은 기록은 그대로 남습니다. 계속할까요?')) {
+          rankForgetRow().then(() => { toast('순위에서 내 기록을 지웠습니다'); openRank(true); }).catch(() => toast('지우지 못했습니다 · 잠시 뒤 다시 해 주세요'));
+        }
+        break;
+      }
       case 'my-font': setFont(+d.n); openMy(true); break;
       case 'bgm-toggle': bgmSetEnabled(!bgmWanted()); if (sheetStack.length) openMy(true); break;
       case 'senior': setFont(S.fs === 4 ? 2 : 4); break;
@@ -2847,6 +3003,13 @@
   function handleForm(kind, form) {
     const fd = new FormData(form);
     if(kind === 'fullsearch'){ runSearch(String(fd.get('q')||'').trim()); return; }
+    if (kind === 'rank-nick') {
+      S.nick = String(fd.get('nick') || '').trim().slice(0, 12);
+      saveNow();
+      toast(S.nick ? `순위에 ‘${S.nick}’ 이름으로 오릅니다` : '닉네임을 지웠습니다');
+      if (sheetStack.length) openRank(true);
+      return;
+    }
     if(kind === 'practice'){ S.practice = S.practice || {}; S.practice[todayKey()] = {copy:String(fd.get('copy')||''),memory:String(fd.get('memory')||'')}; save(); toast('오늘의 필사·암송을 저장했습니다'); return; }
     if (kind === 'note') {
       const k = `${form.dataset.b}.${form.dataset.c}.${form.dataset.v}`;
