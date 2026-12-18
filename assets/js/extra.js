@@ -10,7 +10,8 @@ window.SMD_HOT_VIDEOS = [
     ch: '빛든말씀',
     tag: '성경 통독',
     color: 'gold',
-    desc: '지혜의 말씀을 잔잔하게 이어 듣는 2시간 24분'
+    desc: '지혜의 말씀을 잔잔하게 이어 듣는 2시간 24분',
+    noBadge: true
   },
   {
     id: 'CICBQ1XgFwk',

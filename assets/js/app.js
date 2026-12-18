@@ -476,7 +476,7 @@
       <span class="hx-vthumb">
         <img src="https://i.ytimg.com/vi/${v.id}/hqdefault.jpg" alt="" loading="lazy" onerror="this.style.display='none'">
         <span class="hx-vplay" aria-hidden="true"><i>▶</i></span>
-        <span class="hx-vtag">${esc(v.tag || '영상')}</span>
+        ${v.noBadge ? '' : `<span class="hx-vtag">${esc(v.tag || '영상')}</span>`}
       </span>
       <span class="hx-vt">${esc(v.title)}</span>
       <span class="hx-vch">${esc(v.ch || '빛든 유튜브')} · 바로 재생</span>
