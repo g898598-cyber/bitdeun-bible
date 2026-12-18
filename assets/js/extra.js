@@ -5,6 +5,14 @@
 
 window.SMD_HOT_VIDEOS = [
   {
+    id: '9qvHlk6iivs',
+    title: '잠언 전체 듣기 · 1장~31장 2시간 24분',
+    ch: '빛든말씀',
+    tag: '성경 통독',
+    color: 'gold',
+    desc: '지혜의 말씀을 잔잔하게 이어 듣는 2시간 24분'
+  },
+  {
     id: 'CICBQ1XgFwk',
     title: '성경 이야기 1·2권 출간 · 왕이신 예수 오신 밤',
     ch: '빛든강',
