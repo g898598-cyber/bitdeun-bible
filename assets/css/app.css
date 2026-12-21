@@ -1141,8 +1141,13 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
 .linklike{background:none;border:0;padding:0;font:inherit;color:var(--gold-dark);font-weight:800;text-decoration:underline;cursor:pointer}
 .rank-me{display:flex;align-items:center;gap:11px;background:#FFFFFF;border:1px solid #E7D5A8;border-radius:12px;padding:9px 12px;margin:9px 0 0;box-shadow:0 1px 2px rgba(60,50,30,.05)}
 .rank-me .rm-rank{flex:0 0 auto;font-size:1.28rem;font-weight:900;color:var(--gold-dark);line-height:1;letter-spacing:-.02em}
-.rank-me .rm-t{font-size:.76rem;font-weight:700;color:#6B5748;line-height:1.45;min-width:0}
+.rank-me .rm-t{flex:1 1 auto;display:block;font-size:.76rem;font-weight:700;color:#6B5748;line-height:1.45;min-width:0}
 .rank-me .rm-t b{display:block;font-size:.9rem;color:#241F18}
+.rank-me .rm-meter{display:flex;align-items:center;gap:8px;margin-top:5px}
+.rank-me .rm-track{flex:1 1 auto;display:block;min-width:60px;height:9px;border-radius:999px;background:#F2ECDF;box-shadow:inset 0 0 0 1px #E7DCC5;overflow:hidden}
+.rank-me .rm-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#F2D37C,#D9A331)}
+.rank-me .rm-pct{flex:0 0 auto;font-style:normal;font-size:.78rem;font-weight:800;color:#8A5209;letter-spacing:-.01em;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rank-me .rm-cap{display:block;margin-top:4px;font-size:.68rem;font-weight:600;color:#8A857C;line-height:1.4}
 .rank-nick-form{display:flex;gap:7px;align-items:center}
 .rank-nick-form input{flex:1 1 auto;min-width:0;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid var(--line-2);background:#fff;font-family:inherit;font-size:.9rem;font-weight:700;color:#3A342C}
 .rank-nick-form .btn{flex:0 0 auto}
@@ -1282,8 +1287,13 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
 .hx-rm:active{background:#FAFAF8}
 .hx-rm-k{flex:0 0 auto;font-size:.6rem;font-weight:800;letter-spacing:.02em;color:#8C6420;line-height:1.2}
 .hx-rm-rank{flex:0 0 auto;font-size:1.06rem;font-weight:900;color:#8A5209;line-height:1.1;letter-spacing:-.02em}
-.hx-rm-nick{min-width:0;font-size:.68rem;font-weight:700;color:#2F2A24;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hx-rm-ch{margin-left:auto;flex:0 0 auto;font-size:.6rem;font-weight:700;color:#8A857C;line-height:1.2;white-space:nowrap}
+.hx-rm-nick{flex:0 1 auto;min-width:0;max-width:4.8em;font-size:.68rem;font-weight:700;color:#2F2A24;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 나의 순위 가로 막대 (2026-12-21) — 순위가 높을수록 더 차오르고, 오른쪽에 상위 % */
+.hx-rm-meter{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:6px}
+.hx-rm-track{flex:1 1 auto;display:block;min-width:34px;height:8px;border-radius:999px;background:#F2ECDF;box-shadow:inset 0 0 0 1px #E7DCC5;overflow:hidden}
+.hx-rm-track i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#F2D37C,#D9A331)}
+.hx-rm-pct{flex:0 0 auto;font-size:.62rem;font-weight:800;color:#8A5209;letter-spacing:-.01em;line-height:1.1;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hx-rm-ch{flex:0 0 auto;font-size:.6rem;font-weight:700;color:#8A857C;line-height:1.2;white-space:nowrap}
 .hx-rt-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;min-width:0}
 .hx-rt{
   display:flex;align-items:center;gap:4px;min-width:0;text-align:left;

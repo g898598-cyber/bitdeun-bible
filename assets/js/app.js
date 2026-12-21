@@ -2636,7 +2636,8 @@
     return true;
   }
   async function rankFetchTop() {
-    const res = await fetch(`${RANK.url}/rest/v1/reading_rank?select=id,nick,chapters&order=chapters.desc,updated_at.asc&limit=20`, { headers: rankHeaders() });
+    /* 2026-12-21 · 상위 N%를 정확히 내려고 전체 줄을 받습니다(인원 수는 화면에 쓰지 않음) */
+    const res = await fetch(`${RANK.url}/rest/v1/reading_rank?select=id,nick,chapters&order=chapters.desc,updated_at.asc&limit=500`, { headers: rankHeaders() });
     if (!res.ok) throw new Error('rank fetch failed');
     const rows = await res.json();
     RANK.rows = Array.isArray(rows) ? rows.map(r => ({ id: String(r.id || ''), nick: String(r.nick || ''), chapters: +r.chapters || 0 })) : [];
@@ -2687,6 +2688,14 @@
     /* 상위 N% — 참가자가 적으면 뜻이 없어서 감춥니다(전체 인원 수는 화면에 쓰지 않습니다) */
     const pct = rows.length >= RANK_MIN_PCT && rank ? Math.max(1, Math.round(rank / rows.length * 100)) : 0;
     return { rank, chs, pct };
+  }
+  /* 2026-12-21 · 나의 순위 가로 막대 — 순위가 높을수록(상위 %가 작을수록) 더 차고,
+     0장이면 빈 막대에 0%, 참가자가 적어 상위 %를 못 내면 빈 막대에 —% */
+  function rankMeter(me, loading) {
+    if (loading) return { fill: 0, label: '…', txt: RANK.err ? '순위를 불러오지 못했어요' : '순위를 불러오는 중' };
+    if (!me.chs) return { fill: 0, label: '0%', txt: '아직 읽은 장이 없어 0%' };
+    if (me.pct) return { fill: Math.max(6, 100 - me.pct), label: '상위 ' + me.pct + '%', txt: '상위 ' + me.pct + '%' };
+    return { fill: 0, label: '—%', txt: '참가자가 적어 아직 백분율을 낼 수 없어요' };
   }
   function rankTop3Html() {
     const rows = (RANK.rows || []).slice(0, RANK_TOP);
@@ -2746,14 +2755,23 @@
         </span>
       </button>`;
     }).join('');
+    const mt = rankMeter(me, loading);
+    const rankTxt = me.rank ? me.rank + '위' : (loading ? '…' : '—');
+    const aria = loading
+      ? '나의 순위 · 순위를 불러오는 중 · 내 순위 안내와 닉네임 바꾸기'
+      : `나의 순위 · ${me.rank ? me.rank + '위' : '순위 없음'} · ${myNick()} · ${won(me.chs)}장 · ${mt.txt} · 내 순위 안내와 닉네임 바꾸기`;
     return `<section class="hx-rank" id="homeRankBox" aria-label="성경 읽기 순위">
       <div class="hx-rank-cap"><b>🏆 성경 읽기 순위</b><span>${(RANK.err && loading) ? '불러오지 못했어요' : '읽은 장 수 누적'}</span></div>
       <div class="hx-rank-grid">
-        <button class="hx-rm" type="button" data-act="rank" aria-label="나의 순위 · 내 순위 안내와 닉네임 바꾸기">
+        <button class="hx-rm" type="button" data-act="rank" aria-label="${esc(aria)}">
           <span class="hx-rm-k">나의 순위</span>
-          <span class="hx-rm-rank">${me.rank ? me.rank + '위' : (loading ? '…' : '—')}</span>
+          <span class="hx-rm-rank">${rankTxt}</span>
           <span class="hx-rm-nick">${esc(myNick())}</span>
-          <span class="hx-rm-ch">${loading ? (RANK.err ? '순위 불러오기 실패' : '불러오는 중…') : won(me.chs) + '장' + (me.pct ? ' · 상위 ' + me.pct + '%' : '')}</span>
+          <span class="hx-rm-meter" aria-hidden="true">
+            <span class="hx-rm-track"><i style="width:${mt.fill}%"></i></span>
+            <b class="hx-rm-pct">${mt.label}</b>
+          </span>
+          <span class="hx-rm-ch">${loading ? (RANK.err ? '불러오기 실패' : '불러오는 중…') : won(me.chs) + '장'}</span>
         </button>
         <div class="hx-rt-row">${cards}</div>
       </div>
@@ -2783,15 +2801,25 @@
   }
   function rankSheetHtml() {
     const me = rankMine();
+    const loading = RANK.rows === null;
+    const mt = rankMeter(me, loading);
     const rows = (RANK.rows || []);
+    const cap = loading
+      ? (RANK.err ? '' : '순위를 불러오는 중…')
+      : (!me.chs ? '아직 읽은 장이 없어요 · 성경을 읽으면 막대가 채워져요'
+        : (me.pct ? '막대가 길수록 순위가 높아요' : '참가자가 5명 이상 모이면 상위 %가 보여요'));
     return `<div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
       <div id="rankDetail">
         <h2>🏆 성경 읽기 순위</h2>
         <p class="sub">성경을 많이 읽은 순서 · 읽은 장 수 누적</p>
         <div class="rank-me">
-          <span class="rm-rank">${me.rank ? me.rank + '위' : '—'}</span>
-          <span class="rm-t"><b>${esc(myNick())} · ${won(me.chs)}장</b>${me.pct ? `상위 ${me.pct}%` : '이 기기에서 읽은 장 수'}</span>
+          <span class="rm-rank">${me.rank ? me.rank + '위' : (loading ? '…' : '—')}</span>
+          <span class="rm-t">
+            <b>${esc(myNick())} · ${won(me.chs)}장</b>
+            <span class="rm-meter" aria-hidden="true"><span class="rm-track"><i style="width:${mt.fill}%"></i></span><em class="rm-pct">${mt.label}</em></span>
+            <span class="rm-cap">${cap}</span>
+          </span>
         </div>
         <div class="rank-top3" style="margin-top:8px">
           ${rows.length ? rankTop3Html() : `<div class="rt3 empty">${RANK.rows ? '아직 1·2·3등이 없어요' : '순위를 불러오는 중…'}</div>`}
