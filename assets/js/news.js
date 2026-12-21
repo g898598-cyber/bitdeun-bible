@@ -9,10 +9,10 @@ window.SMD_NEWS = {
   publish: [
     {
       badge: "출간",
-      title: "빛든강 성경 이야기 1~10권 완간 · 11권 최종 확정",
+      title: "빛든강 성경 이야기 1~11권 완간 · 11권 부활 이야기 출간",
       source: "빛든강 출간 소식",
       date: "2026.12.21",
-      summary: "성경 이야기 1~10권이 모두 나왔습니다. 10권 『호산나! 나귀 타고 오신 왕』은 리틀리(4,900원)·검로드($4.99)·구글 플레이 북스에 등록되었고, 11권 『돌문이 열렸어요! 다시 사신 예수님』은 한·영 32쪽이 최종 확정되어 오디오북과 판매처 반영을 진행 중입니다. 권별 QR 오디오북이 담겨 있습니다.",
+      summary: "성경 이야기 1~11권이 모두 나왔습니다. 11권 『돌문이 열렸어요! 다시 사신 예수님』이 리틀리(4,900원)·검로드($4.99)·구글 플레이 북스에 출간되었고, 10권도 리틀리·검로드·구글 플레이 북스에 등록되어 있습니다. 권별 QR 오디오북이 담겨 있습니다.",
       url: "https://litt.ly/bitdeungang",
       cta: "리틀리에서 전체 보기 ›",
       thumb: "assets/images/books/vol10-cover.jpg",
@@ -23,9 +23,9 @@ window.SMD_NEWS = {
       title: "11권 『돌문이 열렸어요! 다시 사신 예수님』 — 부활의 아침",
       source: "빛든강 출간 소식",
       date: "2026.12.21",
-      summary: "빈 무덤과 굴려진 큰 돌, 천사의 말씀과 다시 사신 예수님을 마태복음 28장 그대로 담은 성경 이야기입니다. 한·영 32쪽이 최종 확정되었고, 한·영 오디오북과 리틀리·검로드·구글 플레이 북스 반영을 진행 중입니다.",
-      url: "https://litt.ly/bitdeungang",
-      cta: "출간 소식 보기 ›",
+      summary: "빈 무덤과 굴려진 큰 돌, 천사의 말씀과 다시 사신 예수님을 마태복음 28장 그대로 담은 성경 이야기입니다. 한·영 32쪽과 책 속 QR 오디오북(한글 약 7분 22초 · 영문 약 6분 47초)이 완성되어 리틀리·검로드·구글 플레이 북스에 출간되었습니다.",
+      url: "https://litt.ly/bitdeungang/sale/EJSupyD",
+      cta: "리틀리에서 보기 ›",
       thumb: "assets/images/books/vol11-cover.jpg",
       thumbAlt: "빛든강 성경 이야기 11권 『돌문이 열렸어요! 다시 사신 예수님』 표지"
     },
@@ -208,6 +208,6 @@ window.SMD_PUBLISH_BOOKS = [
   { vol: 8, title: "잃은 양을 찾으신 목자", cover: "assets/images/books/vol8-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 9, title: "눈이 부시도록 빛난 예수님!", cover: "assets/images/books/vol9-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 10, title: "호산나! 나귀 타고 오신 왕", cover: "assets/images/books/vol10-cover.jpg", url: "https://litt.ly/bitdeungang/sale/UAMm9we", status: "리틀리 · 검로드 · 구글 플레이 북스" },
-  { vol: 11, title: "돌문이 열렸어요! 다시 사신 예수님", cover: "assets/images/books/vol11-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 최종 확정 · 반영 중" }
+  { vol: 11, title: "돌문이 열렸어요! 다시 사신 예수님", cover: "assets/images/books/vol11-cover.jpg", url: "https://litt.ly/bitdeungang/sale/EJSupyD", status: "리틀리 · 검로드 · 구글 플레이 북스 출간 완료" }
 ];
 
