@@ -3597,10 +3597,59 @@
     if (b.theme && typeof b.theme === 'object') return { sum: b.theme.sum || '', points: b.theme.points || [] };
     return { sum: b.theme || '', points: b.points || [] };
   }
+  /* ── 도서관 신규 13권 클래식 표지 — 1안 하프바인딩 양피지 + 금박 사각 액자 (2026-12-21 확정 #78287) ──
+     이미지 생성 0크레딧 · CSS+SVG. 권별로 가죽 책등 색과 고전 상징을 다르게 배정합니다. */
+  const LIB_COVER_STYLE = {
+    'lib-pilgrim':     { spine: '#5C2026', symbol: 'lantern' },     // 천로역정 — 순례자의 등불 (와인 버건디)
+    'lib-kempis':      { spine: '#22324E', symbol: 'cross' },       // 그리스도를 본받아 — 십자가 (로얄 네이비)
+    'lib-confessions': { spine: '#4A301C', symbol: 'book_quill' },  // 고백록 — 깃펜과 책 (앤틱 브라운)
+    'lib-muller':      { spine: '#264432', symbol: 'candle' },      // 응답받은 5만 번의 기도 — 기도의 촛불 (포레스트 그린)
+    'lib-spurgeon':    { spine: '#4E2A55', symbol: 'gem' },         // 말씀과 기도의 보석 — 보석 (플럼)
+    'lib-moody':       { spine: '#2C4A5A', symbol: 'door' },        // 마음의 문을 여는 묵상 — 문 (슬레이트 틸)
+    'lib-torrey':      { spine: '#333E6B', symbol: 'dove' },        // 성령님이 이루시는 일 — 비둘기 (로얄 블루)
+    'lib-juki':        { spine: '#3E2B1E', symbol: 'crown' },       // 일사각오 — 면류관 (다크 세피아)
+    'lib-sonyangwon':  { spine: '#6A1F2B', symbol: 'heart' },       // 사랑의 원자탄 — 사랑 (딥 버건디)
+    'lib-ahn':         { spine: '#6B3A24', symbol: 'torch' },       // 안창호 — 횃불 (체스트넛)
+    'lib-taylor':      { spine: '#44502B', symbol: 'compass' },     // 허드슨 테일러 — 나침반 (올리브)
+    'lib-carey':       { spine: '#5E4A2E', symbol: 'seed' },        // 윌리엄 캐리 — 씨앗 (세피아 브라운)
+    'lib-luther':      { spine: '#2B2F37', symbol: 'bible' }        // 마르틴 루터 — 오직 성경 (차콜)
+  };
+  const LIB_COVER_SVG = {
+    lantern: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M24 5v5"/><path d="M18.5 10h11"/><path d="M17 14h14l2.6 5.6H14.4L17 14Z"/><path d="M15.4 34.4h17.2l2.6-14.8H12.8l2.6 14.8Z"/><path d="M19.6 34.4V40h8.8v-5.6"/><path d="M24 20.4c2.5 1.8 3.7 3.5 3.7 5.4A3.7 3.7 0 0 1 24 29.5a3.7 3.7 0 0 1-3.7-3.7c0-1.9 1.2-3.6 3.7-5.4Z" fill="currentColor" stroke="none"/></svg>',
+    cross: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 6v36"/><path d="M12.5 17.5h23"/><path d="M15 38.5c5.4 1.6 12.6 1.6 18 0" stroke-width="1.3" stroke-opacity=".55"/></svg>',
+    book_quill: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.5c5-2 10-2 15 1 5-3 10-3 15-1v19c-5-2-10-2-15 1-5-3-10-3-15-1v-19Z"/><path d="M24 18.5v19"/><path d="M12.5 22.5c2.6-.8 5.3-.7 8 .2M12.5 27c2.6-.8 5.3-.7 8 .2M27.5 22.7c2.7-.9 5.4-1 8-.2M27.5 27.2c2.7-.9 5.4-1 8-.2"/><path d="M32.5 6.5c2.2 2.6 2.6 6-.2 9.2-2.8 3.2-7.2 5.4-9.6 6.2.4-2.8 1.8-7.4 4.6-10.4 2-2.2 4-3.4 5.2-5Z" fill="currentColor" stroke="none"/></svg>',
+    candle: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19.5 22h9v15.5a2 2 0 0 1-2 2h-5a2 2 0 0 1-2-2V22Z" fill="currentColor" fill-opacity=".12"/><path d="M24 20.5c-3-2.4-3.4-5.6-1.8-8.6.8-1.5 1.8-3.2 1.8-5.4 2.4 1.6 4.6 4 4.6 7.4 0 2.7-1.4 5-4.6 6.6Z" fill="currentColor" fill-opacity=".22"/><path d="M15.5 42.5h17"/><path d="M24 22.5v15" stroke-opacity=".45"/></svg>',
+    gem: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 11h20l7.5 9.5L24 42 6.5 20.5 14 11Z" fill="currentColor" fill-opacity=".1"/><path d="M6.5 20.5h35"/><path d="M14 11l-2.8 9.5L24 42l12.8-21.5L34 11"/><path d="M24 11v9.5"/></svg>',
+    door: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="12.5" y="5.5" width="23" height="37" rx="1.5"/><rect x="17" y="10.5" width="14" height="11" rx="1" stroke-opacity=".6"/><rect x="17" y="26" width="14" height="11" rx="1" stroke-opacity=".6"/><circle cx="31.5" cy="24" r="1.5" fill="currentColor" stroke="none"/><path d="M7.5 42.5h33"/></svg>',
+    dove: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 26.5c6.2.4 11.6-1.2 16-4.8 4-3.3 7.2-7.2 9.6-11.8 1.6 4.6.8 9-2.4 12.8 2.6.4 5.2 0 7.7-1-1.1 3.3-3.3 5.6-6.6 6.9-4.2 5.5-9.8 8-16.8 7-4.4-.7-7-3.3-7.5-9.1Z" fill="currentColor" fill-opacity=".13"/><circle cx="28.4" cy="16.2" r=".9" fill="currentColor" stroke="none"/><path d="M35 9.9 39 6.8"/><path d="M13.6 26.6c1.2 3 3 5.4 5.4 7.2"/></svg>',
+    crown: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 32.5 6.5 15.5l7.6 6.4L24 8.8l9.9 13.1 7.6-6.4-3 17H9.5Z" fill="currentColor" fill-opacity=".16"/><path d="M12 37.2h24"/><circle cx="24" cy="8.8" r="1.8" fill="currentColor" stroke="none"/><circle cx="6.5" cy="15.5" r="1.5" fill="currentColor" stroke="none"/><circle cx="41.5" cy="15.5" r="1.5" fill="currentColor" stroke="none"/></svg>',
+    heart: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 42S8 32.4 8 20.6C8 14.6 12.6 10.2 18.2 10.2c2.4 0 4.5 1 5.8 2.7 1.3-1.7 3.4-2.7 5.8-2.7C35.4 10.2 40 14.6 40 20.6 40 32.4 24 42 24 42Z" fill="currentColor" fill-opacity=".14"/><path d="M24 16.5c1.6-2.8 1.4-5.4.4-8"/></svg>',
+    torch: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 42 19 21h10l-2.5 21Z" fill="currentColor" fill-opacity=".12"/><path d="M24 21.5c-4.2-3.2-5-7.6-2.8-11.4C22.6 7.6 24 4.6 24 2.5c3 2 6.4 5.6 6.4 10 0 3.8-2 7.2-6.4 9Z" fill="currentColor" fill-opacity=".22"/><path d="M16.5 21h15"/><path d="M21 25h6" stroke-opacity=".5"/></svg>',
+    compass: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="24" r="17"/><circle cx="24" cy="24" r="12" stroke-opacity=".45"/><path d="M30.8 17.2 26.4 26.4 17.2 30.8l4.4-9.2 9.2-4.4Z" fill="currentColor" fill-opacity=".2"/><circle cx="24" cy="24" r="1.5" fill="currentColor" stroke="none"/><path d="M24 3.5v3.4M24 41.1v3.4M3.5 24h3.4M41.1 24h3.4"/></svg>',
+    seed: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 43V23"/><path d="M24 27.5c0-7 4.4-11.8 11.8-12.6.6 7.6-4 12.6-11.8 12.6Z" fill="currentColor" fill-opacity=".14"/><path d="M24 33c0-6.4-4-11-11.2-11.8-.6 6.8 3.8 11.8 11.2 11.8Z" fill="currentColor" fill-opacity=".14"/><path d="M11 43h26"/></svg>',
+    bible: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5c5.4-2.2 11-2 16 1.5 5-3.5 10.6-3.7 16-1.5V36c-5.4-2.2-11-2-16 1.5C19 34 13.4 33.8 8 36V14.5Z"/><path d="M24 16v21.5"/><path d="M12.6 19.5c3-.9 6.1-.8 9 .4M12.6 24.4c3-.9 6.1-.8 9 .4M12.6 29.3c3-.9 6.1-.8 9 .4M26.4 19.9c2.9-1.2 6-1.3 9-.4M26.4 24.8c2.9-1.2 6-1.3 9-.4M26.4 29.7c2.9-1.2 6-1.3 9-.4"/><path d="M24 4l1.6 4L30 9.6l-4.4 1.6L24 15.2l-1.6-4L18 9.6l4.4-1.6L24 4Z" fill="currentColor" stroke="none"/></svg>'
+  };
   function libCoverHtml(b) {
     if (b.cover) return `<img class="lib-cv-img" src="${esc(b.cover)}" alt="${esc(b.title)} 표지" loading="lazy" decoding="async">`;
     const c = libCatOf(b.cat);
-    return `<span class="lib-cv-gen cat-${esc(b.cat)}"><em class="lib-cv-mark">✝</em><b>${esc(b.title)}</b><small>${esc(b.author)}</small><i>${c.emoji} ${esc(c.label)}</i></span>`;
+    const st = LIB_COVER_STYLE[b.id] || { spine: '#4A301C', symbol: 'cross' };
+    const rawTitle = String(b.title || '');
+    const lenCls = rawTitle.length > 12 ? ' xlong' : (rawTitle.length > 9 ? ' long' : '');
+    return `<span class="hcb" style="--spine:${st.spine}">
+      <span class="hcb-spine" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="hcb-paper">
+        <span class="hcb-frame f1" aria-hidden="true"></span><span class="hcb-frame f2" aria-hidden="true"></span>
+        <span class="hcb-top">빛든말씀 · ${esc(c.label)}</span>
+        <span class="hcb-mid">
+          <span class="hcb-sym" aria-hidden="true">${LIB_COVER_SVG[st.symbol] || LIB_COVER_SVG.cross}</span>
+          <b class="hcb-title${lenCls}">${esc(rawTitle)}</b>
+          ${b.subtitle ? `<em class="hcb-sub">${esc(b.subtitle)}</em>` : ''}
+          <span class="hcb-rule" aria-hidden="true">❖</span>
+          <small class="hcb-author">${esc(b.author)}</small>
+        </span>
+        <span class="hcb-foot" aria-hidden="true">LIBRARY OF FAITH</span>
+      </span>
+    </span>`;
   }
   /* 어린이도서 — 출간된 빛든강 성경 이야기(현재 1~11권). 자료가 늘면 이 갈래에 그대로 쌓입니다. */
   function kidsBooks() {

@@ -1608,3 +1608,44 @@ body.reading .oneline{background:#FFFFFF}
 .kid-txt small{font-size:.72rem;color:var(--ink-2);line-height:1.45}
 .kid-go{align-self:flex-start;margin-top:2px;font-size:.66rem;font-weight:800;color:var(--gold-dark)}
 @media (min-width:560px){.kids-grid{grid-template-columns:1fr 1fr}}
+
+/* ═══════════════════════════════════════════════════════════
+   도서관 신규 13권 클래식 표지 — 1안 하프바인딩 양피지 + 금박 사각 액자 (2026-12-21 확정 #78287)
+   이미지 생성 0크레딧 · CSS+SVG. 컨테이너 폭(cqw)에 맞춰 글자·테두리가 함께 커지고 작아집니다.
+   ═══════════════════════════════════════════════════════════ */
+.lib-cv,.lib-dcv{container-type:inline-size}
+.hcb{position:absolute;inset:0;display:flex;font-family:var(--serif);color:#2C2116;overflow:hidden;
+  background:linear-gradient(135deg,#F7EFDD 0%,#EFE3C9 55%,#E7D8B8 100%);border-radius:inherit}
+.hcb::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:
+  repeating-linear-gradient(0deg,rgba(120,90,40,.05) 0 1px,transparent 1px 3px),
+  repeating-linear-gradient(90deg,rgba(120,90,40,.04) 0 1px,transparent 1px 4px)}
+.hcb::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 40%,transparent 55%,rgba(110,78,28,.16) 100%)}
+.hcb-spine{position:relative;flex:0 0 21%;width:21%;z-index:3;
+  background:linear-gradient(90deg,rgba(0,0,0,.42) 0%,rgba(255,255,255,.13) 22%,var(--spine,#4A301C) 34%,var(--spine,#4A301C) 78%,rgba(0,0,0,.36) 100%);
+  box-shadow:1px 0 0 rgba(190,150,70,.62),2px 0 2px rgba(40,24,8,.28)}
+.hcb-spine i{position:absolute;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,#D9B45E 18%,#F4DFA0 50%,#D9B45E 82%,transparent);box-shadow:0 1px 0 rgba(0,0,0,.38)}
+.hcb-spine i:nth-child(1){top:10%}.hcb-spine i:nth-child(2){top:36%}.hcb-spine i:nth-child(3){top:64%}.hcb-spine i:nth-child(4){top:90%}
+.hcb-paper{position:relative;flex:1;min-width:0;z-index:3;display:flex;flex-direction:column;align-items:center;text-align:center;
+  padding:5.2cqw 2.6cqw 2.8cqw 2.6cqw}
+.hcb-frame{position:absolute;border:1px solid #B98F3B;pointer-events:none}
+.hcb-frame.f1{inset:2.2cqw}
+.hcb-frame.f2{inset:3.7cqw;border-color:rgba(185,143,59,.6)}
+.hcb-top{position:relative;font-family:var(--sans);font-size:4.1cqw;line-height:1.3;font-weight:800;letter-spacing:.06em;color:#7B5A1E;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-top:1.6cqw}
+.hcb-mid{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;gap:.4cqw;padding:0 4.5cqw}
+.hcb-sym{width:17.5cqw;height:17.5cqw;color:#9A6E1E;display:block;margin-bottom:1.2cqw}
+.hcb-sym svg{width:100%;height:100%;display:block}
+.hcb-title{display:block;max-width:100%;font-size:8.9cqw;font-weight:700;line-height:1.3;letter-spacing:-.04em;color:#2C2116;word-break:keep-all;text-wrap:balance;overflow-wrap:anywhere}
+.hcb-title.long{font-size:7.3cqw}
+.hcb-title.xlong{font-size:6.9cqw}
+.hcb-sub{display:block;max-width:100%;font-style:normal;font-size:5.9cqw;font-weight:700;color:#5A4426;line-height:1.3;letter-spacing:-.02em;margin-top:.5cqw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcb-rule{display:flex;align-items:center;justify-content:center;gap:1.4cqw;font-size:4.4cqw;line-height:1;color:#B98F3B;margin:1.3cqw 0 .5cqw}
+.hcb-rule::before,.hcb-rule::after{content:"";display:block;width:7cqw;height:1px;background:#B98F3B}
+.hcb-author{font-size:4.7cqw;line-height:1.3;color:#5C4525;letter-spacing:.01em;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcb-foot{position:relative;font-family:var(--sans);font-size:3cqw;line-height:1.2;letter-spacing:.18em;color:#8E6E32;margin-top:1.2cqw;white-space:nowrap;max-width:100%;overflow:hidden}
+@container (max-width: 170px){
+  .hcb-top{font-size:5.1cqw;letter-spacing:.01em}
+  .hcb-foot{display:none}
+  .hcb-title{line-height:1.28}
+  .hcb-rule{margin:.9cqw 0 .3cqw}
+}
