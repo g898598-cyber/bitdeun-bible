@@ -8,6 +8,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const LS_KEY = 'smd.v1';
+  const APP_URL = 'https://g898598-cyber.github.io/bitdeun-bible/';
   const BOOKS = window.SMD_BOOKS || [];
   const BMAP = {};
   BOOKS.forEach(b => { BMAP[b.id] = b; });
@@ -410,16 +411,33 @@
     clearTimeout(t._h);
     t._h = setTimeout(() => t.classList.remove('show'), ms || 2100);
   }
+  /* 클립보드 복사 — 안드로이드 WebView처럼 Clipboard API가 막힌 곳에서도 되도록 3단계로 시도하고,
+     실제로 복사됐을 때만 true를 돌려줍니다(예전에는 execCommand 결과를 무시하고 늘 성공으로 알렸습니다). */
   function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    if (window.SMDNative && typeof window.SMDNative.copyText === 'function') {
+      try { if (window.SMDNative.copyText(text)) return Promise.resolve(true); } catch (e) { /* 아래로 */ }
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => legacyCopy(text));
+    }
     return Promise.resolve(legacyCopy(text));
   }
   function legacyCopy(text) {
     try {
       const ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-      return true;
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0;';
+      document.body.appendChild(ta);
+      const prev = document.activeElement;
+      ta.focus();
+      ta.select();
+      try { ta.setSelectionRange(0, ta.value.length); } catch (e) {}
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove();
+      if (prev && prev.focus) { try { prev.focus({ preventScroll: true }); } catch (e) {} }
+      return ok;
     } catch (e) { return false; }
   }
   function download(name, text, type = 'application/json') {
@@ -496,12 +514,13 @@
       home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 10.6 12 3.6l8.4 7v8.6a1.6 1.6 0 0 1-1.6 1.6H5.2a1.6 1.6 0 0 1-1.6-1.6v-8.6Z"/><path d="M12 16.2s-2.6-1.6-2.6-3.3c0-1 .7-1.7 1.6-1.7.4 0 .8.2 1 .5.2-.3.6-.5 1-.5.9 0 1.6.7 1.6 1.7 0 1.7-2.6 3.3-2.6 3.3Z"/></svg>',
       share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.4 12.4c0 3.8-3.8 6.9-8.4 6.9-1 0-2-.1-2.9-.4L4 20.4l1.5-3.9a6.4 6.4 0 0 1-1.9-4.1c0-3.8 3.8-6.9 8.4-6.9s8.4 3.1 8.4 6.9Z"/><path d="M12 13.6s-2.2-1.3-2.2-2.7c0-.8.6-1.4 1.4-1.4.3 0 .6.1.8.4.2-.3.5-.4.8-.4.8 0 1.4.6 1.4 1.4 0 1.4-2.2 2.7-2.2 2.7Z" fill="currentColor" stroke="none"/></svg>',
       news: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.4h11.4a2 2 0 0 1 2 2v11.2H4V5.4Z"/><path d="M17.4 9h2.4a.8.8 0 0 1 .8.8v8.8h-3.2"/><path d="M6.8 9.2h6M6.8 12.4h6M6.8 15.4h3.6"/></svg>',
-      mission: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 3.6 3.9 9.9c-.8.3-.8 1.4 0 1.7l6.1 2.2 2.2 6.1c.3.8 1.4.8 1.7 0l6.7-16.3Z"/><path d="m10 13.8 4.6-4.6"/></svg>'
+      mission: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 3.6 3.9 9.9c-.8.3-.8 1.4 0 1.7l6.1 2.2 2.2 6.1c.3.8 1.4.8 1.7 0l6.7-16.3Z"/><path d="m10 13.8 4.6-4.6"/></svg>',
+      library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.4c2.6-.9 5.2-.8 8 .5 2.8-1.3 5.4-1.4 8-.5v12.4c-2.6-.9-5.2-.8-8 .5-2.8-1.3-5.4-1.4-8-.5V5.4Z"/><path d="M12 5.9v12.4"/><path d="M6.6 9.2c1.2-.3 2.4-.2 3.6.2M6.6 12.2c1.2-.3 2.4-.2 3.6.2M13.8 9.4c1.2-.4 2.4-.5 3.6-.2M13.8 12.4c1.2-.4 2.4-.5 3.6-.2"/></svg>'
     };
     const tiles = [
       { to: '#/prayer', label: '기도 달력', ic: 'prayer', cls: ' prayer' },
       { to: '#/card', label: '말씀 카드', ic: 'card', cls: '' },
-      { to: '#/study', label: '가정예배', ic: 'home', cls: '' },
+      { to: '#/library', label: '도서관', ic: 'library', cls: '' },
       { to: '#/share', label: '은혜나눔', ic: 'share', cls: '' },
       { to: '#/news', label: '교계·핫이슈', ic: 'news', cls: '' },
       { to: '#/mission', label: '선교이야기', ic: 'mission', cls: '' }
@@ -529,16 +548,16 @@
         ${tiles.map(t => `<button class="hx-q${t.cls}" type="button" data-act="go" data-go="${t.to}">${ICON[t.ic]}<span>${t.label}</span></button>`).join('')}
       </section>
 
-      <a class="hx-banner" href="https://litt.ly/bitdeungang/sale/6vbrDVi" target="_blank" rel="noopener noreferrer" aria-label="성경 이야기 1~9권 출간 소식 보기">
+      <a class="hx-banner" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer" aria-label="빛든강 성경 이야기 1~11권 출간 소식 보기">
         <span class="txt">
           <span class="hx-btag">출간 소식</span>
-          <span class="hx-bh">성경 이야기 1~9권 출간</span>
-          <span class="hx-bp">아이 눈높이 성경 이야기 · 정통 신학 주석 검수</span>
+          <span class="hx-bh">성경 이야기 1~11권 출간</span>
+          <span class="hx-bp">아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북</span>
           <span class="hx-bbtn">만나보기 <i>›</i></span>
         </span>
         <span class="hx-covers">
-          <img src="assets/images/books/vol1-cover.jpg" alt="성경 이야기 1권 표지" loading="lazy">
-          <img src="assets/images/books/vol2-cover.jpg" alt="성경 이야기 2권 표지" loading="lazy">
+          <img src="assets/images/books/vol10-cover.jpg" alt="성경 이야기 10권 표지" loading="lazy">
+          <img src="assets/images/books/vol11-cover.jpg" alt="성경 이야기 11권 표지" loading="lazy">
         </span>
       </a>
 
@@ -1301,6 +1320,25 @@
       <span class="m-flag">${esc(flag)}</span><span class="m-t">${esc(n.title)}</span>
     </a>`;
   }
+  function pubShelfHtml() {
+    const books = window.SMD_PUBLISH_BOOKS || [];
+    if (!books.length) return '';
+    return `<section class="pub-shelf" aria-label="빛든강 성경 이야기 출판 책">
+      <div class="pub-head">
+        <div><span class="pub-badge">빛든강 출판</span><h2>성경 이야기 1~11권</h2><p>아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북</p></div>
+        <a class="pub-all" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer">리틀리 전체 보기 ›</a>
+      </div>
+      <div class="pub-row">
+        ${books.map(b => `<a class="pub-book" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">
+          <span class="pub-cv"><img src="${esc(b.cover)}" alt="${esc(b.title)} 표지" loading="lazy" decoding="async"></span>
+          <em>${b.vol}권</em>
+          <b>${esc(b.title)}</b>
+          <small>${esc(b.status)}</small>
+        </a>`).join('')}
+      </div>
+      <p class="pub-note">책 표지를 누르면 구매·소식 페이지가 새 창으로 열립니다 · 11권은 한·영 32쪽 최종 확정, 오디오북·판매처 반영 중</p>
+    </section>`;
+  }
   function pageNews(route) {
     const tab = route.p[1] === 'world' ? 'world' : 'domestic';
     const d = newsData();
@@ -1317,6 +1355,7 @@
         <button role="tab" aria-selected="${tab === 'domestic'}" type="button" data-act="go" data-go="#/news">국내 교계</button>
         <button role="tab" aria-selected="${tab === 'world'}" type="button" data-act="go" data-go="#/news/world">세계 교계</button>
       </div>
+      ${tab === 'domestic' ? pubShelfHtml() : ''}
       <p class="news-note">최근 보도된 주요 소식 ${all.length}건 · 기준일 ${esc(d.updated)} · 제목과 요약만 싣고 원문으로 안내합니다</p>
       ${all.length ? all.map(n => newsCard(n)).join('') : EMPTY('📰', '소식을 준비하고 있습니다.')}
     `;
@@ -2900,7 +2939,17 @@
       }
       case 'share-post': {
         const p = communityPosts().find(x => String(x.id) === String(d.id));
-        if (p) shareText(`${p.title}\n\n${p.body}\n\n— 빛든말씀 은혜나눔`);
+        if (p) shareText(`${p.title}\n\n${p.body}\n\n— 빛든말씀 은혜나눔\n${APP_URL}#/share/${p.board}`, {
+          title: p.title,
+          okMsg: '은혜나눔 내용이 복사되었어요! 붙여넣기로 공유해 보세요.'
+        });
+        break;
+      }
+      case 'share-copy-again': {
+        const ta = $('#sheet .share-copy-box');
+        const txt = ta ? ta.value : '';
+        if (ta) { try { ta.focus(); ta.select(); } catch (e) {} }
+        copyText(txt).then(ok => toast(ok ? '복사되었어요! 붙여넣기로 공유해 보세요.' : '복사가 되지 않았어요 · 내용을 길게 눌러 직접 복사해 주세요.', 2800));
         break;
       }
       case 'share-export': {
@@ -2931,6 +2980,14 @@
         }
         pageQuiz(); break;
       }
+      case 'lib-font': {
+        libFont = Math.min(23, Math.max(15, libFont + (+d.d || 0)));
+        try { localStorage.setItem('smd.lib.font', String(libFont)); } catch (e) {}
+        render();
+        break;
+      }
+      case 'lib-page': { libSetPage(+d.p || 1); break; }
+      case 'lib-audio': { toast('오디오북을 준비 중이에요. 곧 들으실 수 있어요! 🙏', 2800); break; }
       case 'card-bg': cardState.bg = +d.i; renderCardPage(); break;
       case 'card-random': {
         const list = TODAY || [];
@@ -2996,13 +3053,42 @@
     for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
     return a;
   }
-  function shareText(text) {
-    if (navigator.share) {
-      navigator.share({ text }).catch(() => copyText(text).then(ok => toast(ok ? '복사했습니다' : '공유할 수 없습니다')));
-    } else {
-      copyText(text).then(ok => toast(ok ? '복사했습니다' : '공유할 수 없습니다'));
+  /* 공유 — OS 공유 시트(navigator.share)가 되면 바로 띄우고, 안 되면(미지원·WebView·데스크톱·실패)
+     클립보드로 복사한 뒤 “복사되었어요” 안내를 띄웁니다. 사용자가 공유 시트를 닫은 경우(AbortError)는 실패가 아닙니다. */
+  function shareText(text, opts = {}) {
+    const title = opts.title || '빛든말씀';
+    const okMsg = opts.okMsg || '내용이 복사되었어요! 붙여넣기로 공유해 보세요.';
+    const fallback = () => copyText(text).then(ok => {
+      if (ok) toast(okMsg, 2800);
+      else openShareCopySheet(text, okMsg);   // 클립보드까지 막힌 WebView의 마지막 안내
+    });
+    if (window.SMDNative && typeof window.SMDNative.shareText === 'function') {
+      try { if (window.SMDNative.shareText(text)) return; } catch (e) { /* 아래로 */ }
     }
+    if (navigator.share) {
+      try {
+        const r = navigator.share({ title, text });
+        if (r && r.catch) r.catch(err => {
+          if (err && err.name === 'AbortError') return;
+          fallback();
+        });
+        return;
+      } catch (e) { /* 아래 복사로 */ }
+    }
+    fallback();
   }
+
+  /* 클립보드 복사가 막힌 기기에서만: 내용이 선택된 상자를 띄워 직접 복사할 수 있게 안내 */
+  function openShareCopySheet(text, msg) {
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>공유할 내용</h2>
+      <p class="sub">${esc('이 기기에서는 자동 복사가 막혀 있어요. 아래 내용을 길게 눌러 복사해 주세요.')}</p>
+      <textarea class="share-copy-box" readonly rows="6">${esc(text)}</textarea>
+      <button class="btn btn-primary btn-block" type="button" data-act="share-copy-again">복사 다시 시도</button>`);
+  }
+
   function saveCard(share) {
     const cv = $('#cardCanvas');
     if (!cv) return;
@@ -3010,33 +3096,66 @@
     try { dataUrl = cv.toDataURL('image/png'); } catch (e) { dataUrl = ''; }
     const name = `빛든말씀-${todayKey()}.png`;
 
-    // 1) 안드로이드 앱 — 네이티브 공유/저장(사진첩 저장 + 카카오톡·문자 공유 시트)
-    if (window.SMDNative) {
-      try {
-        const b64 = dataUrl.split(',')[1] || '';
-        if (share) {
-          const ok = window.SMDNative.shareImage(b64, cardShareText());
-          if (!ok) openCardFallback(dataUrl, name);
-        } else {
-          const ok = window.SMDNative.saveImage(b64, name);
+    // 0) 이미지로 저장
+    if (!share) {
+      if (window.SMDNative && typeof window.SMDNative.saveImage === 'function') {
+        try {
+          const ok = window.SMDNative.saveImage(dataUrl.split(',')[1] || '', name);
           toast(ok ? '카드를 사진첩에 저장했습니다' : '저장하지 못했습니다');
-        }
-        return;
-      } catch (e) { /* 아래 브라우저 방식으로 */ }
-    }
-
-    // 2) 브라우저 — 파일 공유 → 텍스트 공유 → 저장/복사 안내
-    if (share && navigator.share) {
-      let file = null;
-      try { file = dataUrlToFile(dataUrl, name); } catch (e) { file = null; }
-      const payload = file && (!navigator.canShare || navigator.canShare({ files: [file] }))
-        ? { files: [file], text: cardShareText() }
-        : { text: cardShareText() };
-      navigator.share(payload).catch(() => openCardFallback(dataUrl, name));
+          return;
+        } catch (e) { /* 아래 브라우저 저장으로 */ }
+      }
+      downloadCard(dataUrl, name);
       return;
     }
-    if (!share) { downloadCard(dataUrl, name); return; }
-    openCardFallback(dataUrl, name);
+
+    // 1) 공유하기 — 누르면 곧바로 공유합니다(중간 화면 없음).
+    //    안드로이드 앱: 네이티브 공유 시트 → 실패하면 클립보드
+    if (window.SMDNative && typeof window.SMDNative.shareImage === 'function') {
+      try {
+        if (window.SMDNative.shareImage(dataUrl.split(',')[1] || '', cardShareText())) return;
+      } catch (e) { /* 아래 브라우저 공유로 */ }
+    }
+    // 2) 브라우저: OS 공유 시트(navigator.share) → 미지원/실패면 클립보드 복사
+    if (navigator.share) {
+      let file = null;
+      try { file = dataUrlToFile(dataUrl, name); } catch (e) { file = null; }
+      let canFile = false;
+      try { canFile = !!(file && (!navigator.canShare || navigator.canShare({ files: [file] }))); } catch (e) { canFile = false; }
+      const payload = canFile ? { files: [file], text: cardShareText() } : { text: cardClipboardText() };
+      try {
+        const r = navigator.share(payload);
+        if (r && r.catch) r.catch(err => {
+          if (err && err.name === 'AbortError') return;
+          copyCardToClipboard(dataUrl);
+        });
+        return;
+      } catch (e) { /* 아래 복사로 */ }
+    }
+    copyCardToClipboard(dataUrl);
+  }
+
+  /* 공유 시트를 쓸 수 없을 때: 중간 화면 없이 클립보드로 — 이미지가 되면 이미지, 안 되면 말씀+링크 글 복사 */
+  function copyCardToClipboard(dataUrl) {
+    copyImageToClipboard(dataUrl).then(ok => {
+      if (ok) { toast('말씀카드 이미지가 복사되었어요! 카카오톡에 붙여넣어 보내 보세요.', 3000); return; }
+      copyText(cardClipboardText()).then(done => {
+        if (done) toast('말씀과 링크가 복사되었어요! 붙여넣기로 공유해 보세요.', 3000);
+        else toast('복사하지 못했어요 · 아래 [이미지로 저장]을 눌러 주세요.', 3000);
+      });
+    });
+  }
+  function copyImageToClipboard(dataUrl) {
+    return new Promise(resolve => {
+      try {
+        if (!dataUrl || !navigator.clipboard || !window.ClipboardItem || !window.isSecureContext) return resolve(false);
+        const bin = atob(dataUrl.split(',')[1] || '');
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        const blob = new Blob([arr], { type: 'image/png' });
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(() => resolve(true)).catch(() => resolve(false));
+      } catch (e) { resolve(false); }
+    });
   }
 
   function cardRefLabel() {
@@ -3050,26 +3169,19 @@
     return `${cardRefLabel()} 개역한글 · 빛든말씀`;
   }
 
+  /* 클립보드에 담는 글: 말씀 본문 + 출처 + 카드 링크 */
+  function cardClipboardText() {
+    if (!cardState) return '빛든말씀 말씀카드';
+    const verses = (cardVerses || []).map(v => v.t).join(' ');
+    const link = `${APP_URL}#/card?b=${encodeURIComponent(cardState.b)}&c=${encodeURIComponent(cardState.c)}&v=${encodeURIComponent(cardState.v)}`;
+    return `${cardRefLabel()} (개역한글)\n${verses}\n\n— 빛든말씀 말씀카드\n${link}`;
+  }
+
   function dataUrlToFile(dataUrl, name) {
     const bin = atob((dataUrl.split(',')[1] || ''));
     const arr = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
     return new File([arr], name, { type: 'image/png' });
-  }
-
-  /* 공유 시트를 쓸 수 없을 때: 카드 이미지를 그대로 띄우고 저장·복사 길을 준다 */
-  function openCardFallback(dataUrl, name) {
-    openSheet(`
-      <div class="sheet-grab"></div>
-      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
-      <h2>말씀카드 공유</h2>
-      <p class="sub">아래 이미지를 길게 눌러 저장하거나, 이 기기의 공유 기능을 이용해 주세요.</p>
-      <img src="${dataUrl}" alt="말씀카드" style="width:100%;border-radius:14px;border:1px solid var(--line);margin:6px 0 12px" />
-      <div class="today-actions">
-        <button class="btn btn-primary" type="button" data-act="card-download" data-name="${esc(name)}">이미지 저장</button>
-        <button class="btn" type="button" data-act="card-copy">말씀 복사</button>
-      </div>
-      <p style="font-size:.8rem;color:var(--ink-2);margin-top:10px">${esc(cardShareText())}</p>`);
   }
 
   function downloadCard(dataUrl, name) {
@@ -3320,9 +3432,160 @@
     const p=(S.practice||{})[todayKey()]||{};view.innerHTML='<p>오늘의 말씀을 불러오는 중…</p>';
     ensureStatic().then(()=>{if(parseRoute().p[0]!=='practice')return;const item=todayItem();view.innerHTML=`<div class="page-head"><h1>오늘의 필사·암송</h1><p>${todayKey()}</p></div>${item?todayCard(item):''}<form class="card" data-form="practice"><div class="field"><label>말씀 필사</label><textarea name="copy" rows="5">${esc(p.copy||'')}</textarea></div><div class="field"><label>말씀을 보지 않고 암송해 보세요</label><textarea name="memory" rows="4">${esc(p.memory||'')}</textarea></div><button class="btn btn-primary">오늘 기록 저장</button></form><p>기록한 날: ${Object.keys(S.practice||{}).length}일</p><button class="btn" onclick="window.print()">인쇄</button>`;});
   }
-  function pageStudy(){
-    view.innerHTML=`<div class="page-head"><h1>교리공부 · 가정예배</h1><p>성경을 중심으로 함께 배우는 시간</p></div><div class="card"><h2>기초 교리</h2><details><summary>하나님과 창조</summary><p>하나님은 천지의 창조주이십니다.</p><button class="btn" data-act="go" data-go="#/bible/gen/1">창세기 1장</button></details><details><summary>죄와 구원</summary><p>구원은 하나님의 은혜로 주어집니다.</p><button class="btn" data-act="go" data-go="#/bible/eph/2">에베소서 2장</button></details><details><summary>믿음과 사랑</summary><p>믿음은 사랑의 실천으로 이어집니다.</p><button class="btn" data-act="go" data-go="#/bible/1co/13">고린도전서 13장</button></details></div><div class="card"><h2>가정예배 순서</h2><p>1. 시작 기도　2. 찬송　3. 성경 읽기　4. 말씀 나눔　5. 합심 기도</p><button class="btn" data-act="go" data-go="#/praise">찬송 선택</button> <button class="btn" data-act="go" data-go="#/home">오늘의 말씀</button><p>나눔 질문: 오늘 말씀에서 무엇을 배우고 실천할까요?</p></div><button class="btn btn-primary" data-act="go" data-go="#/quiz">성경 퀴즈 시작</button>`;
+  /* ── 도서관 — 정통 기독교 고전 · 간증 · 성경해석 · 기독교 위인전 ───────── */
+  const LIB_CATS = [
+    { id: 'all', label: '전체', emoji: '📚' },
+    { id: 'classic', label: '고전', emoji: '🏛' },
+    { id: 'testimony', label: '간증', emoji: '🕯' },
+    { id: 'bible', label: '성경해석·묵상', emoji: '📖' },
+    { id: 'biography', label: '기독교 위인', emoji: '🎖' }
+  ];
+  const LIBRARY = (window.SMD_LIBRARY || []).concat(window.SMD_LIBRARY_IMPORTED || []);
+  let libFont = 17;
+  try { libFont = Math.min(23, Math.max(15, +localStorage.getItem('smd.lib.font') || 17)); } catch (e) {}
+  function libById(id) { return LIBRARY.find(b => b.id === id); }
+  function libCatOf(cat) { return LIB_CATS.find(c => c.id === cat) || LIB_CATS[0]; }
+  function libThemeOf(b) {
+    if (b.theme && typeof b.theme === 'object') return { sum: b.theme.sum || '', points: b.theme.points || [] };
+    return { sum: b.theme || '', points: b.points || [] };
   }
+  function libCoverHtml(b) {
+    if (b.cover) return `<img class="lib-cv-img" src="${esc(b.cover)}" alt="${esc(b.title)} 표지" loading="lazy" decoding="async">`;
+    const c = libCatOf(b.cat);
+    return `<span class="lib-cv-gen cat-${esc(b.cat)}"><em class="lib-cv-mark">✝</em><b>${esc(b.title)}</b><small>${esc(b.author)}</small><i>${c.emoji} ${esc(c.label)}</i></span>`;
+  }
+  function pageLibrary(route) {
+    const r = parseRoute();
+    const id = r.p[1], sub = r.p[2];
+    if (id && sub === 'read') return pageLibraryRead(r, id);
+    if (id) return pageLibraryDetail(r, id);
+    const cat = r.q.get('cat') || 'all';
+    const list = cat === 'all' ? LIBRARY : LIBRARY.filter(b => b.cat === cat);
+    view.innerHTML = `
+      <div class="page-head lib-head">
+        <h1>📚 도서관</h1>
+        <p>정통 기독교 고전 · 간증 · 성경해석 · 위인전 — 한 장씩 차분히 읽는 신앙의 책장</p>
+      </div>
+      <div class="lib-cats" role="tablist" aria-label="도서 갈래">
+        ${LIB_CATS.map(c => `<button class="chip lib-chip ${cat === c.id ? 'on' : ''}" type="button" role="tab" aria-selected="${cat === c.id}" data-act="go" data-go="#/library${c.id === 'all' ? '' : '?cat=' + c.id}">${c.emoji} ${esc(c.label)}</button>`).join('')}
+      </div>
+      <div class="lib-catnote">${list.length}권${cat === 'all' ? ' · 모두 ' + LIBRARY.length + '권' : ''} — 책을 누르면 소개와 장 목차가 열립니다</div>
+      <div class="lib-grid">
+        ${list.map(b => {
+          const c = libCatOf(b.cat);
+          return `<button class="lib-card" type="button" data-act="go" data-go="#/library/${esc(b.id)}">
+            <span class="lib-cv">${libCoverHtml(b)}</span>
+            <span class="lib-card-cat">${c.emoji} ${esc(c.label)}</span>
+            <b class="lib-card-t">${esc(b.title)}</b>
+            <small class="lib-card-a">${esc(b.author)}</small>
+            <small class="lib-card-p">${b.pages.length}장</small>
+          </button>`;
+        }).join('')}
+      </div>
+      <div class="notice lib-note" style="margin-top:14px">고전·간증·성경해석은 저작권 보호 기간이 지난 퍼블릭 도메인 작품을 바탕으로 빛든말씀이 새로 엮은 글이며, 위인전은 역사적 사실을 바탕으로 새로 쓴 이야기입니다. 삼둥올백 도서관에서 가져온 위인 이야기와 삽화에는 기독교 신앙 내용을 더해 각색했습니다.</div>`;
+  }
+
+  function pageLibraryDetail(r, id) {
+    const b = libById(id);
+    if (!b) { go('#/library'); return; }
+    const c = libCatOf(b.cat);
+    const th = libThemeOf(b);
+    view.innerHTML = `
+      <div class="lib-rtop lib-dtopbar">
+        <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
+        <span class="lib-dcrumb">도서관 · ${c.emoji} ${esc(c.label)}</span>
+      </div>
+      <div class="lib-detail">
+        <div class="lib-dwrap">
+          <span class="lib-dcv">${libCoverHtml(b)}</span>
+          <div class="lib-dinfo">
+            <h1>${esc(b.title)}</h1>
+            ${b.subtitle ? `<p class="lib-dsub">${esc(b.subtitle)}</p>` : ''}
+            <p class="lib-dau">${esc(b.author)}</p>
+            <p class="lib-dera">${esc(b.era)} · ${b.pages.length}장</p>
+            <div class="lib-dacts">
+              <button class="btn btn-primary" type="button" data-act="go" data-go="#/library/${esc(b.id)}/read">▶ 읽기 시작</button>
+              <button class="btn" type="button" data-act="lib-audio">🎧 오디오북 듣기</button>
+            </div>
+          </div>
+        </div>
+        ${b.art ? `<figure class="lib-art"><img src="${esc(b.art)}" alt="${esc(b.title)} 삽화" loading="lazy" decoding="async"></figure>` : ''}
+        <section class="card lib-sec">
+          <h2>이 책에 대하여</h2>
+          <p>${esc(th.sum)}</p>
+          ${th.points.length ? `<ul class="lib-pts">${th.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
+          ${b.quote ? `<blockquote class="lib-quote"><p>“${esc(b.quote.text)}”</p><cite>— ${esc(b.quote.src)}</cite></blockquote>` : ''}
+        </section>
+        ${b.eraNote ? `<section class="card lib-sec"><h2>시대적 배경</h2><p>${esc(b.eraNote)}</p></section>` : ''}
+        ${b.faithNote ? `<section class="card lib-sec lib-faith"><h2>✝ 믿음의 발자취</h2><p>${esc(b.faithNote)}</p></section>` : ''}
+        <section class="card lib-sec">
+          <h2>수록된 장 <small>${b.pages.length}장</small></h2>
+          <ol class="lib-toc">
+            ${b.pages.map((pg, i) => `<li><button type="button" data-act="go" data-go="#/library/${esc(b.id)}/read?p=${i + 1}"><i>${i + 1}</i><span>${esc(pg.h)}</span></button></li>`).join('')}
+          </ol>
+        </section>
+        ${(b.chars && b.chars.length) ? `<section class="card lib-sec"><h2>주요 인물 <small>${b.chars.length}명</small></h2><ul class="lib-chars">${b.chars.map(x => `<li><b>${esc(x.n)}</b><span>${esc(x.d)}</span></li>`).join('')}</ul></section>` : ''}
+        ${(b.words && b.words.length) ? `<section class="card lib-sec"><h2>알아 두면 좋은 말</h2><ul class="lib-words">${b.words.map(w => `<li><b>${esc(w.w)}</b> ${esc(w.m)}</li>`).join('')}</ul></section>` : ''}
+        <section class="card lib-sec lib-src">
+          <h2>저작권 · 출처</h2>
+          <p><b>원작</b> ${esc(b.orig || '')}</p>
+          <p><b>저작권</b> ${esc(b.pd || '')}</p>
+          <p><b>수록</b> ${esc(b.src || '')}</p>
+        </section>
+      </div>`;
+  }
+
+  function pageLibraryRead(r, id) {
+    const b = libById(id);
+    if (!b) { go('#/library'); return; }
+    const total = b.pages.length;
+    let i = parseInt(r.q.get('p'), 10);
+    if (isNaN(i) || i < 1) i = 1;
+    i = Math.min(i, total);
+    const idx = i - 1, pg = b.pages[idx], pct = Math.round((i / total) * 100), c = libCatOf(b.cat);
+    const fig = pg.img ? `<figure class="lib-fig"><img src="${esc(pg.img.src)}" alt="${esc(pg.img.alt || pg.h)}" loading="lazy" decoding="async">${pg.img.cap ? `<figcaption>${esc(pg.img.cap)}</figcaption>` : ''}</figure>` : '';
+    view.innerHTML = `
+      <div class="lib-rtop lib-reader-top">
+        <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
+        <div class="lib-rtitle"><b>${esc(b.title)}</b><small>${esc(pg.h)}</small></div>
+        <div class="lib-rfont">
+          <button type="button" data-act="lib-font" data-d="-1" aria-label="글씨 작게">A−</button>
+          <button type="button" data-act="lib-font" data-d="1" aria-label="글씨 크게">A＋</button>
+        </div>
+      </div>
+      <div class="lib-prog" role="progressbar" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${i}" aria-label="읽기 진행률"><i style="width:${pct}%"></i><span>${i} / ${total} · ${pct}%</span></div>
+      <article class="card lib-page" style="font-size:${libFont}px">
+        <div class="lib-pmeta">${c.emoji} ${esc(c.label)} · ${esc(b.title)}</div>
+        <h2>${esc(pg.h)}</h2>
+        ${fig}
+        <div class="lib-ptext">${(pg.p || []).map(x => `<p>${esc(x)}</p>`).join('')}</div>
+        ${idx === total - 1 ? `<div class="lib-end"><b>— 끝 —</b><p>『${esc(b.title)}』를 끝까지 읽었습니다. 수고하셨습니다.</p></div>` : ''}
+      </article>
+      <div class="lib-rtools">
+        <button class="btn btn-sm" type="button" data-act="lib-page" data-p="${i - 1}" ${i <= 1 ? 'disabled' : ''}>‹ 이전</button>
+        <button class="btn btn-sm btn-primary" type="button" data-act="lib-page" data-p="${i + 1}" ${i >= total ? 'disabled' : ''}>다음 ›</button>
+        <button class="btn btn-sm" type="button" data-act="lib-audio">🎧 오디오북 듣기</button>
+      </div>
+      <div class="lib-rtools lib-rtools2">
+        <button class="btn btn-sm" type="button" data-act="go" data-go="#/library/${esc(b.id)}">${idx === total - 1 ? '책 정보로' : '책 정보 · 목차'}</button>
+      </div>
+      <p class="lib-note">책을 다시 열면 1쪽부터 시작해요. A−/A+로 글씨 크기를 조절하고, ‹ 로 책 정보에 돌아갑니다.</p>`;
+  }
+
+  /* 페이지 넘김은 history를 쌓지 않습니다(replaceState) — 그래서 ‹ 를 한 번 누르면 곧바로 책 정보로 돌아갑니다. */
+  function libSetPage(p) {
+    const r = parseRoute();
+    const id = r.p[1];
+    const b = libById(id);
+    if (!b) return;
+    p = Math.min(Math.max(1, p), b.pages.length);
+    const hash = `#/library/${id}/read?p=${p}`;
+    try { history.replaceState({ view: hash }, '', hash); } catch (e) { location.hash = hash; }
+    lastRouteKey = null;
+    render();
+    window.scrollTo(0, 0);
+  }
+
 
   function render() {
     const r = parseRoute();
@@ -3352,7 +3615,8 @@
       else if (key === 'me') pageMe(r);
       else if (key === 'search') pageSearch();
       else if (key === 'practice') pagePractice();
-      else if (key === 'study') pageStudy();
+      else if (key === 'library') pageLibrary(r);
+      else if (key === 'study') { history.replaceState({ view: '#/library' }, '', '#/library'); pageLibrary({ p: ['library'], q: new URLSearchParams('') }); }
       else if (key === 'quiz') pageQuiz();
       else if (key === 'card') pageCard(r);
       else pageHome();

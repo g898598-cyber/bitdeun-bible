@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v2.6.8';
+const VERSION = 'smd-v2.7.0';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -7,16 +7,32 @@ const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './assets/css/app.css?v=24',
+  './assets/css/app.css?v=25',
   './assets/js/books.js?v=1',
   './assets/js/data.js?v=4',
   './assets/js/commentary-ot.js?v=1',
   './assets/js/commentary-nt.js?v=1',
   './assets/js/heroes.js?v=1',
   './assets/js/card.js?v=25',
-  './assets/js/news.js?v=6'
+  './assets/js/news.js?v=7'
   ,'./assets/js/extra.js?v=6',
-  './assets/js/app.js?v=36',
+  './assets/js/app.js?v=37',
+  './assets/js/library-classic1.js?v=1',
+  './assets/js/library-classic2.js?v=1',
+  './assets/js/library-devotion.js?v=1',
+  './assets/js/library-heroes1.js?v=1',
+  './assets/js/library-heroes2.js?v=1',
+  './assets/js/library-imported.js?v=1',
+  './assets/images/books/vol3-cover.jpg',
+  './assets/images/books/vol4-cover.jpg',
+  './assets/images/books/vol5-cover.jpg',
+  './assets/images/books/vol6-cover.jpg',
+  './assets/images/books/vol7-cover.jpg',
+  './assets/images/books/vol8-cover.jpg',
+  './assets/images/books/vol9-cover.jpg',
+  './assets/images/books/vol10-cover.jpg',
+  './assets/images/books/vol11-cover.jpg',
+  './assets/images/books/xmas-kit-cover.jpg',
   './assets/fonts/EastSeaDokdo.woff2',
   './assets/fonts/NanumBrushScript.woff2',
   './assets/fonts/Jua.woff2',

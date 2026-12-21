@@ -9,14 +9,36 @@ window.SMD_NEWS = {
   publish: [
     {
       badge: "출간",
-      title: "빛든강 성경 이야기 1~9권 출간 안내",
+      title: "빛든강 성경 이야기 1~10권 완간 · 11권 최종 확정",
       source: "빛든강 출간 소식",
-      date: "2026.12.18",
-      summary: "예수님의 탄생부터 잃은 양을 찾으신 목자까지 성경 이야기 1~9권이 모두 나왔습니다. 성경 원문과 정통 신학, 권위 있는 성경 주석을 깊이 대조해 엄격히 검수한 정통 성경 이야기입니다. 한글 단품 각 4,900원 · 1~5권 묶음 18,900원 · 아마존 KDP 1~6권 킨들 성탄 특가(1권 $2.99, 2~6권 $3.99)가 진행 중입니다.",
-      url: "https://litt.ly/bitdeungang/sale/6vbrDVi",
-      cta: "리틀리에서 바로 보기 ›",
-      thumb: "assets/images/books/vol1-cover.jpg",
-      thumbAlt: "빛든강 성경 이야기 1권 『왕이신 예수 오신 밤』 표지"
+      date: "2026.12.21",
+      summary: "성경 이야기 1~10권이 모두 나왔습니다. 10권 『호산나! 나귀 타고 오신 왕』은 리틀리(4,900원)·검로드($4.99)·구글 플레이 북스에 등록되었고, 11권 『돌문이 열렸어요! 다시 사신 예수님』은 한·영 32쪽이 최종 확정되어 오디오북과 판매처 반영을 진행 중입니다. 권별 QR 오디오북이 담겨 있습니다.",
+      url: "https://litt.ly/bitdeungang",
+      cta: "리틀리에서 전체 보기 ›",
+      thumb: "assets/images/books/vol10-cover.jpg",
+      thumbAlt: "빛든강 성경 이야기 10권 『호산나! 나귀 타고 오신 왕』 표지"
+    },
+    {
+      badge: "신간",
+      title: "11권 『돌문이 열렸어요! 다시 사신 예수님』 — 부활의 아침",
+      source: "빛든강 출간 소식",
+      date: "2026.12.21",
+      summary: "빈 무덤과 굴려진 큰 돌, 천사의 말씀과 다시 사신 예수님을 마태복음 28장 그대로 담은 성경 이야기입니다. 한·영 32쪽이 최종 확정되었고, 한·영 오디오북과 리틀리·검로드·구글 플레이 북스 반영을 진행 중입니다.",
+      url: "https://litt.ly/bitdeungang",
+      cta: "출간 소식 보기 ›",
+      thumb: "assets/images/books/vol11-cover.jpg",
+      thumbAlt: "빛든강 성경 이야기 11권 『돌문이 열렸어요! 다시 사신 예수님』 표지"
+    },
+    {
+      badge: "키트",
+      title: "성탄예배 올인원 키트 — PPT·퀴즈·그림책·컬러링",
+      source: "빛든강 출간 소식",
+      date: "2026.12.19",
+      summary: "성탄예배 PPT 22장, 성탄 성경퀴즈 40문제(87장), 1권 그림책·오디오북, 성탄 컬러링·기도 저널 32쪽, 낭독극·창작 율동·설교 개요를 한 묶음에 담았습니다. 리틀리에서 STANDARD 29,000원 · DELUXE 49,000원 · PREMIUM 79,000원에 판매 중이며, 크몽 #950776 심사 중입니다.",
+      url: "https://litt.ly/bitdeungang",
+      cta: "리틀리에서 보기 ›",
+      thumb: "assets/images/books/xmas-kit-cover.jpg",
+      thumbAlt: "성탄예배 올인원 키트 표지"
     },
     {
       badge: "특가",
@@ -28,9 +50,36 @@ window.SMD_NEWS = {
       cta: "리틀리에서 바로 보기 ›",
       thumb: "assets/images/books/vol2-cover.jpg",
       thumbAlt: "빛든강 성경 이야기 2권 『우리도 가보자, 나사렛 동네』 표지"
+    },
+    {
+      badge: "해외",
+      title: "검로드 영문판 1~5권 성탄감사세일 묶음 $16.99",
+      source: "빛든강 출간 소식",
+      date: "2026.12.20",
+      summary: "영문판 1~5권 묶음이 정가 $24.95에서 32% 할인한 $16.99로 게시되어 있습니다. 영문 3~10권 단권은 각 $4.99이며, 영문 오디오북도 웹에서 들으실 수 있습니다.",
+      url: "https://bitdeungang.gumroad.com",
+      cta: "검로드에서 보기 ›",
+      thumb: "assets/images/books/vol5-cover.jpg",
+      thumbAlt: "빛든강 성경 이야기 5권 표지"
     }
   ],
   domestic: [
+    {
+      hot: true,
+      title: "샬롬나비 “자기 신격화 교만 버리고 그리스도의 자기 비움 본받아야”",
+      source: "크리스천투데이",
+      date: "2026.12.21",
+      summary: "샬롬을 꿈꾸는 나비행동(상임대표 김영한 박사)이 21일 성탄절 메시지를 통해 하나님이 친히 사람이 되신 성육신의 겸허를 찬양하고, 한국교회가 지배하는 교회가 아니라 섬기는 교회가 되어야 한다고 촉구했습니다. “인간이 하나님이 되려는 교만에 맞서 하나님이 인간이 되신 것이 성탄의 본질”이라고 강조했습니다.",
+      url: "https://www.christiantoday.co.kr/news/379477"
+    },
+    {
+      hot: true,
+      title: "“계시록 읽기, 두려움 벗어나 승리와 교회 정체성 회복 중심으로”",
+      source: "크리스천투데이",
+      date: "2026.12.21",
+      summary: "길과생명연구소가 21일 서울 한국교회100주년기념관에서 ‘요한계시록, 다시 교회의 책으로’ 세미나를 열고, 이단의 왜곡된 계시록 해석에 대한 바른 해석과 대응을 모색했습니다. 발제자들은 계시록의 중심을 그리스도와 그분의 구속 사역에 두고, 성도의 정체성 회복이 미혹을 막는 토대라고 강조했습니다.",
+      url: "https://www.christiantoday.co.kr/news/379483"
+    },
     {
       hot: false,
       title: "신학·국악·AI 음악 무대, 성탄 서사가 꿈틀거렸다",
@@ -147,3 +196,18 @@ window.SMD_NEWS = {
     }
   ]
 };
+/* 빛든강 성경 이야기 1~11권 — 교계 소식 화면의 ‘우리 출판 책’ 책장 (2026-12-21 기준) */
+window.SMD_PUBLISH_BOOKS = [
+  { vol: 1, title: "왕이신 예수 오신 밤", cover: "assets/images/books/vol1-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 2, title: "우리도 가보자, 나사렛 동네", cover: "assets/images/books/vol2-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 3, title: "가나 혼인 잔치에 오세요!", cover: "assets/images/books/vol3-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 4, title: "내 그물이 찢어지려고 해!", cover: "assets/images/books/vol4-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 5, title: "지붕을 뚫고 들어간 친구들", cover: "assets/images/books/vol5-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 6, title: "바람아, 바다야, 잠잠하라!", cover: "assets/images/books/vol6-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 7, title: "열두 광주리나 남았어요!", cover: "assets/images/books/vol7-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 8, title: "잃은 양을 찾으신 목자", cover: "assets/images/books/vol8-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 9, title: "눈이 부시도록 빛난 예수님!", cover: "assets/images/books/vol9-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 10, title: "호산나! 나귀 타고 오신 왕", cover: "assets/images/books/vol10-cover.jpg", url: "https://litt.ly/bitdeungang/sale/UAMm9we", status: "리틀리 · 검로드 · 구글 플레이 북스" },
+  { vol: 11, title: "돌문이 열렸어요! 다시 사신 예수님", cover: "assets/images/books/vol11-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 최종 확정 · 반영 중" }
+];
+
