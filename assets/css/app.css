@@ -1725,6 +1725,6 @@ body.lib-reading .topbar{background:#FFFFFF}
 .lib-fig--classic figcaption{font-family:var(--serif);font-size:.72rem;color:#6C553B;padding:5px 8px 6px;text-align:center;line-height:1.5;letter-spacing:-.01em}
 .lib-fig--classic figcaption::before{content:"❧ ";color:#B08A4C}
 @media (min-width:720px){
-  .lib-reading .lib-page{padding:30px 34px 16px}
+  .lib-reading .lib-page{padding:30px 38px 16px;max-width:640px;margin-left:auto;margin-right:auto}
   .lib-reading .lib-fig--classic{margin:4px auto 20px}
 }
