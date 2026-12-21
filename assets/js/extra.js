@@ -22,6 +22,30 @@ window.SMD_HOT_VIDEOS = [
     desc: '성경 그대로, 아이 눈높이로'
   },
   {
+    id: 'dhQS6138rYc',
+    title: '산에서 소나무 베어오던 날 · 1970년대 우리 집 성탄',
+    ch: '빛든강',
+    tag: '성탄',
+    color: 'gold',
+    desc: '그 시절 성탄은 작은 집에서 시작됐다'
+  },
+  {
+    id: 'dQy816vSgHs',
+    title: '요셉이 감옥에서 2년을 더 기다린 이유 · 창세기 41장',
+    ch: '역대급간증',
+    tag: '간증',
+    color: 'rose',
+    desc: '꿈이 이뤄지기 전에 지나야 했던 시간'
+  },
+  {
+    id: 'A-Bb-MwTCYE',
+    title: "멜 깁슨 '부활' 영화, 집이 불타고 나서야 시작됐다",
+    ch: '빛든강',
+    tag: '화제',
+    color: 'rose',
+    desc: '영화 뒤에 숨은 이야기'
+  },
+  {
     id: 'DnFXtEHqTgI',
     title: '성탄 찬양 · 숲이 하얗게 잠든 아침',
     ch: '빛든강',

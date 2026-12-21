@@ -2,35 +2,51 @@
    실제 보도된 기사만 싣습니다. 제목·출처·발행일은 원문 그대로, 본문은 2~3줄 요약으로만 안내하고
    자세한 내용은 원문 링크(target=_blank)로 넘깁니다.
    publish 는 빛든강 성경 이야기 출간 소식으로, '국내 교계' 맨 첫 번째에 항상 고정으로 보입니다.
-   갱신: 2026-12-14 */
+   갱신: 2026-12-21 */
 
 window.SMD_NEWS = {
-  updated: "2026-12-14",
+  updated: "2026-12-21",
   publish: [
     {
       badge: "출간",
-      title: "빛든강 성경 이야기 2권 『우리도 가보자, 나사렛 동네』 출간 안내",
+      title: "빛든강 성경 이야기 1~9권 출간 안내",
       source: "빛든강 출간 소식",
-      date: "2026.12.09",
-      summary: "세례 요한과 예수님의 나사렛 이야기 (누가복음 1~2장 · 마태복음 3~4장). 성경 원문과 정통 신학, 권위 있는 성경 주석을 깊이 대조해 엄격히 검수한 정통 성경 이야기입니다.",
-      url: "https://litt.ly/bitdeungang/sale/6vbrDVi",
-      cta: "리틀리에서 바로 보기 ›",
-      thumb: "assets/images/books/vol2-cover.jpg",
-      thumbAlt: "빛든강 성경 이야기 2권 『우리도 가보자, 나사렛 동네』 표지"
-    },
-    {
-      badge: "출간",
-      title: "빛든강 성경 이야기 1권 『왕이신 예수 오신 밤』 출간 안내",
-      source: "빛든강 출간 소식",
-      date: "2026.12.08",
-      summary: "예수님 탄생 실화 (누가복음 2장 · 마태복음 2장). 성경 원문과 정통 신학, 권위 있는 성경 주석을 깊이 대조해 엄격히 검수한 정통 성경 이야기입니다.",
+      date: "2026.12.18",
+      summary: "예수님의 탄생부터 잃은 양을 찾으신 목자까지 성경 이야기 1~9권이 모두 나왔습니다. 성경 원문과 정통 신학, 권위 있는 성경 주석을 깊이 대조해 엄격히 검수한 정통 성경 이야기입니다. 한글 단품 각 4,900원 · 1~5권 묶음 18,900원 · 아마존 KDP 1~6권 킨들 성탄 특가(1권 $2.99, 2~6권 $3.99)가 진행 중입니다.",
       url: "https://litt.ly/bitdeungang/sale/6vbrDVi",
       cta: "리틀리에서 바로 보기 ›",
       thumb: "assets/images/books/vol1-cover.jpg",
       thumbAlt: "빛든강 성경 이야기 1권 『왕이신 예수 오신 밤』 표지"
+    },
+    {
+      badge: "특가",
+      title: "성경 이야기 1~5권 묶음 · 성탄 특가 18,900원",
+      source: "빛든강 출간 소식",
+      date: "2026.12.14",
+      summary: "성경 이야기 1~5권 세트를 정가 24,500원에서 23% 할인한 18,900원에 만나실 수 있습니다. 권별 QR 오디오북이 담겨 있어 성탄 선물 세트로도 좋습니다.",
+      url: "https://litt.ly/bitdeungang/sale/haJwrBW",
+      cta: "리틀리에서 바로 보기 ›",
+      thumb: "assets/images/books/vol2-cover.jpg",
+      thumbAlt: "빛든강 성경 이야기 2권 『우리도 가보자, 나사렛 동네』 표지"
     }
   ],
   domestic: [
+    {
+      hot: false,
+      title: "신학·국악·AI 음악 무대, 성탄 서사가 꿈틀거렸다",
+      source: "국민일보",
+      date: "2026.12.17",
+      summary: "기독교전통음악연구회와 포스텍 수리데이터과학연구소가 서울 강남 포스코센터에서 ‘성탄풍류’ 워크숍을 열었습니다. 1898년 이화학당 학생이 지은 ‘성탄일 찬미가’ 가사부터 판소리 ‘천지창조’, 가야금병창 ‘예수가’, 국악기로 재해석한 성탄 찬양 메들리까지 성탄의 기쁨을 우리 가락과 AI 음악으로 풀어낸 자리였습니다.",
+      url: "https://www.kmib.co.kr/article/20261217501957"
+    },
+    {
+      hot: true,
+      title: "“기술 발전해도 세상 살리는 힘은 사랑”…교계 성탄 메시지",
+      source: "국민일보",
+      date: "2026.12.15",
+      summary: "한국교회총연합(한교총·이기용 대표회장)과 한국장로교총연합회(한장총·강대석 대표회장)가 성탄 메시지를 발표했습니다. 한교총은 “세상이 아무리 변하고 기술이 발전하더라도 인간을 살리고 세상을 새롭게 하는 힘은 결국 사랑”이라며 겸손과 섬김, 화해와 나눔을 당부했습니다. 한장총은 ‘하나님은 모든 것의 주권자’를 주제로 분열 가운데 화해를 이루는 성탄의 주님을 바라보자고 전했습니다.",
+      url: "https://www.kmib.co.kr/article/20261215500122"
+    },
     {
       hot: true,
       title: "NCCK 성탄 메시지 “이웃에 희망의 등불을”",
@@ -73,14 +89,6 @@ window.SMD_NEWS = {
     },
     {
       hot: false,
-      title: "한교총 차기 대표회장에 이기용 신길교회 목사",
-      source: "연합뉴스",
-      date: "2026.11.13",
-      summary: "한국교회총연합이 창립 이후 처음으로 두 후보 경선 투표를 거쳐 이기용 목사(기독교대한성결교회 총회장)를 차기 대표회장으로 내정했습니다. 순번제 관례가 깨졌다며 예장 합동·통합이 공동 성명으로 반발해 갈등이 이어지고 있습니다.",
-      url: "https://www.yna.co.kr/view/AKR20261113047700005"
-    },
-    {
-      hot: false,
       title: "교단장들, 상증세법 시행령 개정·평등법안에 공동 대응",
       source: "기독일보",
       date: "2026.11.23",
@@ -89,6 +97,14 @@ window.SMD_NEWS = {
     }
   ],
   world: [
+    {
+      hot: true,
+      title: "Nativity Exhibit in Bethlehem Draws Thousands, Including Local Muslims",
+      source: "Christianity Today",
+      date: "2026.12.17",
+      summary: "베들레헴 제일침례교회의 스티븐 쿠리 목사가 만든 19분 체험형 성탄 전시 ‘네이티비티 인카운터’가 4년째 수천 명을 모으고 있습니다. 올해는 약 7,000명을 예상하며, 무슬림 가정 아이들을 포함해 1,000여 명의 학생이 예수 탄생 이야기를 직접 듣습니다.",
+      url: "https://www.christianitytoday.com/2026/12/bethlehem-christmas-nativity-encounter-jerusalem/"
+    },
     {
       hot: true,
       title: "Pew: Christians Will Be Minority in North America by 2070, Will Double in Africa",

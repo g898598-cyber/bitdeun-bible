@@ -529,10 +529,10 @@
         ${tiles.map(t => `<button class="hx-q${t.cls}" type="button" data-act="go" data-go="${t.to}">${ICON[t.ic]}<span>${t.label}</span></button>`).join('')}
       </section>
 
-      <a class="hx-banner" href="https://litt.ly/bitdeungang/sale/6vbrDVi" target="_blank" rel="noopener noreferrer" aria-label="성경 이야기 1·2권 출간 소식 보기">
+      <a class="hx-banner" href="https://litt.ly/bitdeungang/sale/6vbrDVi" target="_blank" rel="noopener noreferrer" aria-label="성경 이야기 1~9권 출간 소식 보기">
         <span class="txt">
           <span class="hx-btag">출간 소식</span>
-          <span class="hx-bh">성경 이야기 1·2권 출간</span>
+          <span class="hx-bh">성경 이야기 1~9권 출간</span>
           <span class="hx-bp">아이 눈높이 성경 이야기 · 정통 신학 주석 검수</span>
           <span class="hx-bbtn">만나보기 <i>›</i></span>
         </span>

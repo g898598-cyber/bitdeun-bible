@@ -34,6 +34,7 @@ def check(cond, msg):
 with sync_playwright() as p:
     browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+    page.add_init_script("try{sessionStorage.setItem('smd.welcome.done','1')}catch(e){}")
     errs = []
     page.on("pageerror", lambda e: errs.append(str(e)))
     page.on("console", lambda m: errs.append(m.text) if m.type == "error" else None)
@@ -48,13 +49,13 @@ with sync_playwright() as p:
     second = cards.nth(1)
     t1 = first.locator("h3").inner_text()
     t2 = second.locator("h3").inner_text()
-    check("우리도 가보자, 나사렛 동네" in t1 and "2권" in t1, f"첫 번째 카드 = 2권: {t1}")
-    check("왕이신 예수 오신 밤" in t2 and "1권" in t2, f"두 번째 카드 = 1권: {t2}")
-    for idx, card in enumerate([first, second]):
+    check("1~9권" in t1, f"첫 번째 카드 = 1~9권 출간: {t1}")
+    check("1~5권" in t2 and "18,900" in t2, f"두 번째 카드 = 1~5권 묶음 특가: {t2}")
+    for idx, card, want in [(0, first, "https://litt.ly/bitdeungang/sale/6vbrDVi"), (1, second, "https://litt.ly/bitdeungang/sale/haJwrBW")]:
         href = card.get_attribute("href")
         tgt = card.get_attribute("target")
         rel = card.get_attribute("rel")
-        check(href == "https://litt.ly/bitdeungang/sale/6vbrDVi", f"카드{idx+1} 링크 {href}")
+        check(href == want, f"카드{idx+1} 링크 {href}")
         check(tgt == "_blank" and rel and "noopener" in rel, f"카드{idx+1} 새 창/rel {tgt}/{rel}")
         check("리틀리에서 바로 보기" in card.locator(".n-open").inner_text(), f"카드{idx+1} 안내문")
 
@@ -65,7 +66,7 @@ with sync_playwright() as p:
     for idx, card in enumerate([first, second]):
         check(card.get_attribute("class").find("has-thumb") >= 0, f"카드{idx+1} has-thumb 클래스")
         im = card.locator("img.n-thumb")
-        check(im.get_attribute("src").endswith(f"vol{2-idx}-cover.jpg"), f"카드{idx+1} 표지 경로 {im.get_attribute('src')}")
+        check(im.get_attribute("src").endswith(f"vol{idx+1}-cover.jpg"), f"카드{idx+1} 표지 경로 {im.get_attribute('src')}")
         check(bool(im.get_attribute("alt")), f"카드{idx+1} 표지 alt 있음")
         box = im.bounding_box()
         cbox = card.bounding_box()
@@ -90,9 +91,9 @@ with sync_playwright() as p:
     check("정통 성경 이야기" in body, "정통 성경 이야기 문구 있음")
     check("빛든강" in body, "필명 빛든강 있음")
 
-    # 세 번째 카드는 기존 실제 기사 그대로여야 함
+    # 세 번째 카드는 국내 교계 최신 기사여야 함
     third = cards.nth(2).locator("h3").inner_text()
-    check("개신교 인구" in third, f"세 번째 카드 = 기존 기사: {third}")
+    check("신학·국악" in third, f"세 번째 카드 = 국내 교계 기사: {third}")
 
     page.screenshot(path=os.path.join(OUT, "news-publish-domestic.png"), full_page=True)
     first.scroll_into_view_if_needed()
@@ -105,7 +106,7 @@ with sync_playwright() as p:
     page.wait_for_timeout(600)
     wbody = page.locator("body").inner_text()
     check("나사렛 동네" not in wbody, "세계 교계에는 출간 소식 없음")
-    check(page.locator(".news").count() == 5, f"세계 교계 카드 수 {page.locator('.news').count()}")
+    check(page.locator(".news").count() == 6, f"세계 교계 카드 수 {page.locator('.news').count()}")
     page.screenshot(path=os.path.join(OUT, "news-publish-world.png"))
 
     # 홈은 그대로 (실제 기사 3건)
@@ -117,6 +118,7 @@ with sync_playwright() as p:
 
     # 데스크톱(1280px)에서도 표지 썸네일이 작게 오른쪽에 붙고 기사 카드는 그대로
     d = browser.new_page(viewport={"width": 1280, "height": 900})
+    d.add_init_script("try{sessionStorage.setItem('smd.welcome.done','1')}catch(e){}")
     d.goto(BASE + "#/news", wait_until="networkidle")
     d.wait_for_timeout(700)
     dcard = d.locator(".news").first
