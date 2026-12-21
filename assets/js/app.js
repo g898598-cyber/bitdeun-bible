@@ -2690,19 +2690,35 @@
   }
   function rankTop3Html() {
     const rows = (RANK.rows || []).slice(0, RANK_TOP);
-    return rows.map((r, i) => `<div class="rt3${i === 0 ? ' first' : ''}">
-      <span class="rt3-m m${i + 1}" aria-hidden="true">${i + 1}</span>
+    return rows.map((r, i) => `<div class="rt3">
+      <span class="rt3-m" aria-hidden="true">${rankSealSvg(i + 1, 's')}</span>
       <span class="rt3-n">${esc(r.nick || '익명')}</span>
       <span class="rt3-c">${won(r.chapters)}장</span>
     </div>`).join('');
   }
-  /* ── 홈 성경 읽기 순위 (2026-12-21 MY에서 홈으로 이동) ──
-     왼쪽: 나의 순위 카드 · 오른쪽: 1·2·3위 가로 3장(금·은·동 상장 테두리 + 훈장/왕관) */
-  function rankMedalSvg(n) {
-    if (n === 1) {
-      return `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.2 8.4 7 12l5-7.6L17 12l3.8-3.6-1.5 10.1a1.2 1.2 0 0 1-1.2 1H5.9a1.2 1.2 0 0 1-1.2-1L3.2 8.4Z" fill="currentColor"/><circle cx="12" cy="4.5" r="1.5" fill="currentColor"/><circle cx="3.1" cy="8.4" r="1.2" fill="currentColor"/><circle cx="20.9" cy="8.4" r="1.2" fill="currentColor"/><path d="M5.6 19.6h12.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
-    }
-    return `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 2.6 10.7 8M16 2.6 13.3 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="12" cy="14.3" r="7.2" fill="currentColor"/><circle cx="12" cy="14.3" r="4.9" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="1"/><text x="12" y="17.4" text-anchor="middle" font-size="8.2" font-weight="900" fill="#fff">${n}</text></svg>`;
+  /* ── 홈 성경 읽기 순위 (2026-12-21) ──
+     순백 미니멀 카드 — 1·2·3등은 왼쪽 상장 딱지(금박·은박·동박 톱니 인장 + 리본), 오른쪽에 닉네임·장 수 */
+  const RANK_SEAL_STAR = 'M16.00 2.00 L17.61 3.82 L19.66 2.53 L20.69 4.72 L23.03 4.06 L23.40 6.46 L25.82 6.49 L25.51 8.89 L27.83 9.60 L26.84 11.82 L28.87 13.15 L27.30 15.00 L28.87 16.85 L26.84 18.18 L27.83 20.40 L25.51 21.11 L25.82 23.51 L23.40 23.54 L23.03 25.94 L20.69 25.28 L19.66 27.47 L17.61 26.18 L16.00 28.00 L14.39 26.18 L12.34 27.47 L11.31 25.28 L8.97 25.94 L8.60 23.54 L6.18 23.51 L6.49 21.11 L4.17 20.40 L5.16 18.18 L3.13 16.85 L4.70 15.00 L3.13 13.15 L5.16 11.82 L4.17 9.60 L6.49 8.89 L6.18 6.49 L8.60 6.46 L8.97 4.06 L11.31 4.72 L12.34 2.53 L14.39 3.82Z';
+  function rankSealSvg(n, sfx) {
+    const k = n === 1 ? 'g' : (n === 2 ? 's' : 'b');
+    const id = `bs${k}${n}${sfx || ''}`;
+    const foil = {
+      g: ['0|#FAF0C4', '0.28|#EBCB66', '0.55|#C6952F', '0.78|#F4DF9A', '1|#A97B22'],
+      s: ['0|#FBFDFF', '0.28|#DCE2EB', '0.55|#A6B0BE', '0.78|#EDF1F6', '1|#8F99A8'],
+      b: ['0|#FCEDDD', '0.28|#E0AE86', '0.55|#B2764A', '0.78|#EDC9A9', '1|#9C6238']
+    }[k].map(s => { const p = s.split('|'); return `<stop offset="${p[0]}" stop-color="${p[1]}"/>`; }).join('');
+    return `<svg viewBox="0 0 32 34" aria-hidden="true" focusable="false"><defs>` +
+      `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">${foil}</linearGradient>` +
+      `<linearGradient id="${id}r" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B3312F"/><stop offset="1" stop-color="#7A1A1D"/></linearGradient>` +
+      `<radialGradient id="${id}c" cx=".38" cy=".32" r=".78"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset=".62" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></radialGradient></defs>` +
+      `<path d="M13.6 21 7.2 32.6l3.4-1.4 1.8 2.2 2.6-10Z" fill="url(#${id}r)"/>` +
+      `<path d="M18.4 21l6.4 11.6-3.4-1.4-1.8 2.2-2.6-10Z" fill="url(#${id}r)"/>` +
+      `<path d="${RANK_SEAL_STAR}" fill="url(#${id})" stroke="#000" stroke-opacity=".12" stroke-width=".4"/>` +
+      `<circle cx="16" cy="15" r="10.4" fill="url(#${id})"/>` +
+      `<circle cx="16" cy="15" r="10.4" fill="url(#${id}c)"/>` +
+      `<circle cx="16" cy="15" r="9.6" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.35" stroke-dasharray="1.05 .82"/>` +
+      `<circle cx="16" cy="15" r="8" fill="none" stroke="#000" stroke-opacity=".16" stroke-width=".45"/>` +
+      `<text x="16" y="18.05" text-anchor="middle" font-size="8" font-weight="900" font-family="'Pretendard','Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif" fill="#fff" style="letter-spacing:-.03em">${n}등</text></svg>`;
   }
   function rankHomeHtml() {
     const rows = RANK.rows;
@@ -2713,19 +2729,21 @@
       const r = top[i];
       const cls = `hx-rt r${i + 1}${(!r && loading) ? ' loading' : ''}${(!r && !loading) ? ' empty' : ''}`;
       if (!r) {
-        return `<button class="${cls}" type="button" data-act="rank" aria-label="${i + 1}위 · ${loading ? '불러오는 중' : '아직 비어 있어요'}">
-          <span class="hx-rt-medal" aria-hidden="true">${rankMedalSvg(i + 1)}</span>
-          <span class="hx-rt-rank">${i + 1}위</span>
-          <span class="hx-rt-nick">${loading ? '…' : '빈 자리'}</span>
-          <span class="hx-rt-ch">${loading ? '&nbsp;' : '도전!'}</span>
+        return `<button class="${cls}" type="button" data-act="rank" aria-label="${i + 1}등 · ${loading ? '불러오는 중' : '아직 비어 있어요'}">
+          <span class="hx-rt-medal" aria-hidden="true">${rankSealSvg(i + 1, 'h')}</span>
+          <span class="hx-rt-txt">
+            <span class="hx-rt-nick">${loading ? '…' : '빈 자리'}</span>
+            <span class="hx-rt-ch">${loading ? '&nbsp;' : '도전!'}</span>
+          </span>
         </button>`;
       }
       const nick = esc(r.nick || '익명');
-      return `<button class="${cls}" type="button" data-act="rank" aria-label="${i + 1}위 ${nick} ${won(r.chapters)}장 · 성경 읽기 순위 보기">
-        <span class="hx-rt-medal" aria-hidden="true">${rankMedalSvg(i + 1)}</span>
-        <span class="hx-rt-rank">${i + 1}위</span>
-        <span class="hx-rt-nick">${nick}</span>
-        <span class="hx-rt-ch">${won(r.chapters)}장</span>
+      return `<button class="${cls}" type="button" data-act="rank" aria-label="${i + 1}등 ${nick} ${won(r.chapters)}장 · 성경 읽기 순위 보기">
+        <span class="hx-rt-medal" aria-hidden="true">${rankSealSvg(i + 1, 'h')}</span>
+        <span class="hx-rt-txt">
+          <span class="hx-rt-nick">${nick}</span>
+          <span class="hx-rt-ch">${won(r.chapters)}장</span>
+        </span>
       </button>`;
     }).join('');
     return `<section class="hx-rank" id="homeRankBox" aria-label="성경 읽기 순위">
@@ -2776,11 +2794,7 @@
           <span class="rm-t"><b>${esc(myNick())} · ${won(me.chs)}장</b>${me.pct ? `상위 ${me.pct}%` : '이 기기에서 읽은 장 수'}</span>
         </div>
         <div class="rank-top3" style="margin-top:8px">
-          ${rows.length ? rows.slice(0, RANK_TOP).map((r, i) => `<div class="rt3${i === 0 ? ' first' : ''}">
-            <span class="rt3-m m${i + 1}" aria-hidden="true">${i + 1}</span>
-            <span class="rt3-n">${esc(r.nick || '익명')}</span>
-            <span class="rt3-c">${won(r.chapters)}장</span>
-          </div>`).join('') : `<div class="rt3 empty">${RANK.rows ? '아직 1·2·3등이 없어요' : '순위를 불러오는 중…'}</div>`}
+          ${rows.length ? rankTop3Html() : `<div class="rt3 empty">${RANK.rows ? '아직 1·2·3등이 없어요' : '순위를 불러오는 중…'}</div>`}
         </div>
         <div class="set-block">
           <b>내 닉네임</b>
