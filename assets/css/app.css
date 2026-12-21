@@ -1237,26 +1237,73 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
 
 /* 3열 × 2줄 = 6버튼 */
 .hx-hr{height:1px;background:#EDEEF0;margin:12px 0 0}
-.hx-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;padding:3px 8px 0}
-.hx-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:58px;padding:5px 2px;background:none;border:0;font-family:inherit;cursor:pointer;color:#565E66}
+/* 3열 × 2줄 = 6버튼 — 2026-12-21 개편: 여백 축소 · 스티커 파스텔 컬러 · 라벨 확대 */
+.hx-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px;padding:0 10px 0}
+.hx-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:46px;padding:1px 2px;background:none;border:0;font-family:inherit;cursor:pointer}
 .hx-q:active{transform:translateY(1px)}
-.hx-q svg{width:24px;height:24px;display:block}
-.hx-q span{font-size:.73rem;font-weight:600;letter-spacing:-.02em;color:#4A5158;line-height:1.15;text-align:center;word-break:keep-all}
-.hx-q.prayer{color:#2C6B4F}
-.hx-q.prayer span{color:#2C6B4F;font-weight:800}
+.hx-q-ic{display:grid;place-items:center;width:30px;height:30px;border-radius:11px;background:var(--qb,#F3F4F5);border:1px solid var(--qbl,#E7E9EB);box-shadow:inset 0 1px 0 rgba(255,255,255,.85),0 1px 4px rgba(60,50,30,.09)}
+.hx-q-ic svg{width:19px;height:19px;display:block;color:var(--qi,#4A5158)}
+.hx-q-t{font-size:.85rem;font-weight:700;letter-spacing:-.035em;color:#3B4249;line-height:1.15;text-align:center;word-break:keep-all}
+.hx-q.q-prayer{--qb:#E4F1DF;--qbl:#C8DFBF;--qi:#2C6B4F}
+.hx-q.q-prayer .hx-q-t{color:#245A3A;font-weight:800}
+.hx-q.q-card{--qb:#FFF0CC;--qbl:#F1D89E;--qi:#A36610}
+.hx-q.q-library{--qb:#E6EEFB;--qbl:#C6D7F2;--qi:#3A5E92}
+.hx-q.q-share{--qb:#FFE7DD;--qbl:#F5CEBD;--qi:#B24F35}
+.hx-q.q-news{--qb:#E1F0F4;--qbl:#BFDCE4;--qi:#2A6883}
+.hx-q.q-mission{--qb:#EEE6FA;--qbl:#D9C7EF;--qi:#65508A}
 
-/* 노란 출간 배너 */
-.hx-banner{display:flex;align-items:center;gap:10px;margin:10px 16px 0;padding:9px 13px 9px 15px;border-radius:14px;text-decoration:none;color:inherit;position:relative;overflow:hidden;background:linear-gradient(96deg,#FFEC7E 0%,#FFD94B 62%,#FFD23C 100%)}
-.hx-banner .txt{flex:1;min-width:0;display:block}
-.hx-btag{display:inline-block;font-size:.6rem;font-weight:800;color:#5E4A08;background:rgba(255,255,255,.62);border-radius:5px;padding:2px 6px;line-height:1.3}
-.hx-bh{display:block;margin-top:5px;font-size:.94rem;font-weight:800;letter-spacing:-.03em;color:#211E12;line-height:1.28}
-.hx-bp{display:block;margin-top:2px;font-size:.69rem;font-weight:600;color:#6C5A18;letter-spacing:-.01em}
-.hx-bbtn{display:inline-flex;align-items:center;gap:3px;margin-top:7px;background:#243027;color:#fff;font-size:.69rem;font-weight:800;padding:6px 11px;border-radius:999px}
-.hx-bbtn i{font-style:normal;font-size:.62rem;opacity:.8}
-.hx-covers{display:flex;align-items:center;flex:0 0 auto}
-.hx-covers img{width:46px;height:60px;border-radius:5px;object-fit:cover;display:block;box-shadow:0 4px 10px rgba(88,64,6,.28)}
-.hx-covers img:first-child{transform:rotate(-5deg) translateX(9px)}
-.hx-covers img:last-child{transform:rotate(3deg) translateX(-7px)}
+/* 노란 출간 배너 — 2026-12-21 슬림화 + 제목 옆 '만나보기' + 1~11권 롤링 */
+.hx-banner{display:flex;align-items:center;gap:8px;margin:10px 16px 0;padding:7px 10px;border-radius:14px;text-decoration:none;color:inherit;position:relative;overflow:hidden;background:linear-gradient(96deg,#FFEC7E 0%,#FFD94B 62%,#FFD23C 100%)}
+.hx-bcover{flex:0 0 auto;width:40px;height:52px;border-radius:4px;overflow:hidden;background:#FFFDF4;box-shadow:0 3px 8px rgba(88,64,6,.28)}
+.hx-bcover img{width:100%;height:100%;object-fit:cover;display:block}
+.hx-btxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.hx-btop{display:flex;align-items:center;gap:5px;min-width:0}
+.hx-btag{display:inline-block;font-size:.57rem;font-weight:800;color:#5E4A08;background:rgba(255,255,255,.62);border-radius:5px;padding:1px 6px;line-height:1.35}
+.hx-bvol{display:inline-block;font-size:.58rem;font-weight:800;color:#6A5310;background:rgba(255,255,255,.42);border-radius:5px;padding:1px 6px;line-height:1.35;white-space:nowrap}
+.hx-bmain{display:flex;align-items:center;gap:5px;min-width:0}
+.hx-bh{flex:1;min-width:0;display:block;font-size:.8rem;font-weight:800;letter-spacing:-.035em;color:#211E12;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-bp{display:block;font-size:.66rem;font-weight:600;color:#6C5A18;letter-spacing:-.01em;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-bbtn{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;background:#243027;color:#fff;font-size:.6rem;font-weight:800;padding:4px 8px;border-radius:999px;line-height:1.2;white-space:nowrap}
+.hx-bbtn i{font-style:normal;font-size:.58rem;opacity:.8}
+.hx-banner .hx-bcover,.hx-banner .hx-btxt{transition:opacity .26s ease,transform .26s ease}
+.hx-banner.swap .hx-bcover{opacity:0;transform:translateX(-6px) scale(.96)}
+.hx-banner.swap .hx-btxt{opacity:0;transform:translateX(6px)}
+
+/* ── 홈 성경 읽기 순위 (2026-12-21 MY에서 홈으로 이동) — 상장 느낌 금·은·동 테두리 ── */
+.hx-rank{margin:9px 16px 0}
+.hx-rank-cap{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 5px}
+.hx-rank-cap b{font-size:.72rem;font-weight:800;letter-spacing:-.02em;color:#3A3F45}
+.hx-rank-cap span{font-size:.6rem;color:#A9AFB6;font-weight:600}
+.hx-rank-grid{display:grid;grid-template-columns:104px minmax(0,1fr);gap:7px;align-items:stretch}
+.hx-rm{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;
+  padding:6px 5px 5px;border-radius:11px;font-family:inherit;cursor:pointer;text-align:center;
+  background:linear-gradient(180deg,#FFFDF2 0%,#FFF1C9 100%);border:2px solid #D9B25C;
+  box-shadow:inset 0 0 0 1.5px #FFFDF4,inset 0 0 0 2.5px rgba(197,150,60,.45),0 2px 6px rgba(120,84,20,.10);
+  color:#5A3C08;
+}
+.hx-rm-k{font-size:.6rem;font-weight:800;letter-spacing:.02em;color:#8C6420;line-height:1.3}
+.hx-rm-rank{font-size:1.36rem;font-weight:900;color:#8A5209;line-height:1.06;letter-spacing:-.02em}
+.hx-rm-nick{max-width:100%;font-size:.64rem;font-weight:800;color:#5A3C08;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-rm-ch{max-width:100%;font-size:.6rem;font-weight:700;color:#7A5A22;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hx-rt-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;min-width:0}
+.hx-rt{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;min-width:0;
+  padding:5px 3px 4px;border-radius:11px;font-family:inherit;cursor:pointer;text-align:center;overflow:hidden;
+  border:2px solid var(--rc,#D9B25C);
+  background:linear-gradient(180deg,var(--rbg1,#FFFDF4) 0%,var(--rbg2,#FCEFC8) 100%);
+  box-shadow:inset 0 0 0 1.5px var(--rin,#FFFDF4),inset 0 0 0 2.5px var(--rc2,rgba(197,150,60,.5)),0 2px 6px rgba(90,70,30,.10);
+  color:var(--rt,#7A5209);
+}
+.hx-rt.r1{--rc:#D4A63C;--rc2:#E0BC66;--rbg1:#FFFCF0;--rbg2:#FFEBB4;--rin:#FFFDF4;--rt:#7A5209;--rmc:#C8901E}
+.hx-rt.r2{--rc:#9BA4B2;--rc2:#C4CBD6;--rbg1:#FFFFFF;--rbg2:#ECF0F6;--rin:#FFFFFF;--rt:#48525F;--rmc:#7C8797}
+.hx-rt.r3{--rc:#B4794C;--rc2:#D6A67F;--rbg1:#FFFBF6;--rbg2:#F4DFCC;--rin:#FFFBF6;--rt:#74462A;--rmc:#A5653A}
+.hx-rt-medal{display:grid;place-items:center;height:19px;margin-bottom:1px;color:var(--rmc,#C8901E);line-height:1}
+.hx-rt-rank{font-size:.67rem;font-weight:800;letter-spacing:-.01em;line-height:1.15;opacity:.92}
+.hx-rt-nick{max-width:100%;font-size:.72rem;font-weight:800;color:var(--rt,#43321F);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-.02em}
+.hx-rt-ch{font-size:.64rem;font-weight:800;color:var(--rt);opacity:.85;line-height:1.2}
+.hx-rt.loading .hx-rt-nick{opacity:.55}
+.hx-rt.empty .hx-rt-nick,.hx-rt.empty .hx-rt-ch{opacity:.55}
 
 /* 섹션 공통 */
 .hx-sec{margin:13px 0 0}
@@ -1303,8 +1350,8 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
 @media (max-height:760px){
   .hx-verse{padding-top:9px}
   .hx-vbody{font-size:.84rem;line-height:1.55}
-  .hx-q{min-height:58px;gap:4px}
-  .hx-banner{margin-top:9px;padding:9px 12px 9px 14px}
+  .hx-q{min-height:44px;gap:2px}
+  .hx-banner{margin-top:9px;padding:7px 10px}
 }
 
 /* ── 선교이야기 안의 갈래 · 믿음의 선배 ───── */
@@ -1480,3 +1527,84 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
 .pub-book small{font-size:.58rem;color:var(--ink-3);line-height:1.35;margin-top:2px}
 .pub-note{font-size:.64rem;color:var(--ink-3);margin:4px 2px 0;line-height:1.5}
 .share-copy-box{width:100%;min-height:120px;border:1px solid var(--line-2);border-radius:12px;padding:10px 12px;font-family:inherit;font-size:.82rem;line-height:1.6;color:var(--ink);background:#FFFDF8;margin:4px 0 10px;resize:vertical}
+
+/* ═══════════════════════════════════════════════════════════
+   성경 읽기 화면 — 66권 전권 순백(#FFFFFF) 배경 (2026-12-21)
+   글자 가독성·선택 절 하이라이트(.vrow.tts-cur)·상단 탭 경계는 그대로 둡니다.
+   ═══════════════════════════════════════════════════════════ */
+body.reading{background:#FFFFFF}
+body.reading .topbar{background:#FFFFFF;border-bottom-color:#E8E4DC}
+body.reading .reader-top{background:#FFFFFF;border-bottom-color:#E5E1DA}
+body.reading .tabbar{background:#FFFFFF;border-top-color:#E5E1DA;box-shadow:0 -3px 12px rgba(80,60,30,.05)}
+body.reading .tts-bar{background:#FFFFFF;border-top-color:#E5E1DA}
+body.reading .read-pill{background:#FFFFFF}
+body.reading .oneline{background:#FFFFFF}
+
+/* ═══════════════════════════════════════════════════════════
+   선교이야기 개편 (2026-12-21) — 전도 · 선교 · 자료모음 3탭
+   탭 아래: 우리나라 선교 영상 1개 + 전 세계 선교 영상 1개 (가로 2열)
+   ═══════════════════════════════════════════════════════════ */
+.ms-vids{margin:10px 0 10px}
+.ms-vids-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 2px 6px}
+.ms-vids-head b{font-size:.94rem;letter-spacing:-.02em;color:#241F18}
+.ms-vids-head span{font-size:.66rem;color:var(--ink-3)}
+.ms-vgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.ms-vcard{display:flex;flex-direction:column;gap:4px;min-width:0;text-align:left;background:#fff;border:1px solid var(--line);border-radius:14px;padding:6px;font-family:inherit;cursor:pointer;box-shadow:var(--shadow-sm)}
+.ms-vcard:active{transform:translateY(1px)}
+.ms-vthumb{position:relative;display:block;width:100%;aspect-ratio:16/9;border-radius:10px;overflow:hidden;background:#EFE6D6}
+.ms-vthumb img{width:100%;height:100%;object-fit:cover;display:block}
+.ms-vplay{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,14,6,.14)}
+.ms-vplay i{width:34px;height:34px;border-radius:50%;background:rgba(255,253,248,.94);color:#2E2412;font-style:normal;font-size:.7rem;display:grid;place-items:center;padding-left:2px;box-shadow:0 2px 8px rgba(0,0,0,.24)}
+.ms-vtag{position:absolute;left:6px;top:6px;font-size:.56rem;font-weight:800;border-radius:5px;padding:2px 6px;line-height:1.3;background:rgba(255,255,255,.92);color:#3A4A3D}
+.ms-vtag.kr{background:#E4F1DF;color:#245A3A}
+.ms-vtag.world{background:#E3ECFB;color:#33578A}
+.ms-vtt{font-size:.78rem;font-weight:800;line-height:1.35;color:#241F18;letter-spacing:-.02em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ms-vch{font-size:.64rem;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-sec{margin-bottom:10px}
+.ms-sec h2{font-size:1rem;margin:0 0 6px;letter-spacing:-.02em}
+.ms-lead{margin:0 0 10px;font-size:.82rem;color:var(--ink-2);line-height:1.6}
+.ms-tips{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.ms-tips li{display:flex;gap:9px;align-items:flex-start}
+.ms-tips i{flex:0 0 24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.72rem;font-weight:900;color:#6F4A0E;background:var(--gold-soft);border:1px solid #EBD3A0}
+.ms-tips b{display:block;font-size:.88rem;color:#241F18;line-height:1.4}
+.ms-tips p{margin:2px 0 0;font-size:.8rem;color:var(--ink-2);line-height:1.6}
+.ms-regions{display:grid;gap:8px}
+.ms-region{padding:10px 11px;border-radius:12px;border:1px solid var(--line);background:#FFFDF8}
+.ms-region b{display:block;font-size:.88rem;color:#241F18}
+.ms-region p{margin:3px 0 0;font-size:.78rem;color:var(--ink-2);line-height:1.55}
+.ms-region em{display:block;margin-top:4px;font-style:normal;font-size:.76rem;font-weight:700;color:#3F6B45;line-height:1.55}
+.ms-prayer-card{background:linear-gradient(160deg,#FFFDF7,#F6F9EF);border-color:#D8E3CC}
+.ms-prayer-card p{margin:0 0 9px;font-size:.84rem;color:#3A4A34;line-height:1.7}
+.ms-prayer-text{margin:0;font-family:var(--serif);font-size:.9rem;color:#3A2E1C;line-height:1.85}
+.ms-verse-list{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:7px}
+.ms-verse-list li{padding:9px 11px;border-radius:11px;background:#FFFBF2;border-left:3px solid var(--gold-soft)}
+.ms-verse-list b{display:block;font-size:.72rem;color:var(--gold-dark);margin-bottom:2px}
+.ms-verse-list span{font-family:var(--serif);font-size:.84rem;color:#3E3226;line-height:1.65}
+.ms-links{display:flex;flex-wrap:wrap;gap:7px}
+.ms-links-col{flex-direction:column;flex-wrap:nowrap}
+.ms-linkrow{display:flex;align-items:center;gap:9px;width:100%;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:#FFFDF8;font-family:inherit;cursor:pointer;text-align:left;text-decoration:none;color:inherit}
+.ms-linkrow .lic{font-size:1.1rem;flex:0 0 auto}
+.ms-linkrow .ms-lk-t{min-width:0;display:flex;flex-direction:column}
+.ms-linkrow b{font-size:.84rem;color:#241F18}
+.ms-linkrow small{font-size:.7rem;color:var(--ink-3);line-height:1.4}
+.ms-linkrow .ext{margin-left:auto;color:var(--gold-dark);font-weight:800;flex:0 0 auto}
+
+/* ═══════════════════════════════════════════════════════════
+   도서관 갈래 개편 (2026-12-21) — 인물 · 성경(주석) · 신앙 · 어린이도서
+   ═══════════════════════════════════════════════════════════ */
+.lib-kids-sec.under{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+.kids-shelf{background:linear-gradient(170deg,#FFFDF6,#FBF1DE);border:1px solid #EBD9BC;border-radius:16px;padding:12px 12px 10px;box-shadow:var(--shadow-sm)}
+.kids-head{margin-bottom:9px}
+.kids-head h2{font-size:1rem;margin:4px 0 1px;letter-spacing:-.02em}
+.kids-head p{margin:0;font-size:.7rem;color:var(--ink-3)}
+.kids-grid{display:grid;grid-template-columns:1fr;gap:8px}
+.kid-card{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:12px;background:#FFFDF8;border:1px solid #EFE0C6;text-decoration:none;color:inherit}
+.kid-card:active{background:#FFF6E4}
+.kid-cv{flex:0 0 auto;width:46px;height:60px;border-radius:4px;overflow:hidden;background:#F1E5D1;box-shadow:0 3px 8px rgba(96,66,36,.22)}
+.kid-cv img{width:100%;height:100%;object-fit:cover;display:block}
+.kid-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.kid-txt em{font-style:normal;font-size:.62rem;font-weight:800;color:var(--gold-dark)}
+.kid-txt b{font-size:.86rem;font-weight:800;color:#241F18;letter-spacing:-.02em;line-height:1.3}
+.kid-txt small{font-size:.72rem;color:var(--ink-2);line-height:1.45}
+.kid-go{align-self:flex-start;margin-top:2px;font-size:.66rem;font-weight:800;color:var(--gold-dark)}
+@media (min-width:560px){.kids-grid{grid-template-columns:1fr 1fr}}

@@ -501,13 +501,89 @@
     </button>`;
   }
 
+  /* ── 홈 출간 소식 배너 — 성경 이야기 1~11권 롤링 (2026-12-21) ──
+     표지·권수·제목·짧은 소개가 2.8초마다 1권→11권 순서로 부드럽게 바뀝니다. */
+  const HOME_BOOK_DESC = {
+    1: '별을 따라 찾아온 왕, 아기 예수님이 태어난 밤',
+    2: '나사렛 동네에서 자란 소년 예수님의 이야기',
+    3: '물이 포도주로 변한 가나의 첫 기적',
+    4: '밤새 빈 그물에 가득 찬 물고기, 베드로의 부르심',
+    5: '지붕을 뚫고 예수님께 나아간 친구들의 믿음',
+    6: '바람과 바다를 잠잠하게 하신 예수님',
+    7: '다섯 덩이와 두 물고기, 열두 광주리나 남은 기적',
+    8: '한 마리 잃은 양을 찾아 나선 선한 목자',
+    9: '높은 산 위에서 눈부시게 빛나신 예수님',
+    10: '나귀 타고 예루살렘에 오신 겸손한 왕',
+    11: '돌문이 열리고 다시 살아나신 예수님'
+  };
+  function homeBooks() {
+    return (window.SMD_PUBLISH_BOOKS || [])
+      .filter(b => b.vol >= 1 && b.vol <= 11)
+      .slice().sort((a, b) => a.vol - b.vol)
+      .map(b => ({ vol: b.vol, title: b.title, cover: b.cover, desc: HOME_BOOK_DESC[b.vol] || '' }));
+  }
+  function homeBookBannerHtml() {
+    const first = homeBooks()[0] || { vol: 1, title: '성경 이야기 1~11권 출간', cover: 'assets/images/books/vol1-cover.jpg', desc: '아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북' };
+    return `<a class="hx-banner" id="homeBookBanner" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer" aria-label="빛든강 성경 이야기 ${first.vol}권 ${esc(first.title)} 출간 소식 보기">
+      <span class="hx-bcover"><img id="hxBookImg" src="${esc(first.cover)}" alt="성경 이야기 ${first.vol}권 표지" loading="lazy" decoding="async"></span>
+      <span class="hx-btxt">
+        <span class="hx-btop"><span class="hx-btag">출간 소식</span><span class="hx-bvol" id="hxBookVol">${first.vol}권</span></span>
+        <span class="hx-bmain">
+          <span class="hx-bh" id="hxBookTitle">${esc(first.title)}</span>
+          <span class="hx-bbtn">만나보기 <i>›</i></span>
+        </span>
+        <span class="hx-bp" id="hxBookDesc">${esc(first.desc)}</span>
+      </span>
+    </a>`;
+  }
+  let homeRollTimer = null;
+  let homeRollIdx = 0;
+  let homeRollOut = null;
+  function stopHomeBookRoll() {
+    if (homeRollTimer) { clearInterval(homeRollTimer); homeRollTimer = null; }
+    if (homeRollOut) { clearTimeout(homeRollOut); homeRollOut = null; }
+  }
+  function paintHomeBook(i) {
+    const books = homeBooks();
+    if (!books.length) return;
+    const b = books[((i % books.length) + books.length) % books.length];
+    const img = document.getElementById('hxBookImg');
+    if (img) { img.src = b.cover; img.alt = `성경 이야기 ${b.vol}권 표지`; }
+    const vol = document.getElementById('hxBookVol'); if (vol) vol.textContent = b.vol + '권';
+    const t = document.getElementById('hxBookTitle'); if (t) t.textContent = b.title;
+    const d = document.getElementById('hxBookDesc'); if (d) d.textContent = b.desc;
+    const bn = document.getElementById('homeBookBanner');
+    if (bn) bn.setAttribute('aria-label', `빛든강 성경 이야기 ${b.vol}권 ${b.title} 출간 소식 보기`);
+  }
+  function startHomeBookRoll() {
+    stopHomeBookRoll();
+    const books = homeBooks();
+    if (books.length < 2) return;
+    homeRollIdx = 0;
+    /* 표지를 미리 받아 두어 바뀔 때 깜빡이지 않게 합니다 */
+    books.forEach(b => { const im = new Image(); im.src = b.cover; });
+    homeRollTimer = setInterval(() => {
+      const bn = document.getElementById('homeBookBanner');
+      if (!bn) { stopHomeBookRoll(); return; }
+      if (document.hidden) return;
+      homeRollIdx = (homeRollIdx + 1) % books.length;
+      bn.classList.add('swap');
+      homeRollOut = setTimeout(() => {
+        homeRollOut = null;
+        const cur = document.getElementById('homeBookBanner');
+        if (!cur) return;
+        paintHomeBook(homeRollIdx);
+        cur.classList.remove('swap');
+      }, 260);
+    }, 2800);
+  }
+
   function pageHome() {
     const item = todayItem(), plan = planProgress(), days = planDays(S.plan.type), di = planDayIndex(), chapters = days[di] || [];
     const done = chapters.filter(x => isRead(x.b, x.c)).length;
     const nd = newsData();
     const news3 = (nd.domestic || []).slice().sort((a, b) => (b.hot ? 1 : 0) - (a.hot ? 1 : 0)).slice(0, 3);
-    /* 홈 6버튼(3×2) — 성경 검색·성경 퀴즈·믿음의 선배 버튼은 홈에서 빼고,
-       믿음의 선배는 선교이야기 안의 갈래(#/mission/heroes)로 옮겼습니다. */
+    /* 홈 6버튼(3×2) — 성경 검색·성경 퀴즈·믿음의 선배 버튼은 홈에서 뺐습니다 (믿음의 선배는 2026-12-21 선교이야기 개편으로 제거). */
     const ICON = {
       prayer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.4" y="5" width="17.2" height="16" rx="3"/><path d="M3.4 9.4h17.2M7.8 3v3.4M16.2 3v3.4"/><path d="M12 17.6s-2.5-1.5-2.5-3.1c0-.9.7-1.6 1.6-1.6.4 0 .7.1.9.4.2-.3.5-.4.9-.4.9 0 1.6.7 1.6 1.6 0 1.6-2.5 3.1-2.5 3.1Z" fill="currentColor" stroke="none"/></svg>',
       card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.2" width="18" height="13.6" rx="2.6"/><path d="M6.6 9.6h6M6.6 13.2h4"/><path d="M17.4 15.4c1.4-.9 1.4-2.4.6-3-.6-.4-1.2-.2-1.6.3-.4-.5-1-.7-1.6-.3-.8.6-.8 2.1.6 3l1 .7 1-.7Z" fill="currentColor" stroke="none"/></svg>',
@@ -518,12 +594,12 @@
       library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.4c2.6-.9 5.2-.8 8 .5 2.8-1.3 5.4-1.4 8-.5v12.4c-2.6-.9-5.2-.8-8 .5-2.8-1.3-5.4-1.4-8-.5V5.4Z"/><path d="M12 5.9v12.4"/><path d="M6.6 9.2c1.2-.3 2.4-.2 3.6.2M6.6 12.2c1.2-.3 2.4-.2 3.6.2M13.8 9.4c1.2-.4 2.4-.5 3.6-.2M13.8 12.4c1.2-.4 2.4-.5 3.6-.2"/></svg>'
     };
     const tiles = [
-      { to: '#/prayer', label: '기도 달력', ic: 'prayer', cls: ' prayer' },
-      { to: '#/card', label: '말씀 카드', ic: 'card', cls: '' },
-      { to: '#/library', label: '도서관', ic: 'library', cls: '' },
-      { to: '#/share', label: '은혜나눔', ic: 'share', cls: '' },
-      { to: '#/news', label: '교계·핫이슈', ic: 'news', cls: '' },
-      { to: '#/mission', label: '선교이야기', ic: 'mission', cls: '' }
+      { to: '#/prayer', label: '기도 달력', ic: 'prayer', cls: 'q-prayer' },
+      { to: '#/card', label: '말씀 카드', ic: 'card', cls: 'q-card' },
+      { to: '#/library', label: '도서관', ic: 'library', cls: 'q-library' },
+      { to: '#/share', label: '은혜나눔', ic: 'share', cls: 'q-share' },
+      { to: '#/news', label: '교계·핫이슈', ic: 'news', cls: 'q-news' },
+      { to: '#/mission', label: '선교이야기', ic: 'mission', cls: 'q-mission' }
     ];
     view.innerHTML = `<div class="hx">
 
@@ -545,21 +621,12 @@
       <div class="hx-hr"></div>` : ''}
 
       <section class="hx-quick" aria-label="주요 메뉴">
-        ${tiles.map(t => `<button class="hx-q${t.cls}" type="button" data-act="go" data-go="${t.to}">${ICON[t.ic]}<span>${t.label}</span></button>`).join('')}
+        ${tiles.map(t => `<button class="hx-q ${t.cls}" type="button" data-act="go" data-go="${t.to}"><span class="hx-q-ic" aria-hidden="true">${ICON[t.ic]}</span><span class="hx-q-t">${t.label}</span></button>`).join('')}
       </section>
 
-      <a class="hx-banner" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer" aria-label="빛든강 성경 이야기 1~11권 출간 소식 보기">
-        <span class="txt">
-          <span class="hx-btag">출간 소식</span>
-          <span class="hx-bh">성경 이야기 1~11권 출간</span>
-          <span class="hx-bp">아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북</span>
-          <span class="hx-bbtn">만나보기 <i>›</i></span>
-        </span>
-        <span class="hx-covers">
-          <img src="assets/images/books/vol10-cover.jpg" alt="성경 이야기 10권 표지" loading="lazy">
-          <img src="assets/images/books/vol11-cover.jpg" alt="성경 이야기 11권 표지" loading="lazy">
-        </span>
-      </a>
+      ${rankHomeHtml()}
+
+      ${homeBookBannerHtml()}
 
       <section class="hx-sec">
         <div class="hx-sechead"><h2>핫이슈 영상</h2><button type="button" data-act="videos-all">전체 보기 ›</button></div>
@@ -590,6 +657,8 @@
 
       <p class="hx-foot">빛든말씀 · 오늘의 말씀과 기도<br>개역한글 · 대한성서공회 · 광고도 로그인도 없습니다</p>
     </div>`;
+    startHomeBookRoll();
+    rankEnsure(false);
   }
 
   function todayCard(item) {
@@ -1699,96 +1768,130 @@
       ${inner}`;
   }
 
-  /* ── 선교이야기 ────────────────────────── */
-  function missionList() { return window.SMD_MISSIONS || []; }
-  function missionTabs(tab) {
-    return `<div class="seg news-seg ms-seg" role="tablist" aria-label="선교이야기 갈래">
-      <button role="tab" type="button" aria-selected="${tab === 'mission'}" data-act="go" data-go="#/mission">선교이야기</button>
-      <button role="tab" type="button" aria-selected="${tab === 'heroes'}" data-act="go" data-go="#/mission/heroes">믿음의 선배</button>
-    </div>`;
+  /* ── 선교이야기 (2026-12-21 개편) ──────────
+     전도 · 선교 · 자료모음 세 갈래만 둡니다. 도서관(간증·위인)과 겹치는 인물 이야기는 뺐습니다.
+     탭 아래에는 우리나라 선교 영상 1개 + 전 세계 선교 영상 1개를 가로 2열로 보여 줍니다. */
+  const MISSION_TABS = [
+    { key: 'ev', label: '전도' },
+    { key: 'send', label: '선교' },
+    { key: 'data', label: '자료모음' }
+  ];
+  function missionVideos() { return window.SMD_MISSION_VIDEOS || []; }
+
+  function missionEvHtml() {
+    const tips = [
+      { n: 1, t: '기도로 시작하세요', d: '전도는 내 말솜씨가 아니라 하나님의 일입니다. 먼저 “오늘 만날 한 사람을 준비해 주세요”라고 기도하세요.' },
+      { n: 2, t: '한 사람에게 마음을 두세요', d: '많은 사람이 아니라 내 곁의 한 사람(가족·이웃·친구)을 떠올려 보세요. 이름을 불러 주는 관심이 복음의 첫걸음입니다.' },
+      { n: 3, t: '듣고 함께 아파하세요', d: '바로 말씀을 꺼내기보다 그 사람의 이야기를 먼저 들어 주세요. 기쁨과 걱정을 함께 나누면 마음의 문이 열립니다.' },
+      { n: 4, t: '내가 받은 은혜를 담백하게', d: '“저는 이 말씀이 힘들 때 힘이 됐어요”처럼 내 이야기로 한 줄만 나누세요. 설득보다 간증이 오래 남습니다.' },
+      { n: 5, t: '성경 한 구절을 함께 읽으세요', d: '요한복음 3:16, 로마서 6:23, 마태복음 11:28처럼 짧고 분명한 구절을 함께 읽어 보세요.' },
+      { n: 6, t: '억지로 결론 내지 마세요', d: '“생각해 보시고, 다음에 또 이야기해요”라고 마무리해도 좋습니다. 열매를 맺게 하시는 분은 하나님입니다.' }
+    ];
+    return `
+      <section class="card ms-sec">
+        <h2>전도, 이렇게 시작해 보세요</h2>
+        <p class="ms-lead">복음은 성경 그대로를, 사랑은 내 삶 그대로를 나누는 일입니다.</p>
+        <ol class="ms-tips">
+          ${tips.map(x => `<li><i>${x.n}</i><div><b>${esc(x.t)}</b><p>${esc(x.d)}</p></div></li>`).join('')}
+        </ol>
+      </section>
+      <section class="card ms-sec ms-prayer-card">
+        <h2>오늘의 전도 기도</h2>
+        <p>“주님, 오늘 내 곁에 있는 한 사람의 이야기를 듣게 하시고, 주님이 주신 은혜를 담백하게 나누게 하소서. 열매는 주님께 맡깁니다.”</p>
+        <button class="btn btn-sm" type="button" data-act="prayer-new" data-title="전도하는 한 사람을 위하여" data-body="주님, 오늘 내 곁의 한 사람을 위해 기도합니다. 듣는 마음과 나누는 용기, 열매를 맺게 하시는 주님의 손길을 구합니다.">기도제목으로 담기</button>
+      </section>`;
   }
+
+  function missionSendHtml() {
+    const regions = [
+      { name: '중동 · 북아프리카', emoji: '🕌', status: '복음을 전하기 어렵고, 믿음을 지키기 위해 큰 위험이 따르는 곳입니다.', prayer: '비밀리에 모이는 성도들의 안전과, 평화의 복음이 이슬처럼 스며들도록' },
+      { name: '인도 · 남아시아', emoji: '🪔', status: '인구가 많고 복음이 아직 미치지 못한 종족과 마을이 많습니다.', prayer: '복음이 마을과 가정에 들어가고, 현지 지도자가 세워지도록' },
+      { name: '동남아 · 태평양', emoji: '🌏', status: '다양한 언어와 문화, 섬마다 다른 삶의 자리 가운데 교회가 자라고 있습니다.', prayer: '성경 번역과 다음 세대 교육, 어려운 지형 가운데 교회가 세워지도록' },
+      { name: '아프리카', emoji: '🌍', status: '복음에 대한 갈망과 함께 가난·질병·갈등의 무게가 큰 대륙입니다.', prayer: '평화와 치유의 복음이 전해지고, 현지 교회가 이웃을 섬기도록' },
+      { name: '유럽 · 북미', emoji: '⛪', status: '교회가 오래된 땅이지만 다시 복음을 구하는 마음이 식어 가고 있습니다.', prayer: '세속 가운데서도 말씀의 생기가 회복되고, 이민자 곁에 복음이 닿도록' },
+      { name: '한반도 · 북한', emoji: '🕊', status: '복음의 문이 천천히 열리고 있지만 아직 많은 사람이 복음을 듣지 못했습니다.', prayer: '남북이 평화롭게 열리고, 굶주림과 두려움 가운데 사랑이 전해지도록' }
+    ];
+    return `
+      <section class="card ms-sec">
+        <h2>지구촌 선교 기도 · 현황</h2>
+        <p class="ms-lead">땅 끝까지 이르러 내 증인이 되리라 — 사도행전 1:8</p>
+        <div class="ms-regions">
+          ${regions.map(r => `<div class="ms-region"><b><span aria-hidden="true">${r.emoji}</span> ${esc(r.name)}</b><p>${esc(r.status)}</p><em>기도 · ${esc(r.prayer)}</em></div>`).join('')}
+        </div>
+      </section>
+      <section class="card ms-sec ms-prayer-card">
+        <h2>선교 기도제목 담기</h2>
+        <p>하나님의 마음은 어느 한 민족에게만 머물지 않습니다. 오늘 우리가 기도로 동역할 수 있는 자리입니다.</p>
+        <button class="btn btn-sm" type="button" data-act="prayer-new" data-title="땅 끝까지 이르는 선교를 위하여" data-body="주님, 아직 복음을 듣지 못한 민족과 선교지 가운데 계신 선교사들에게 주님의 위로와 능력이 임하게 하소서. 우리 교회가 기도와 섬김으로 동역하게 하소서.">기도제목으로 담기</button>
+      </section>`;
+  }
+
+  function missionDataHtml() {
+    const verses = [
+      { ref: '요한복음 3:16', t: '하나님이 세상을 이처럼 사랑하사 독생자를 주셨으니' },
+      { ref: '로마서 6:23', t: '죄의 삯은 사망이요 하나님의 은사는 그리스도 예수 우리 주 안에 있는 영생이니라' },
+      { ref: '로마서 10:9', t: '네 입으로 예수를 주로 시인하며 또 하나님께서 그를 죽은 자 가운데서 살리신 것을 네 마음에 믿으면 구원을 받으리라' },
+      { ref: '마태복음 11:28', t: '수고하고 무거운 짐 진 자들아 다 내게로 오라 내가 너희를 쉬게 하리라' },
+      { ref: '사도행전 1:8', t: '오직 성령이 너희에게 임하시면 너희가 권능을 받고 땅 끝까지 이르러 내 증인이 되리라' }
+    ];
+    return `
+      <section class="card ms-sec">
+        <h2>전도용 말씀 구절</h2>
+        <p class="ms-lead">짧고 분명한 구절 다섯입니다. 손으로 써서 건네거나 말씀카드로 만들어 보세요.</p>
+        <ul class="ms-verse-list">
+          ${verses.map(v => `<li><b>${esc(v.ref)}</b><span>${esc(v.t)}</span></li>`).join('')}
+        </ul>
+        <div class="ms-links">
+          <button class="btn btn-sm" type="button" data-act="go" data-go="#/card">말씀카드로 만들기</button>
+          <button class="btn btn-sm" type="button" data-act="go" data-go="#/share">은혜나눔에 나누기</button>
+        </div>
+      </section>
+      <section class="card ms-sec">
+        <h2>선교 기도문</h2>
+        <p class="ms-prayer-text">“하나님, 이 땅과 열방을 사랑하시는 마음을 우리에게도 주소서. 복음을 듣지 못한 민족을 기억하게 하시고, 보내는 사람과 보내진 사람이 함께 기도하게 하소서. 우리의 이웃과 아이들에게도 담대하고 온유하게 예수님을 전하게 하소서. 예수님의 이름으로 기도합니다. 아멘.”</p>
+      </section>
+      <section class="card ms-sec">
+        <h2>함께 보면 좋은 자료</h2>
+        <div class="ms-links ms-links-col">
+          <a class="ms-linkrow" href="https://www.bskorea.or.kr" target="_blank" rel="noopener noreferrer"><span class="lic">📘</span><span class="ms-lk-t"><b>대한성서공회</b><small>성경 읽기 · 개역개정 공식 성경플랫폼</small></span><span class="ext">↗</span></a>
+          <a class="ms-linkrow" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer"><span class="lic">📚</span><span class="ms-lk-t"><b>빛든강 성경 이야기 1~11권</b><small>아이와 함께 읽는 성경 그림책 · QR 오디오북</small></span><span class="ext">↗</span></a>
+          <button class="ms-linkrow" type="button" data-act="go" data-go="#/library"><span class="lic">🏛</span><span class="ms-lk-t"><b>도서관 · 신앙 고전</b><small>천로역정 · 고백록 · 위인전 등 21권</small></span><span class="ext">›</span></button>
+        </div>
+      </section>`;
+  }
+
   function pageMission(route) {
-    if (route && route.p[1] === 'heroes') { pageHeroes(); return; }
-    const list = missionList();
+    const tabKey = (route && route.p[1] && MISSION_TABS.some(t => t.key === route.p[1])) ? route.p[1] : 'ev';
+    const vids = missionVideos();
     view.innerHTML = `
       <div class="page-head">
         <h1>선교이야기</h1>
-        <p>복음이 이 땅에 오기까지, 순종으로 걸어간 사람들</p>
+        <p>전도와 선교의 자리에서 오늘 우리가 할 수 있는 일</p>
       </div>
-      ${missionTabs('mission')}
-      <div class="ms-hero">
-        <img src="assets/images/family/mission-walk.jpg" alt="한 가족이 등불을 들고 길을 걷는 모습">
-        <div class="ms-hero-t"><b>한 사람의 순종이</b><p>한 민족을 바꿉니다</p></div>
+      <div class="seg news-seg ms-seg" role="tablist" aria-label="선교이야기 갈래">
+        ${MISSION_TABS.map(t => `<button role="tab" type="button" aria-selected="${t.key === tabKey}" data-act="go" data-go="#/mission${t.key === 'ev' ? '' : '/' + t.key}">${t.label}</button>`).join('')}
       </div>
-      ${list.map(m => `<button class="ms-card" type="button" data-act="mission-open" data-id="${m.id}">
-        <span class="ms-em" aria-hidden="true"><img src="assets/images/stickers/mission-plane.svg" alt=""></span>
-        <span class="ms-t"><b>${esc(m.name)}</b><small>${esc(m.role)}</small><em>${esc(m.years)}</em></span>
-        <span class="ms-go" aria-hidden="true">›</span>
-      </button>`).join('')}
-      <div class="notice">역사 기록에 근거해 빛든말씀이 직접 정리한 글이며, 교단의 공식 자료가 아닙니다. 더 자세한 이야기는 교회 역사 책에서 확인하실 수 있습니다.</div>`;
-  }
-
-  /* ── 믿음의 선배 (선교이야기 안의 갈래) ── */
-  function pageHeroes() {
-    const h = heroItem();
-    const idx = h ? HEROES.indexOf(h) : -1;
-    view.innerHTML = `
-      <div class="page-head">
-        <h1>선교이야기</h1>
-        <p>복음이 이 땅에 오기까지, 순종으로 걸어간 사람들</p>
-      </div>
-      ${missionTabs('heroes')}
-      ${h ? `<article class="card hero-now">
-        <div class="hero-now-top">
-          <span class="tag">${esc(h.era)}</span>
-          <span class="hero-now-role">${esc(h.role)}</span>
-          <span class="hero-now-n">${idx + 1} / ${HEROES.length}</span>
+      ${vids.length ? `<section class="ms-vids" aria-label="우리나라와 전 세계 선교 영상">
+        <div class="ms-vids-head"><b>선교 영상</b><span>누르면 앱에서 바로 재생됩니다</span></div>
+        <div class="ms-vgrid">
+          ${vids.map(v => `<button class="ms-vcard" type="button" data-act="video-open" data-id="${esc(v.id)}" data-title="${esc(v.title)}">
+            <span class="ms-vthumb">
+              <img src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'">
+              <span class="ms-vplay" aria-hidden="true"><i>▶</i></span>
+              <span class="ms-vtag ${v.kind === 'world' ? 'world' : 'kr'}">${v.kind === 'world' ? '전 세계 선교' : '우리나라 선교'}</span>
+            </span>
+            <span class="ms-vtt">${esc(v.title)}</span>
+            <span class="ms-vch">${esc(v.ch || '유튜브')}</span>
+          </button>`).join('')}
         </div>
-        <b class="hero-now-name">오늘의 믿음의 선배 · ${esc(h.name)}</b>
-        <div class="hero-now-q">“${esc(h.quote)}”</div>
-        <div class="hero-now-s">— ${esc(h.name)} · ${esc(h.source)}</div>
-        <p class="hero-now-p"><b>사역</b> · ${esc(h.ministry)}</p>
-        <p class="hero-now-p"><b>오늘의 묵상</b> · ${esc(h.point)}</p>
-        <div class="hero-now-act">
-          <button class="btn btn-sm" type="button" data-act="hero-prev">‹ 이전 선배</button>
-          <button class="btn btn-sm" type="button" data-act="hero-next">다음 선배 ›</button>
-        </div>
-      </article>` : ''}
-      <div class="section-head"><h2>믿음의 선배 ${HEROES.length}명</h2><span class="more" style="cursor:default">매일 한 사람씩</span></div>
-      <div class="hero-list">
-        ${HEROES.map((x, i) => `<details class="hero-row">
-          <summary>
-            <span class="hero-row-top"><b>${esc(x.name)}</b><span class="tag">${esc(x.era)}</span><span class="hero-row-n">${i + 1}</span></span>
-            <span class="hero-row-q">“${esc(x.quote)}”</span>
-            <span class="hero-row-s">${esc(x.role)} · ${esc(x.source)}</span>
-          </summary>
-          <div class="hero-row-body">
-            <p><b>사역</b> · ${esc(x.ministry)}</p>
-            <p><b>오늘의 묵상</b> · ${esc(x.point)}</p>
-          </div>
-        </details>`).join('')}
-      </div>
-      <div class="notice">믿음의 선배 어록은 성경 본문과 남긴 저작·기록에서 확인되는 문장만 실었고, 출처를 함께 밝혔습니다.</div>`;
-  }
-
-  function openMissionSheet(id) {
-    const m = missionList().find(x => x.id === id);
-    if (!m) return;
-    openSheet(`
-      <div class="sheet-grab"></div>
-      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
-      <h2>${esc(m.name)}</h2>
-      <p class="sub">${esc(m.years)} · ${esc(m.role)}</p>
-      <div class="ms-story">${m.story.map(p => `<p>${esc(p)}</p>`).join('')}</div>
-      <div class="ms-verse"><b>${esc(m.verse)}</b><span>${esc(m.verseText)}</span></div>
-      <div class="ms-prayer"><b>이렇게 기도해 보세요</b><p>${esc(m.prayer)}</p></div>
-      <button class="btn btn-primary btn-block" type="button" data-act="prayer-from-mission" data-title="${esc(m.name + ' 선교사를 기억하며')}">이 기도로 기도제목 담기</button>
-    `);
+      </section>` : ''}
+      ${tabKey === 'ev' ? missionEvHtml() : tabKey === 'send' ? missionSendHtml() : missionDataHtml()}
+      <p class="reader-hint">전도·선교 안내는 성경 말씀과 공개된 자료를 바탕으로 빛든말씀이 정리한 것입니다. 교회·교단의 공식 자료가 아닙니다.</p>`;
   }
 
   /* ── 영상 (앱 안에서 바로 재생) ─────────── */
   function openVideoSheet(id, title) {
-    const v = hotVideos().find(x => x.id === id) || { id, title: title || '영상', ch: '빛든 유튜브' };
+    const v = hotVideos().find(x => x.id === id) || missionVideos().find(x => x.id === id) || { id, title: title || '영상', ch: '빛든 유튜브' };
     openSheet(`
       <div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
@@ -2424,8 +2527,6 @@
         <p class="set-note">${last ? `최근 들은 찬양 · ${esc(last.title)} (${relDate(last.date)})` : '찬양 탭에서 빛든강 찬양을 들어 보세요.'}</p>
       </div>
 
-      ${rankBlockHtml()}
-
       <div class="set-block">
         <b>바로 가기</b>
         <div class="menu my-menu">
@@ -2439,14 +2540,13 @@
   function openMy(replace) {
     if (replace && sheetStack.length) replaceSheet(mySheetHtml());
     else openSheet(mySheetHtml());
-    rankEnsure(false);
   }
 
   /* ── 🏆 성경 읽기 순위 (2026-12-17) ──────────
      등수는 여러 사람의 '읽은 장 수'를 모아 매기므로 공용 저장소(Supabase)에 모읍니다.
      · 보내는 것: 이 기기에서 만든 무작위 ID, 내가 정한 닉네임, 읽은 장 수 — 세 가지뿐
      · 받는 것: 읽은 장이 많은 순서 (1·2·3등 닉네임만 앱에 공개)
-     MY 화면을 열면 나의 순위와 1·2·3등이 바로 보이고, 닉네임 변경은 [닉네임 바꾸기]에서 합니다. */
+     홈(책소개 배너 바로 위)을 열면 나의 순위와 1·2·3등이 바로 보이고, 닉네임 변경은 순위 카드를 눌러 엽니다. */
   const RANK = {
     url: 'https://trzmrnfgyhqzpvvoqkii.supabase.co',
     key: 'sb_publishable_NufLj2sQnZShA0_uh-YX7g_Ea2mw6iM',
@@ -2481,7 +2581,7 @@
     const rows = await res.json();
     return (Array.isArray(rows) ? rows : []).some(r => String(r.id || '') !== String(exceptId || ''));
   }
-  /* 별명 저장 — 처음 화면과 MY의 [닉네임 바꾸기]가 함께 씁니다. */
+  /* 별명 저장 — 처음 화면과 홈 순위 카드의 [닉네임 바꾸기]가 함께 씁니다. */
   async function saveNick(raw, opts) {
     const o = opts || {};
     const next = cleanNick(raw);
@@ -2568,8 +2668,8 @@
     });
   }
   function refreshRankViews() {
-    const box = document.getElementById('myRankBox');
-    if (box) box.outerHTML = rankBlockHtml();
+    const box = document.getElementById('homeRankBox');
+    if (box) box.outerHTML = rankHomeHtml();
     const det = document.getElementById('rankDetail');
     if (!det) return;
     /* 순위를 불러오는 사이에 닉네임을 고쳐 쓰고 있으면 화면을 갈아 끼우지 않습니다(입력이 지워지지 않게) */
@@ -2595,6 +2695,51 @@
       <span class="rt3-n">${esc(r.nick || '익명')}</span>
       <span class="rt3-c">${won(r.chapters)}장</span>
     </div>`).join('');
+  }
+  /* ── 홈 성경 읽기 순위 (2026-12-21 MY에서 홈으로 이동) ──
+     왼쪽: 나의 순위 카드 · 오른쪽: 1·2·3위 가로 3장(금·은·동 상장 테두리 + 훈장/왕관) */
+  function rankMedalSvg(n) {
+    if (n === 1) {
+      return `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M3.2 8.4 7 12l5-7.6L17 12l3.8-3.6-1.5 10.1a1.2 1.2 0 0 1-1.2 1H5.9a1.2 1.2 0 0 1-1.2-1L3.2 8.4Z" fill="currentColor"/><circle cx="12" cy="4.5" r="1.5" fill="currentColor"/><circle cx="3.1" cy="8.4" r="1.2" fill="currentColor"/><circle cx="20.9" cy="8.4" r="1.2" fill="currentColor"/><path d="M5.6 19.6h12.8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+    }
+    return `<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false"><path d="M8 2.6 10.7 8M16 2.6 13.3 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/><circle cx="12" cy="14.3" r="7.2" fill="currentColor"/><circle cx="12" cy="14.3" r="4.9" fill="none" stroke="#fff" stroke-opacity=".72" stroke-width="1"/><text x="12" y="17.4" text-anchor="middle" font-size="8.2" font-weight="900" fill="#fff">${n}</text></svg>`;
+  }
+  function rankHomeHtml() {
+    const rows = RANK.rows;
+    const loading = rows === null;
+    const me = rankMine();
+    const top = (rows || []).slice(0, RANK_TOP);
+    const cards = [0, 1, 2].map(i => {
+      const r = top[i];
+      const cls = `hx-rt r${i + 1}${(!r && loading) ? ' loading' : ''}${(!r && !loading) ? ' empty' : ''}`;
+      if (!r) {
+        return `<button class="${cls}" type="button" data-act="rank" aria-label="${i + 1}위 · ${loading ? '불러오는 중' : '아직 비어 있어요'}">
+          <span class="hx-rt-medal" aria-hidden="true">${rankMedalSvg(i + 1)}</span>
+          <span class="hx-rt-rank">${i + 1}위</span>
+          <span class="hx-rt-nick">${loading ? '…' : '빈 자리'}</span>
+          <span class="hx-rt-ch">${loading ? '&nbsp;' : '도전!'}</span>
+        </button>`;
+      }
+      const nick = esc(r.nick || '익명');
+      return `<button class="${cls}" type="button" data-act="rank" aria-label="${i + 1}위 ${nick} ${won(r.chapters)}장 · 성경 읽기 순위 보기">
+        <span class="hx-rt-medal" aria-hidden="true">${rankMedalSvg(i + 1)}</span>
+        <span class="hx-rt-rank">${i + 1}위</span>
+        <span class="hx-rt-nick">${nick}</span>
+        <span class="hx-rt-ch">${won(r.chapters)}장</span>
+      </button>`;
+    }).join('');
+    return `<section class="hx-rank" id="homeRankBox" aria-label="성경 읽기 순위">
+      <div class="hx-rank-cap"><b>🏆 성경 읽기 순위</b><span>${(RANK.err && loading) ? '불러오지 못했어요' : '읽은 장 수 누적'}</span></div>
+      <div class="hx-rank-grid">
+        <button class="hx-rm" type="button" data-act="rank" aria-label="나의 순위 · 내 순위 안내와 닉네임 바꾸기">
+          <span class="hx-rm-k">나의 순위</span>
+          <span class="hx-rm-rank">${me.rank ? me.rank + '위' : (loading ? '…' : '—')}</span>
+          <span class="hx-rm-nick">${esc(myNick())}</span>
+          <span class="hx-rm-ch">${loading ? (RANK.err ? '순위 불러오기 실패' : '불러오는 중…') : won(me.chs) + '장' + (me.pct ? ' · 상위 ' + me.pct + '%' : '')}</span>
+        </button>
+        <div class="hx-rt-row">${cards}</div>
+      </div>
+    </section>`;
   }
   function rankBlockHtml() {
     const me = rankMine();
@@ -2772,7 +2917,7 @@
       case 'my': openMy(); break;
       case 'welcome-skip': {
         S.nickSet = true; saveNow(); closeWelcome();
-        toast('나중에 MY → 닉네임 바꾸기에서 별명을 정할 수 있어요', 3200);
+        toast('나중에 홈 성경 읽기 순위에서 별명을 정할 수 있어요', 3200);
         break;
       }
       case 'rank': openRank(); break;
@@ -2893,7 +3038,6 @@
         break;
       }
       case 'videos-all': openVideosAll(); break;
-      case 'mission-open': openMissionSheet(d.id); break;
       case 'widget-help': openWidgetHelp(); break;
       case 'prayer-new': {
         const title = d.title || '';
@@ -3245,7 +3389,7 @@
         if (btn) btn.disabled = false;
         if (!r.ok) { welcomeError(r.msg); if (inp) { inp.focus(); inp.select(); } return; }
         closeWelcome();
-        toast(`‘${r.nick}’님, 반갑습니다 · MY에서 언제든 바꿀 수 있어요`, 3200);
+        toast(`‘${r.nick}’님, 반갑습니다 · 홈 순위에서 언제든 바꿀 수 있어요`, 3200);
         rankEnsure(true);
       }).catch(() => {
         if (btn) btn.disabled = false;
@@ -3435,12 +3579,16 @@
   /* ── 도서관 — 정통 기독교 고전 · 간증 · 성경해석 · 기독교 위인전 ───────── */
   const LIB_CATS = [
     { id: 'all', label: '전체', emoji: '📚' },
-    { id: 'classic', label: '고전', emoji: '🏛' },
-    { id: 'testimony', label: '간증', emoji: '🕯' },
-    { id: 'bible', label: '성경해석·묵상', emoji: '📖' },
-    { id: 'biography', label: '기독교 위인', emoji: '🎖' }
+    { id: 'people', label: '인물', emoji: '🎖' },
+    { id: 'bible', label: '성경(주석)', emoji: '📖' },
+    { id: 'faith', label: '신앙', emoji: '🕯' },
+    { id: 'kids', label: '어린이도서', emoji: '🧸' }
   ];
-  const LIBRARY = (window.SMD_LIBRARY || []).concat(window.SMD_LIBRARY_IMPORTED || []);
+  /* 2026-12-21 갈래 개편 — 인물 · 성경(주석) · 신앙 · 어린이도서
+     기존 데이터의 cat(고전·간증·성경해석·위인)을 새 갈래로 옮깁니다. */
+  const LIB_CAT_MAP = { biography: 'people', bible: 'bible', classic: 'faith', testimony: 'faith' };
+  const LIBRARY = (window.SMD_LIBRARY || []).concat(window.SMD_LIBRARY_IMPORTED || [])
+    .map(b => Object.assign({}, b, { cat: LIB_CAT_MAP[b.cat] || b.cat }));
   let libFont = 17;
   try { libFont = Math.min(23, Math.max(15, +localStorage.getItem('smd.lib.font') || 17)); } catch (e) {}
   function libById(id) { return LIBRARY.find(b => b.id === id); }
@@ -3454,23 +3602,54 @@
     const c = libCatOf(b.cat);
     return `<span class="lib-cv-gen cat-${esc(b.cat)}"><em class="lib-cv-mark">✝</em><b>${esc(b.title)}</b><small>${esc(b.author)}</small><i>${c.emoji} ${esc(c.label)}</i></span>`;
   }
+  /* 어린이도서 — 출간된 빛든강 성경 이야기(현재 1~11권). 자료가 늘면 이 갈래에 그대로 쌓입니다. */
+  function kidsBooks() {
+    return (window.SMD_PUBLISH_BOOKS || []).slice().sort((a, b) => a.vol - b.vol)
+      .map(b => ({ vol: b.vol, title: b.title, cover: b.cover, url: b.url || 'https://litt.ly/bitdeungang', status: b.status || '', desc: HOME_BOOK_DESC[b.vol] || b.status || '' }));
+  }
+  function kidsShelfHtml() {
+    const books = kidsBooks();
+    if (!books.length) return EMPTY('🧸', '어린이도서를 준비하고 있습니다.');
+    return `<section class="kids-shelf" aria-label="어린이도서 · 빛든강 성경 이야기">
+      <div class="kids-head"><span class="pub-badge">🧸 어린이도서 · 빛든강 출판</span><h2>성경 이야기 1~${books.length}권</h2><p>아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북</p></div>
+      <div class="kids-grid">
+        ${books.map(b => `<a class="kid-card" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer" aria-label="${b.vol}권 ${esc(b.title)} 만나보기">
+          <span class="kid-cv"><img src="${esc(b.cover)}" alt="성경 이야기 ${b.vol}권 표지" loading="lazy" decoding="async"></span>
+          <span class="kid-txt">
+            <em>${b.vol}권</em>
+            <b>${esc(b.title)}</b>
+            <small>${esc(b.desc)}</small>
+            <span class="kid-go">만나보기 ›</span>
+          </span>
+        </a>`).join('')}
+      </div>
+      <p class="pub-note">책을 누르면 구매·소개 페이지가 새 창으로 열립니다 · 어린이도서는 이 갈래에 계속 쌓입니다</p>
+    </section>`;
+  }
   function pageLibrary(route) {
     const r = parseRoute();
     const id = r.p[1], sub = r.p[2];
     if (id && sub === 'read') return pageLibraryRead(r, id);
     if (id) return pageLibraryDetail(r, id);
-    const cat = r.q.get('cat') || 'all';
-    const list = cat === 'all' ? LIBRARY : LIBRARY.filter(b => b.cat === cat);
+    let cat = r.q.get('cat') || 'all';
+    if (!LIB_CATS.some(c => c.id === cat)) cat = 'all';
+    const kids = kidsBooks();
+    const list = cat === 'all' ? LIBRARY : (cat === 'kids' ? [] : LIBRARY.filter(b => b.cat === cat));
+    const total = LIBRARY.length + kids.length;
+    const count = cat === 'all' ? total : (cat === 'kids' ? kids.length : list.length);
+    const note = cat === 'kids'
+      ? `${count}권 — 아이 눈높이 성경 이야기 · 누르면 소개·구매 페이지가 열립니다`
+      : `${count}권${cat === 'all' ? ' · 모두 ' + total + '권' : ''} — 책을 누르면 소개와 장 목차가 열립니다`;
     view.innerHTML = `
       <div class="page-head lib-head">
         <h1>📚 도서관</h1>
-        <p>정통 기독교 고전 · 간증 · 성경해석 · 위인전 — 한 장씩 차분히 읽는 신앙의 책장</p>
+        <p>인물 · 성경(주석) · 신앙 · 어린이도서 — 한 장씩 차분히 읽는 신앙의 책장</p>
       </div>
       <div class="lib-cats" role="tablist" aria-label="도서 갈래">
         ${LIB_CATS.map(c => `<button class="chip lib-chip ${cat === c.id ? 'on' : ''}" type="button" role="tab" aria-selected="${cat === c.id}" data-act="go" data-go="#/library${c.id === 'all' ? '' : '?cat=' + c.id}">${c.emoji} ${esc(c.label)}</button>`).join('')}
       </div>
-      <div class="lib-catnote">${list.length}권${cat === 'all' ? ' · 모두 ' + LIBRARY.length + '권' : ''} — 책을 누르면 소개와 장 목차가 열립니다</div>
-      <div class="lib-grid">
+      <div class="lib-catnote">${note}</div>
+      ${list.length ? `<div class="lib-grid">
         ${list.map(b => {
           const c = libCatOf(b.cat);
           return `<button class="lib-card" type="button" data-act="go" data-go="#/library/${esc(b.id)}">
@@ -3481,7 +3660,8 @@
             <small class="lib-card-p">${b.pages.length}장</small>
           </button>`;
         }).join('')}
-      </div>
+      </div>` : ''}
+      ${(cat === 'kids' || (cat === 'all' && kids.length)) ? `<div class="lib-kids-sec${cat === 'all' ? ' under' : ''}">${kidsShelfHtml()}</div>` : ''}
       <div class="notice lib-note" style="margin-top:14px">고전·간증·성경해석은 저작권 보호 기간이 지난 퍼블릭 도메인 작품을 바탕으로 빛든말씀이 새로 엮은 글이며, 위인전은 역사적 사실을 바탕으로 새로 쓴 이야기입니다. 삼둥올백 도서관에서 가져온 위인 이야기와 삽화에는 기독교 신앙 내용을 더해 각색했습니다.</div>`;
   }
 
@@ -3596,6 +3776,9 @@
     if (rk !== lastRouteKey) { lastRouteKey = rk; window.scrollTo(0, 0); }
     setTab(r.p);
     const key = r.p[0] || 'home';
+    /* 성경 읽기 화면은 66권 전권 순백(#FFFFFF) 배경 — 읽는 화면일 때만 body.reading */
+    document.body.classList.toggle('reading', key === 'bible');
+    if (key !== 'home' && typeof stopHomeBookRoll === 'function') stopHomeBookRoll();
     try {
       if (key === 'home' || !key) {
         ensureStatic().then(() => { if (parseRoute().p[0] === (r.p[0])) pageHome(); });
