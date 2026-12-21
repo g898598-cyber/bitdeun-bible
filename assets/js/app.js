@@ -904,7 +904,7 @@
         <button class="act ${bm ? 'on' : ''}" type="button" data-act="toggle-bm" data-b="${b}" data-c="${c}" data-v="${v}"><span class="ai">${bm ? '★' : '☆'}</span>북마크</button>
         <button class="act ${note ? 'on' : ''}" type="button" data-act="note-edit" data-b="${b}" data-c="${c}" data-v="${v}"><span class="ai">✎</span>메모</button>
         <button class="act" type="button" data-act="copy-verse" data-b="${b}" data-c="${c}" data-v="${v}"><span class="ai">⧉</span>복사</button>
-        <button class="act" type="button" data-act="card" data-b="${b}" data-c="${c}" data-v="${v}"><span class="ai">🖼</span>말씀카드</button>
+        <button class="act" type="button" data-act="card" data-close="1" data-b="${b}" data-c="${c}" data-v="${v}"><span class="ai">🖼</span>말씀카드</button>
       </div>
       <div style="font-size:.76rem;font-weight:800;color:var(--ink-2);margin-bottom:7px">형광펜</div>
       <div class="hl-row">
@@ -1654,7 +1654,7 @@
     }
     view.innerHTML = `
       <div class="page-head" style="display:flex;align-items:center;gap:8px">
-        <button class="icon-btn" type="button" data-act="go" data-go="#/me" aria-label="뒤로">‹</button>
+        <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
         <div><h1 style="margin:0">${title}</h1></div>
       </div>
       ${inner}`;
@@ -1805,7 +1805,7 @@
       view.innerHTML = `
         <div class="page-head">
           <div style="display:flex;align-items:center;gap:8px">
-            <button class="icon-btn" type="button" data-act="go" data-go="#/me" aria-label="뒤로">‹</button>
+            <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
             <h1 style="margin:0">성경 퀴즈</h1>
           </div>
           <p>10문제로 오늘의 말씀을 되새겨 보세요</p>
@@ -1824,7 +1824,7 @@
       const pct = Math.round(st.score / st.items.length * 100);
       view.innerHTML = `
         <div class="page-head" style="display:flex;align-items:center;gap:8px">
-          <button class="icon-btn" type="button" data-act="go" data-go="#/me" aria-label="뒤로">‹</button>
+          <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
           <div><h1 style="margin:0">퀴즈 결과</h1><p style="margin:2px 0 0">${st.items.length}문제 중 ${st.score}문제 정답</p></div>
         </div>
         <div class="card quiz-score">
@@ -1850,7 +1850,7 @@
     view.innerHTML = `
       <div class="page-head">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <button class="icon-btn" type="button" data-act="go" data-go="#/quiz" aria-label="퀴즈 그만두기">‹</button>
+          <button class="icon-btn" type="button" data-act="quiz-quit" aria-label="퀴즈 그만두기">‹</button>
           <h1 style="margin:0;flex:1">문제 ${st.idx + 1} / ${st.items.length}</h1>
           <span style="font-size:.8rem;font-weight:800;color:var(--gold-dark)">정답 ${st.score}</span>
         </div>
@@ -1906,7 +1906,7 @@
     view.innerHTML = `
       <div class="page-head">
         <div style="display:flex;align-items:center;gap:8px">
-          <button class="icon-btn" type="button" data-act="go" data-go="#/home" aria-label="뒤로">‹</button>
+          <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
           <h1 style="margin:0">말씀카드</h1>
         </div>
         <p>${cardRefLabel()} · 개역한글</p>
@@ -2709,6 +2709,20 @@
   function handleAction(act, el, ev) {
     const d = el.dataset;
     switch (act) {
+      /* 2026-12-21 대표님 지시 — 뒤로가기(`<`·폰 백버튼)는 항상 '왔던 길'(직전 화면)로 복귀.
+         앱 안에 돌아갈 기록이 있으면 history.back(), 바로 열었을 때만 부모 화면으로. */
+      case 'back': {
+        if (history.length > 1) { history.back(); break; }
+        const h = location.hash || '';
+        go(h.indexOf('#/me/') === 0 ? '#/me' : '#/home');
+        break;
+      }
+      case 'quiz-quit': {
+        /* 퀴즈 그만두기 — 퀴즈 상태를 지우고 직전 화면(왔던 길)으로. 바로 열었으면 퀴즈 첫 화면으로. */
+        quizState = null;
+        if (history.length > 1) history.back(); else go('#/quiz');
+        break;
+      }
       case 'go': {
         if (d.close) {
           if (sheetStack.length) { pendingGo = d.go; closeSheet(); }
