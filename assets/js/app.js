@@ -3131,6 +3131,7 @@
         break;
       }
       case 'lib-page': { libSetPage(+d.p || 1); break; }
+      case 'lib-toc': { const rr = parseRoute(); if (rr.p[1]) openLibTocSheet(rr.p[1]); break; }
       case 'lib-audio': { toast('오디오북을 준비 중이에요. 곧 들으실 수 있어요! 🙏', 2800); break; }
       case 'card-bg': cardState.bg = +d.i; renderCardPage(); break;
       case 'card-random': {
@@ -3773,18 +3774,29 @@
     i = Math.min(i, total);
     const idx = i - 1, pg = b.pages[idx], pct = Math.round((i / total) * 100), c = libCatOf(b.cat);
     const fig = pg.img ? `<figure class="lib-fig"><img src="${esc(pg.img.src)}" alt="${esc(pg.img.alt || pg.h)}" loading="lazy" decoding="async">${pg.img.cap ? `<figcaption>${esc(pg.img.cap)}</figcaption>` : ''}</figure>` : '';
+    const front = i === 1 ? `<div class="lib-front">
+          <div class="lib-front-cat">${c.emoji} ${esc(c.label)} · 빛든말씀 도서관</div>
+          <div class="lib-front-title">『${esc(b.title)}』</div>
+          ${b.subtitle ? `<div class="lib-front-sub">${esc(b.subtitle)}</div>` : ''}
+          <div class="lib-front-au">${esc(b.author)}</div>
+          <div class="lib-front-meta">${esc(b.era || '')}${b.era ? ' · ' : ''}전체 ${total}장</div>
+          <button class="btn btn-sm lib-front-toc" type="button" data-act="lib-toc">차례 보기 ›</button>
+        </div>
+        <div class="lib-front-rule" aria-hidden="true"></div>` : '';
     view.innerHTML = `
       <div class="lib-rtop lib-reader-top">
         <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
         <div class="lib-rtitle"><b>${esc(b.title)}</b><small>${esc(pg.h)}</small></div>
         <div class="lib-rfont">
+          <button type="button" class="lib-toc-btn" data-act="lib-toc" aria-label="차례 열기">차례</button>
           <button type="button" data-act="lib-font" data-d="-1" aria-label="글씨 작게">A−</button>
           <button type="button" data-act="lib-font" data-d="1" aria-label="글씨 크게">A＋</button>
         </div>
       </div>
       <div class="lib-prog" role="progressbar" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${i}" aria-label="읽기 진행률"><i style="width:${pct}%"></i><span>${i} / ${total} · ${pct}%</span></div>
       <article class="card lib-page" style="font-size:${libFont}px">
-        <div class="lib-pmeta">${c.emoji} ${esc(c.label)} · ${esc(b.title)}</div>
+        ${front}
+        ${i === 1 ? '' : `<div class="lib-pmeta">${c.emoji} ${esc(c.label)} · ${esc(b.title)}</div>`}
         <h2>${esc(pg.h)}</h2>
         ${fig}
         <div class="lib-ptext">${(pg.p || []).map(x => `<p>${esc(x)}</p>`).join('')}</div>
@@ -3799,6 +3811,30 @@
         <button class="btn btn-sm" type="button" data-act="go" data-go="#/library/${esc(b.id)}">${idx === total - 1 ? '책 정보로' : '책 정보 · 목차'}</button>
       </div>
       <p class="lib-note">책을 다시 열면 1쪽부터 시작해요. A−/A+로 글씨 크기를 조절하고, ‹ 로 책 정보에 돌아갑니다.</p>`;
+  }
+
+  /* 리더 안쪽 '차례' 시트 — 어느 쪽에서든 책 제목·차례를 열어 장을 바로 고릅니다. */
+  function openLibTocSheet(id) {
+    const b = libById(id);
+    if (!b) return;
+    let cur = 1;
+    try {
+      const rr = parseRoute();
+      if (rr.p[1] && rr.p[2] === 'read') cur = Math.min(b.pages.length, Math.max(1, parseInt(rr.q.get('p'), 10) || 1));
+    } catch (e) {}
+    openSheet(`
+      <div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>『${esc(b.title)}』 · 차례</h2>
+      <p class="sub">${b.subtitle ? esc(b.subtitle) + ' · ' : ''}${esc(b.author)} · 전체 ${b.pages.length}장</p>
+      <ol class="lib-toc lib-toc-sheet">
+        ${b.pages.map((pg, k) => `<li><button type="button" class="${k + 1 === cur ? 'cur' : ''}" data-act="go" data-go="#/library/${esc(b.id)}/read?p=${k + 1}" data-close="1"><i>${k + 1}</i><span>${esc(pg.h)}</span></button></li>`).join('')}
+      </ol>
+      <div class="today-actions">
+        <button class="btn btn-sm" type="button" data-act="go" data-go="#/library/${esc(b.id)}" data-close="1">책 정보로</button>
+        <button class="btn btn-sm" type="button" data-act="go" data-go="#/library/${esc(b.id)}/read?p=${cur}" data-close="1">지금 쪽으로</button>
+      </div>
+    `);
   }
 
   /* 페이지 넘김은 history를 쌓지 않습니다(replaceState) — 그래서 ‹ 를 한 번 누르면 곧바로 책 정보로 돌아갑니다. */
