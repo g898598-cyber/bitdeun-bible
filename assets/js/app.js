@@ -3749,7 +3749,6 @@
             <span class="lib-card-cat">${c.emoji} ${esc(c.label)}</span>
             <b class="lib-card-t">${esc(b.title)}</b>
             <small class="lib-card-a">${esc(b.author)}</small>
-            <small class="lib-card-p">${b.pages.length}장</small>
           </button>`;
         }).join('')}
       </div>` : ''}
@@ -3774,7 +3773,7 @@
             <h1>${esc(b.title)}</h1>
             ${b.subtitle ? `<p class="lib-dsub">${esc(b.subtitle)}</p>` : ''}
             <p class="lib-dau">${esc(b.author)}</p>
-            <p class="lib-dera">${esc(b.era)} · ${b.pages.length}장</p>
+            <p class="lib-dera">${esc(b.era)}</p>
             <div class="lib-dacts">
               <button class="btn btn-primary" type="button" data-act="go" data-go="#/library/${esc(b.id)}/read">▶ 읽기 시작</button>
               <button class="btn" type="button" data-act="lib-audio">🎧 오디오북 듣기</button>
@@ -3791,7 +3790,7 @@
         ${b.eraNote ? `<section class="card lib-sec"><h2>시대적 배경</h2><p>${esc(b.eraNote)}</p></section>` : ''}
         ${b.faithNote ? `<section class="card lib-sec lib-faith"><h2>✝ 믿음의 발자취</h2><p>${esc(b.faithNote)}</p></section>` : ''}
         <section class="card lib-sec">
-          <h2>수록된 장 <small>${b.pages.length}장</small></h2>
+          <h2>수록된 장</h2>
           <ol class="lib-toc">
             ${b.pages.map((pg, i) => `<li><button type="button" data-act="go" data-go="#/library/${esc(b.id)}/read?p=${i + 1}"><i>${i + 1}</i><span>${esc(pg.h)}</span></button></li>`).join('')}
           </ol>
@@ -3815,13 +3814,14 @@
     if (isNaN(i) || i < 1) i = 1;
     i = Math.min(i, total);
     const idx = i - 1, pg = b.pages[idx], pct = Math.round((i / total) * 100), c = libCatOf(b.cat);
-    const fig = pg.img ? `<figure class="lib-fig"><img src="${esc(pg.img.src)}" alt="${esc(pg.img.alt || pg.h)}" loading="lazy" decoding="async">${pg.img.cap ? `<figcaption>${esc(pg.img.cap)}</figcaption>` : ''}</figure>` : '';
+    const classicFig = !!(pg.img && (pg.img.cls === 'classic' || /\/library\/classic\//.test(pg.img.src || '')));
+    const fig = pg.img ? `<figure class="lib-fig${classicFig ? ' lib-fig--classic' : ''}"><img src="${esc(pg.img.src)}" alt="${esc(pg.img.alt || pg.h)}" loading="lazy" decoding="async">${pg.img.cap ? `<figcaption>${esc(pg.img.cap)}</figcaption>` : ''}</figure>` : '';
     const front = i === 1 ? `<div class="lib-front">
           <div class="lib-front-cat">${c.emoji} ${esc(c.label)} · 빛든말씀 도서관</div>
           <div class="lib-front-title">『${esc(b.title)}』</div>
           ${b.subtitle ? `<div class="lib-front-sub">${esc(b.subtitle)}</div>` : ''}
           <div class="lib-front-au">${esc(b.author)}</div>
-          <div class="lib-front-meta">${esc(b.era || '')}${b.era ? ' · ' : ''}전체 ${total}장</div>
+          <div class="lib-front-meta">${esc(b.era || '')}</div>
           <button class="btn btn-sm lib-front-toc" type="button" data-act="lib-toc">차례 보기 ›</button>
         </div>
         <div class="lib-front-rule" aria-hidden="true"></div>` : '';
@@ -3835,13 +3835,14 @@
           <button type="button" data-act="lib-font" data-d="1" aria-label="글씨 크게">A＋</button>
         </div>
       </div>
-      <div class="lib-prog" role="progressbar" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${i}" aria-label="읽기 진행률"><i style="width:${pct}%"></i><span>${i} / ${total} · ${pct}%</span></div>
+      <div class="lib-prog" role="progressbar" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${i}" aria-label="읽기 진행률"><i style="width:${pct}%"></i><span>${pct}%</span></div>
       <article class="card lib-page" style="font-size:${libFont}px">
         ${front}
         ${i === 1 ? '' : `<div class="lib-pmeta">${c.emoji} ${esc(c.label)} · ${esc(b.title)}</div>`}
         <h2>${esc(pg.h)}</h2>
         ${fig}
         <div class="lib-ptext">${(pg.p || []).map(x => `<p>${esc(x)}</p>`).join('')}</div>
+        <div class="lib-pnum" aria-hidden="true"><span>${i}</span></div>
         ${idx === total - 1 ? `<div class="lib-end"><b>— 끝 —</b><p>『${esc(b.title)}』를 끝까지 읽었습니다. 수고하셨습니다.</p></div>` : ''}
       </article>
       <div class="lib-rtools">
@@ -3868,7 +3869,7 @@
       <div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
       <h2>『${esc(b.title)}』 · 차례</h2>
-      <p class="sub">${b.subtitle ? esc(b.subtitle) + ' · ' : ''}${esc(b.author)} · 전체 ${b.pages.length}장</p>
+      <p class="sub">${b.subtitle ? esc(b.subtitle) + ' · ' : ''}${esc(b.author)}</p>
       <ol class="lib-toc lib-toc-sheet">
         ${b.pages.map((pg, k) => `<li><button type="button" class="${k + 1 === cur ? 'cur' : ''}" data-act="go" data-go="#/library/${esc(b.id)}/read?p=${k + 1}" data-close="1"><i>${k + 1}</i><span>${esc(pg.h)}</span></button></li>`).join('')}
       </ol>
@@ -3905,6 +3906,7 @@
     const key = r.p[0] || 'home';
     /* 성경 읽기 화면은 66권 전권 순백(#FFFFFF) 배경 — 읽는 화면일 때만 body.reading */
     document.body.classList.toggle('reading', key === 'bible');
+    document.body.classList.toggle('lib-reading', key === 'library');
     if (key !== 'home' && typeof stopHomeBookRoll === 'function') stopHomeBookRoll();
     try {
       if (key === 'home' || !key) {
