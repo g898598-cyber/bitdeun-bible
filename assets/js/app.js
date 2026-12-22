@@ -604,7 +604,12 @@
       { to: '#/news', label: '교계·핫이슈', ic: 'news', cls: 'q-news' },
       { to: '#/mission', label: '선교이야기', ic: 'mission', cls: 'q-mission' }
     ];
+    /* 2026-12-22 v4 A안(#81299): 6버튼을 맨 위로, 오늘의 말씀은 그 아래 넉넉하게 — 순서 교체 */
     view.innerHTML = `<div class="hx">
+
+      <section class="hx-quick" aria-label="주요 메뉴">
+        ${tiles.map(t => `<button class="hx-q ${t.cls}" type="button" data-act="go" data-go="${t.to}"><span class="hx-q-ic" aria-hidden="true">${ICON[t.ic]}</span><span class="hx-q-t">${t.label}</span></button>`).join('')}
+      </section>
 
       ${item ? `<section class="hx-verse">
         <div class="hx-vhead">
@@ -620,10 +625,6 @@
         </div>
       </section>
       <div class="hx-hr"></div>` : ''}
-
-      <section class="hx-quick" aria-label="주요 메뉴">
-        ${tiles.map(t => `<button class="hx-q ${t.cls}" type="button" data-act="go" data-go="${t.to}"><span class="hx-q-ic" aria-hidden="true">${ICON[t.ic]}</span><span class="hx-q-t">${t.label}</span></button>`).join('')}
-      </section>
 
       ${rankHomeHtml()}
 
