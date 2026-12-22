@@ -3378,7 +3378,7 @@
         pageQuiz(); break;
       }
       case 'lib-font': {
-        libFont = Math.min(23, Math.max(15, libFont + (+d.d || 0)));
+        libFont = Math.min(23, Math.max(11, libFont + (+d.d || 0)));
         try { localStorage.setItem('smd.lib.font', String(libFont)); } catch (e) {}
         render();
         break;
@@ -3843,8 +3843,8 @@
   const LIB_CAT_MAP = { biography: 'people', bible: 'bible', classic: 'faith', testimony: 'faith' };
   const LIBRARY = (window.SMD_LIBRARY || []).concat(window.SMD_LIBRARY_IMPORTED || [])
     .map(b => Object.assign({}, b, { cat: LIB_CAT_MAP[b.cat] || b.cat }));
-  let libFont = 17;
-  try { libFont = Math.min(23, Math.max(15, +localStorage.getItem('smd.lib.font') || 17)); } catch (e) {}
+  let libFont = 13;
+  try { libFont = Math.min(23, Math.max(11, +localStorage.getItem('smd.lib.font') || 13)); } catch (e) {}
   function libById(id) { return LIBRARY.find(b => b.id === id); }
   function libCatOf(cat) { return LIB_CATS.find(c => c.id === cat) || LIB_CATS[0]; }
   function libThemeOf(b) {
@@ -4150,15 +4150,6 @@
     const idx = i - 1, pg = b.pages[idx], pct = Math.round((i / total) * 100), c = libCatOf(b.cat);
     const classicFig = !!(pg.img && (pg.img.cls === 'classic' || /\/library\/classic\//.test(pg.img.src || '')));
     const fig = pg.img ? `<figure class="lib-fig${classicFig ? ' lib-fig--classic' : ''}"><img src="${esc(pg.img.src)}" alt="${esc(pg.img.alt || pg.h)}" loading="lazy" decoding="async">${pg.img.cap ? `<figcaption>${esc(pg.img.cap)}</figcaption>` : ''}</figure>` : '';
-    const front = i === 1 ? `<div class="lib-front">
-          <div class="lib-front-cat">${c.emoji} ${esc(c.label)} · 빛든말씀 도서관</div>
-          <div class="lib-front-title">『${esc(b.title)}』</div>
-          ${b.subtitle ? `<div class="lib-front-sub">${esc(b.subtitle)}</div>` : ''}
-          <div class="lib-front-au">${esc(b.author)}</div>
-          <div class="lib-front-meta">${esc(b.era || '')}</div>
-          <button class="btn btn-sm lib-front-toc" type="button" data-act="lib-toc">차례 보기 ›</button>
-        </div>
-        <div class="lib-front-rule" aria-hidden="true"></div>` : '';
     view.innerHTML = `
       <div class="lib-rtop lib-reader-top">
         <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
@@ -4171,7 +4162,6 @@
       </div>
       <div class="lib-prog" role="progressbar" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${i}" aria-label="읽기 진행률"><i style="width:${pct}%"></i><span>${pct}%</span></div>
       <article class="card lib-page" style="font-size:${libFont}px">
-        ${front}
         ${i === 1 ? '' : `<div class="lib-pmeta">${c.emoji} ${esc(c.label)} · ${esc(b.title)}</div>`}
         <h2>${esc(pg.h)}</h2>
         ${fig}
@@ -4241,6 +4231,7 @@
     /* 성경 읽기 화면은 66권 전권 순백(#FFFFFF) 배경 — 읽는 화면일 때만 body.reading */
     document.body.classList.toggle('reading', key === 'bible');
     document.body.classList.toggle('lib-reading', key === 'library');
+    document.body.classList.toggle('lib-reader', key === 'library' && r.p[2] === 'read');
     if (key !== 'home' && typeof stopHomeBookRoll === 'function') stopHomeBookRoll();
     try {
       if (key === 'home' || !key) {

@@ -1676,18 +1676,8 @@ body.reading .oneline{background:#FFFFFF}
   .hcb-rule{margin:.9cqw 0 .3cqw}
 }
 
-/* ── 도서관 리더 — 책 제목·차례(1쪽 앞머리 + 상단 차례 버튼) (2026-12-21 #78319) ── */
+/* ── 도서관 리더 — 상단 차례 버튼 (2026-12-21 #78319) · 중복 앞머리 박스(.lib-front)는 2026-12-22 #81154 로 전면 삭제 ── */
 .lib-rfont .lib-toc-btn{min-width:42px;padding:0 8px;font-size:.74rem;font-weight:800;letter-spacing:-.01em;color:#6F4A0E;background:var(--gold-soft);border-color:#DFC294}
-.lib-front{margin:2px 0 14px;padding:16px 14px 14px;text-align:center;border-radius:14px;
-  background:linear-gradient(180deg,#FFFDF7 0%,#FBF2DE 100%);border:1px solid #E7D3AC;
-  box-shadow:inset 0 0 0 3px #FFFDF7,inset 0 0 0 4px rgba(185,143,59,.35)}
-.lib-front-cat{font-size:.66rem;font-weight:800;letter-spacing:.06em;color:#8A6420}
-.lib-front-title{margin-top:7px;font-family:var(--serif);font-size:1.34em;font-weight:700;letter-spacing:-.02em;line-height:1.32;color:#2C2116;word-break:keep-all}
-.lib-front-sub{margin-top:2px;font-size:.92em;font-weight:700;color:#6F4A0E;letter-spacing:-.02em}
-.lib-front-au{margin-top:5px;font-size:.86em;color:#4A3A26;font-weight:700}
-.lib-front-meta{margin-top:2px;font-size:.72em;color:var(--ink-3)}
-.lib-front-toc{margin-top:10px;min-height:40px;padding:0 16px;font-weight:800;border-color:#DCC294;background:#fff;color:#6F4A0E}
-.lib-front-rule{height:1px;margin:0 6px 14px;background:linear-gradient(90deg,transparent,#DCC294 20%,#DCC294 80%,transparent)}
 .lib-toc-sheet{margin:6px 0 12px}
 .lib-toc-sheet li button.cur{background:var(--gold-soft);border-radius:9px;font-weight:800;color:#5A3C08}
 
@@ -1722,28 +1712,38 @@ body{background:#FFFFFF}
    ═══════════════════════════════════════════════════════════ */
 body.lib-reading{background:#FFFFFF}
 body.lib-reading .topbar{background:#FFFFFF}
-.lib-reading .lib-page{background:#FFFFFF;border:1px solid #E7E2D8;border-radius:3px;box-shadow:0 1px 3px rgba(50,40,25,.05);padding:20px 14px 12px;margin:0 0 12px}
-.lib-reading .lib-page h2{font-family:var(--serif);font-size:1.24em;margin:0 0 12px;line-height:1.34;letter-spacing:-.02em;color:#231C14;font-weight:700}
-.lib-reading .lib-page h2::after{content:"";display:block;width:28px;height:2px;margin-top:8px;background:#B99A63;border-radius:2px}
-.lib-reading .lib-pmeta{color:#8A6A32}
-.lib-reading .lib-ptext p{font-family:var(--serif);line-height:1.62;margin:0 0 .58em;color:#2C261E;word-break:keep-all;letter-spacing:-.003em}
+/* 2026-12-22 #81154·#81168 깔끔 개편 — 중복 박스 삭제 · 삽화 아담·밝게 제목 아래 맨 위 · 한 장이 폰 한 화면에 쏙 */
+@media (max-width:719px){.lib-reader .view{padding-top:4px}}
+.lib-reading .lib-reader-top{margin:0 0 4px;gap:6px}
+.lib-reading .lib-rtitle b{font-size:.92rem}
+.lib-reading .lib-rtitle small{font-size:.68rem}
+.lib-reading .lib-page{background:#FFFFFF;border:1px solid #E7E2D8;border-radius:3px;box-shadow:0 1px 3px rgba(50,40,25,.05);padding:7px 12px 4px;margin:0 0 5px}
+.lib-reading .lib-page h2{font-family:var(--serif);font-size:1.24em;margin:0 0 2px;line-height:1.26;letter-spacing:-.02em;color:#231C14;font-weight:700}
+.lib-reading .lib-page h2::after{content:"";display:block;width:22px;height:2px;margin-top:2px;background:#B99A63;border-radius:2px}
+.lib-reading .lib-pmeta{font-size:.6rem;line-height:1.3;margin:0 0 1px;color:#8A6A32}
+.lib-reading .lib-ptext p{font-family:var(--serif);font-size:1em;line-height:1.4;margin:0 0 .24em;color:#2C261E;word-break:keep-all;letter-spacing:-.003em}
 .lib-reading .lib-ptext p:last-child{margin-bottom:0}
 .lib-pnum{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0 2px;font-family:var(--serif);font-size:.74rem;color:#8C8375;letter-spacing:.08em}
 .lib-pnum::before,.lib-pnum::after{content:"";width:22px;height:1px;background:#E3DED3}
 .lib-pnum span{font-variant-numeric:tabular-nums}
-.lib-reading .lib-front{background:#FFFFFF;border:1px solid #E7DFCF;border-radius:3px;box-shadow:none}
-.lib-reading .lib-front-title{color:#1F1912}
-.lib-reading .lib-prog{background:#F4F1EA;height:18px}
+.lib-reading .lib-pnum{margin:3px 0 0;font-size:.58rem}
+.lib-reading .lib-prog{background:#F4F1EA;height:15px;margin:0 0 4px}
+.lib-reading .lib-prog span{font-size:.56rem;line-height:1}
 .lib-reading .lib-prog i{background:linear-gradient(90deg,#C9A563,#8C6A2E)}
 .lib-reading .lib-prog span{color:#5A4A2C}
-.lib-reading .lib-end{border-top-color:#E7E1D5}
+.lib-reading .lib-end{border-top-color:#E7E1D5;margin-top:10px;padding-top:8px}
 .lib-card-p{display:none}
-/* 클래식 액자 삽화 — 16:9 · 모바일 높이 180~210px · 앤티크 종이 프레임 + 캡션 */
-.lib-fig--classic{max-width:386px;margin:2px auto 16px;padding:5px 5px 0;border-radius:5px;background:linear-gradient(165deg,#FBF5E8,#F2E7D2);border:1px solid #D9C098;box-shadow:0 2px 8px rgba(96,66,36,.16),inset 0 0 0 2px #FFFBF2,inset 0 0 0 3px #DFCBAB}
-.lib-fig--classic img{border-radius:2px;border:1px solid #C8AE84;aspect-ratio:16/9;object-fit:cover;height:auto}
-.lib-fig--classic figcaption{font-family:var(--serif);font-size:.72rem;color:#6C553B;padding:5px 8px 6px;text-align:center;line-height:1.5;letter-spacing:-.01em}
-.lib-fig--classic figcaption::before{content:"❧ ";color:#B08A4C}
+/* 리더 삽화 — 제목 바로 아래 맨 위 · 높이 150px 아담 · 밝기 보정 · 종이 액자 + 슬림 캡션 */
+.lib-reading .lib-fig,
+.lib-reading .lib-fig--classic{max-width:300px;margin:2px auto 4px;padding:3px 3px 0;border-radius:8px;overflow:hidden;background:linear-gradient(165deg,#FCF7EC,#F3E9D4);border:1px solid #D9C098;box-shadow:0 1px 4px rgba(96,66,36,.14),inset 0 0 0 1px #FFFBF2,inset 0 0 0 2px #E2CFAF}
+.lib-reading .lib-fig img{display:block;width:auto;height:150px;max-width:100%;max-height:150px;margin:0 auto;object-fit:cover;object-position:center;border-radius:5px;border:1px solid #C8AE84;filter:brightness(1.12) saturate(1.06)}
+.lib-reading .lib-fig figcaption,
+.lib-reading .lib-fig--classic figcaption{font-family:var(--serif);font-size:.6rem;color:#6C553B;padding:2px 4px 2px;text-align:center;line-height:1.28;letter-spacing:-.01em}
+.lib-reading .lib-fig--classic figcaption::before{content:"❧ ";color:#B08A4C}
 @media (min-width:720px){
-  .lib-reading .lib-page{padding:30px 38px 16px;max-width:640px;margin-left:auto;margin-right:auto}
-  .lib-reading .lib-fig--classic{margin:4px auto 20px}
+  .lib-reading .lib-page{padding:24px 34px 14px;max-width:600px;margin-left:auto;margin-right:auto}
+  .lib-reading .lib-fig,
+  .lib-reading .lib-fig--classic{max-width:340px;margin:4px auto 10px}
+  .lib-reading .lib-fig img{height:auto;max-height:170px}
+  .lib-reading .lib-ptext p{font-size:1.12em;line-height:1.55}
 }
