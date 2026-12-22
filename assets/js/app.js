@@ -2089,8 +2089,30 @@
     b: null, c: null, verses: [], idx: 0, playing: false,
     rate: 1, autoNext: true, follow: true,
     baseSec: 0, verseStart: 0, ticker: null, watchdog: null, token: 0, autostart: false, warned: false,
-    engine: 'auto', audio: null, chunkList: [], chunkI: 0, proxyTried: false, warnShown: false, audioFail: ''
+    engine: 'auto', audio: null, chunkList: [], chunkI: 0, proxyTried: false, warnShown: false, audioFail: '',
+    drama: false, dur: 0, pendingSeek: 0, pendingRatio: 0, lastPosSave: 0, dramaWarnShown: false
   };
+  /* 잠언 1~31장은 일레븐랩스 드라마바이블 MP3(assets/audio/proverbs/pro_XX.mp3)로 재생합니다.
+     원본 파일은 192kbps 모노 → 64kbps 모노(44.1kHz)로 다시 압축해 가볍게 넣었습니다. */
+  const PRO_DRAMA_DIR = 'assets/audio/proverbs/';
+  const PRO_POS_KEY = 'smd.proPos.v1';
+  function proDramaUrl(b, c) {
+    return (b === 'pro' && c >= 1 && c <= 31) ? (PRO_DRAMA_DIR + 'pro_' + pad(c) + '.mp3') : '';
+  }
+  function proPosLoad() {
+    try { const m = JSON.parse(localStorage.getItem(PRO_POS_KEY) || '{}'); return (m && typeof m === 'object') ? m : {}; }
+    catch (e) { return {}; }
+  }
+  function proPosSave(c, sec) {
+    if (!c) return;
+    const m = proPosLoad();
+    if (sec > 3) m[c] = Math.round(sec * 10) / 10; else delete m[c];
+    try { localStorage.setItem(PRO_POS_KEY, JSON.stringify(m)); } catch (e) {}
+  }
+  function proPosClear(c) {
+    const m = proPosLoad();
+    if (c && (c in m)) { delete m[c]; try { localStorage.setItem(PRO_POS_KEY, JSON.stringify(m)); } catch (e) {} }
+  }
   TTS.rate = S.ttsRate || 1;
   TTS.autoNext = S.ttsAuto !== false;
   TTS.follow = S.ttsFollow !== false;
@@ -2105,6 +2127,7 @@
     return `${pad(m)}:${pad(s)}`;
   }
   function ttsElapsed() {
+    if (TTS.drama) { const a = TTS.audio; return (a && isFinite(a.currentTime)) ? a.currentTime : 0; }
     if (!TTS.playing) return TTS.baseSec;
     const est = ttsEstimate(TTS.verses[TTS.idx] || '');
     const a = TTS.audio;
@@ -2114,7 +2137,12 @@
     return TTS.baseSec + Math.min(est, (Date.now() - TTS.verseStart) / 1000);
   }
   function ttsHost() { return $('#ttsHost'); }
+  function ttsDramaNowText() {
+    return `${BMAP[TTS.b] ? BMAP[TTS.b].name : ''} ${TTS.c || ''}장`;
+  }
   function ttsBarHtml() {
+    const isDrama = !!TTS.drama;
+    const now0 = isDrama ? esc(ttsDramaNowText()) : (TTS.verses.length ? '1절부터' : '');
     return `<div class="tts-bar" id="ttsBar" role="group" aria-label="음성으로 성경 듣기">
       <div class="tts-prog">
         <span class="tts-time" id="ttsElapsed">00:00</span>
@@ -2122,10 +2150,10 @@
         <span class="tts-time" id="ttsTotal">00:00</span>
       </div>
       <div class="tts-ctrls">
-        <button class="tts-btn" type="button" data-act="tts-prev" aria-label="이전 절">⏮</button>
+        <button class="tts-btn" type="button" data-act="tts-prev" aria-label="${isDrama ? '이전 장' : '이전 절'}">⏮</button>
         <button class="tts-btn play" type="button" data-act="tts-toggle" id="ttsPlay" aria-label="재생">▶</button>
-        <button class="tts-btn" type="button" data-act="tts-next" aria-label="다음 절">⏭</button>
-        <span class="tts-now" id="ttsNow">${TTS.verses.length ? '1절부터' : ''}</span>
+        <button class="tts-btn" type="button" data-act="tts-next" aria-label="${isDrama ? '다음 장' : '다음 절'}">⏭</button>
+        <span class="tts-now" id="ttsNow">${now0}</span>
         <button class="tts-set" type="button" data-act="tts-settings">음원 설정</button>
       </div>
       <audio id="ttsAudio" preload="auto" playsinline style="display:none"></audio>
@@ -2134,7 +2162,10 @@
   function mountTts(b, c, verses) {
     const autostart = TTS.autostart;
     ttsStop(true);
+    TTS.audio = null;   /* 새 바의 <audio id="ttsAudio">를 다시 잡도록 */
     TTS.b = b; TTS.c = c; TTS.verses = verses; TTS.idx = 0; TTS.baseSec = 0; TTS.playing = false;
+    TTS.drama = !!proDramaUrl(b, c);
+    TTS.dur = 0; TTS.pendingSeek = 0; TTS.pendingRatio = 0; TTS.lastPosSave = 0; TTS.dramaWarnShown = false;
     TTS.autostart = autostart;
     const host = ttsHost();
     if (!host) return;
@@ -2143,10 +2174,12 @@
     const bar = $('#ttsBar');
     if (bar) bar.classList.remove('playing');
     ttsUpdateUi();
+    if (TTS.drama) ttsDramaInit();
     const range = $('#ttsRange');
     if (range) {
       const seek = () => {
         const p = +range.value / 1000;
+        if (TTS.drama) { ttsDramaSeek(p); return; }
         let acc = 0, i = 0;
         const total = ttsDurationAll();
         for (; i < TTS.verses.length; i++) {
@@ -2169,7 +2202,7 @@
     const host = ttsHost();
     if (host) host.innerHTML = '';
     document.body.classList.remove('with-tts');
-    TTS.b = null; TTS.verses = [];
+    TTS.b = null; TTS.verses = []; TTS.drama = false; TTS.audio = null; TTS.dur = 0;
   }
   function ttsToggle() {
     if (!TTS.verses.length) return;
@@ -2186,9 +2219,11 @@
     const play = $('#ttsPlay');
     if (play) { play.textContent = '❚❚'; play.setAttribute('aria-label', '일시정지'); }
     ttsTick(true);
+    if (TTS.drama) { ttsDramaPlay(); return; }
     ttsSpeak();
   }
   function ttsStop(silent) {
+    if (TTS.drama) ttsDramaSavePos();
     TTS.playing = false;
     TTS.token++;
     TTS.chunkList = []; TTS.chunkI = 0;
@@ -2207,7 +2242,149 @@
     try { if (window.AndroidTTS && window.AndroidTTS.stop) window.AndroidTTS.stop(); } catch (e) {}
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     const a = TTS.audio;
-    if (a) { try { a.onended = null; a.onerror = null; a.pause(); } catch (e) {} }
+    if (a) { try { if (!TTS.drama) { a.onended = null; a.onerror = null; } a.pause(); } catch (e) {} }
+  }
+  /* ── 잠언 드라마바이블 오디오(일레븐랩스) ──
+     잠언 1~31장은 절 단위 구글 TTS 대신 장 전체를 성우들이 읽은 MP3 한 파일로 재생합니다.
+     진행바·시간·배속·일시정지·이어듣기·다음 장 자동 재생을 그대로 지원합니다. */
+  function ttsDramaErrEl(show) {
+    const host = ttsHost();
+    if (!host) return;
+    let w = document.getElementById('ttsDramaWarn');
+    if (show && !w) {
+      w = document.createElement('div');
+      w.id = 'ttsDramaWarn';
+      w.className = 'tts-warn';
+      w.innerHTML = '인터넷 연결이 끊겼거나 오디오를 불러오지 못해 <b>잠언 낭독</b>을 재생할 수 없습니다. 연결을 확인한 뒤 <b>재생(▶)</b>을 다시 눌러 주세요.';
+      const bar = document.getElementById('ttsBar');
+      (bar || host).appendChild(w);   /* 플레이어 바 안에 붙여 화면에 바로 보이게 */
+    }
+    if (w) w.hidden = !show;
+  }
+  function ttsDramaInit() {
+    const a = ttsAudioEl();
+    const url = proDramaUrl(TTS.b, TTS.c);
+    if (!url) return;
+    const saved = +proPosLoad()[TTS.c] || 0;
+    TTS.dur = 0;
+    TTS.pendingSeek = saved > 3 ? saved : 0;
+    TTS.pendingRatio = 0;
+    ttsDramaErrEl(false);
+    try { a.onended = null; a.onerror = null; a.onloadedmetadata = null; a.onplaying = null; } catch (e) {}
+    try { a.pause(); } catch (e) {}
+    try { a.removeAttribute('src'); a.src = url; a.preload = 'auto'; a.load(); } catch (e) {}
+    a.onloadedmetadata = () => {
+      if (!TTS.drama || TTS.audio !== a) return;
+      TTS.dur = isFinite(a.duration) ? a.duration : 0;
+      let t = TTS.pendingSeek;
+      if (TTS.pendingRatio > 0 && TTS.dur > 0) t = TTS.pendingRatio * TTS.dur;
+      if (t > 0 && TTS.dur > 0 && t < TTS.dur - 2) { try { a.currentTime = t; } catch (e) {} }
+      TTS.pendingSeek = 0; TTS.pendingRatio = 0;
+      ttsUpdateUi();
+    };
+    a.onended = () => { if (TTS.drama && TTS.audio === a) ttsDramaEnded(); };
+    a.onerror = () => { if (TTS.drama && TTS.audio === a) ttsDramaFail(); };
+    a.onplaying = () => { if (TTS.drama && TTS.audio === a) ttsDramaErrEl(false); };
+  }
+  function ttsDramaPlay() {
+    const a = ttsAudioEl();
+    if (!a.getAttribute('src') || a.error) ttsDramaInit();
+    const token = ++TTS.token;
+    const rate = Math.min(2, Math.max(0.5, TTS.rate || 1));
+    try {
+      if (a.ended || (isFinite(a.duration) && a.duration > 0 && a.currentTime >= a.duration - 0.15)) a.currentTime = 0;
+    } catch (e) {}
+    a.playbackRate = rate;
+    let pr = null;
+    try { pr = a.play(); } catch (e) { if (token === TTS.token && TTS.playing) ttsDramaFail(); return; }
+    if (pr && pr.catch) pr.catch(e => {
+      if (token !== TTS.token || !TTS.playing) return;
+      if (e && e.name === 'NotAllowedError') { ttsDramaPauseUi(); toast('재생(▶)을 한 번 눌러 이어서 들을 수 있습니다', 3200); return; }
+      ttsDramaFail();
+    });
+    TTS.lastPosSave = Date.now();
+  }
+  function ttsDramaPauseUi() {
+    TTS.playing = false;
+    TTS.token++;
+    if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
+    const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
+    ttsUpdateUi();
+    bgmResume('tts');
+  }
+  function ttsDramaSavePos() {
+    if (!TTS.drama || !TTS.c) return;
+    const a = TTS.audio;
+    if (!a || !isFinite(a.currentTime) || a.currentTime <= 0) return;
+    const d = TTS.dur || (isFinite(a.duration) ? a.duration : 0);
+    if (!d || a.currentTime < d - 2) proPosSave(TTS.c, a.currentTime);
+    else proPosClear(TTS.c);
+  }
+  function ttsDramaFail() {
+    const wasPlaying = TTS.playing;
+    TTS.playing = false;
+    TTS.token++;
+    if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
+    const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
+    ttsUpdateUi();
+    ttsDramaErrEl(true);
+    if (!TTS.dramaWarnShown) {
+      TTS.dramaWarnShown = true;
+      toast('오프라인 상태이거나 오디오를 불러오지 못했습니다 · 연결을 확인해 주세요', 4200);
+    }
+    if (wasPlaying) bgmResume('tts');
+  }
+  function ttsDramaEnded() {
+    const wasPlaying = TTS.playing;
+    TTS.playing = false;
+    TTS.token++;
+    if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
+    proPosClear(TTS.c);
+    const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
+    ttsUpdateUi();
+    if (!wasPlaying) return;
+    if (TTS.b && TTS.c) recordRead(TTS.b, TTS.c);
+    bgmResume('tts');
+    const bk = BMAP[TTS.b];
+    const nc = TTS.c + 1;
+    if (TTS.autoNext && bk && nc <= bk.chapters) {
+      TTS.autostart = true;
+      go(`#/bible/${TTS.b}/${nc}`);
+      toast(`${bk.name} ${nc}장으로 이어서 듣습니다`);
+      return;
+    }
+    if (TTS.autoNext) toast(`${bk ? bk.name : ''} 마지막 장까지 다 들었습니다`);
+    else toast('이 장을 다 들었습니다');
+  }
+  function ttsDramaSeek(p) {
+    const a = ttsAudioEl();
+    const total = TTS.dur || (isFinite(a.duration) ? a.duration : 0);
+    if (total > 0) {
+      try { a.currentTime = Math.max(0, Math.min(total - 0.2, p * total)); } catch (e) {}
+      ttsUpdateUi();
+    } else {
+      TTS.pendingRatio = p;
+    }
+  }
+  function ttsDramaSetRate() {
+    const a = TTS.audio;
+    if (a) { try { a.playbackRate = Math.min(2, Math.max(0.5, TTS.rate || 1)); } catch (e) {} }
+    ttsUpdateUi();
+  }
+  function ttsDramaStep(dir) {
+    const bk = BMAP[TTS.b];
+    if (!bk) return;
+    const nc = TTS.c + dir;
+    if (nc < 1) {
+      const a = TTS.audio;
+      if (a) { try { a.currentTime = 0; } catch (e) {} }
+      ttsUpdateUi();
+      toast(`${bk.name} 1장 처음부터 다시 듣습니다`);
+      return;
+    }
+    if (nc > bk.chapters) { toast(`${bk.name} 마지막 장입니다`); return; }
+    if (TTS.playing) TTS.autostart = true;
+    go(`#/bible/${TTS.b}/${nc}`);
   }
   /* ── 실제 소리 ──
      카카오톡 인앱·모바일 웹뷰에서는 speechSynthesis가 무음인 경우가 많다.
@@ -2257,6 +2434,7 @@
     if (!TTS.warned) { TTS.warned = true; toast('소리가 막혀 따라읽기로 넘어갑니다 · Chrome에서 열면 소리가 납니다', 4200); }
   }
   function ttsSpeak() {
+    if (TTS.drama) return;
     const text = TTS.verses[TTS.idx];
     if (text == null) return;
     ttsHighlight(TTS.idx);
@@ -2342,7 +2520,7 @@
     TTS.watchdog = setTimeout(() => { if (token === TTS.token && TTS.playing) ttsNextVerse(); }, dur * 1000 + 2600);
   }
   function ttsNextVerse() {
-    if (!TTS.playing) return;
+    if (!TTS.playing || TTS.drama) return;
     if (TTS.watchdog) { clearTimeout(TTS.watchdog); TTS.watchdog = null; }
     TTS.baseSec += ttsEstimate(TTS.verses[TTS.idx] || '');
     if (TTS.idx < TTS.verses.length - 1) { TTS.idx++; ttsSpeak(); ttsUpdateUi(); return; }
@@ -2365,6 +2543,7 @@
     toast('이 장을 다 읽었습니다');
   }
   function ttsPrev() {
+    if (TTS.drama) { ttsDramaStep(-1); return; }
     if (!TTS.verses.length) return;
     if (TTS.playing && (Date.now() - TTS.verseStart) > 1800) { ttsSpeak(); return; }
     TTS.idx = Math.max(0, TTS.idx - 1);
@@ -2373,6 +2552,7 @@
     if (TTS.playing) ttsSpeak(); else ttsUpdateUi();
   }
   function ttsNext() {
+    if (TTS.drama) { ttsDramaStep(1); return; }
     if (!TTS.verses.length) return;
     TTS.baseSec = TTS.verses.slice(0, TTS.idx + 1).reduce((a, v) => a + ttsEstimate(v), 0);
     if (TTS.idx < TTS.verses.length - 1) TTS.idx++;
@@ -2392,6 +2572,23 @@
     if (TTS.ticker) clearInterval(TTS.ticker);
     const run = () => {
       if (!TTS.playing) return;
+      if (TTS.drama) {
+        const a = TTS.audio;
+        const total = TTS.dur || (a && isFinite(a.duration) ? a.duration : 0);
+        const el = (a && isFinite(a.currentTime)) ? a.currentTime : 0;
+        const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal');
+        if (e1) e1.textContent = fmtTime(el);
+        if (t1) t1.textContent = fmtTime(total);
+        if (r1 && document.activeElement !== r1) r1.value = String(Math.round(el / Math.max(1, total) * 1000));
+        const n1 = $('#ttsNow');
+        if (n1) n1.textContent = ttsDramaNowText();
+        const now = Date.now();
+        if (now - TTS.lastPosSave > 1500 && total > 0) {
+          TTS.lastPosSave = now;
+          if (el < total - 2) proPosSave(TTS.c, el);
+        }
+        return;
+      }
       const total = ttsDurationAll();
       const el = Math.min(total, ttsElapsed());
       const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal');
@@ -2405,6 +2602,19 @@
     TTS.ticker = setInterval(run, 260);
   }
   function ttsUpdateUi() {
+    if (TTS.drama) {
+      const a = TTS.audio;
+      const total = TTS.dur || (a && isFinite(a.duration) ? a.duration : 0);
+      const cur = (a && isFinite(a.currentTime)) ? a.currentTime : 0;
+      const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal'), n1 = $('#ttsNow');
+      if (e1) e1.textContent = fmtTime(cur);
+      if (t1) t1.textContent = fmtTime(total);
+      if (r1 && document.activeElement !== r1) r1.value = String(Math.round(cur / Math.max(1, total) * 1000));
+      if (n1) n1.textContent = ttsDramaNowText();
+      const play = $('#ttsPlay');
+      if (play) { play.textContent = TTS.playing ? '❚❚' : '▶'; play.setAttribute('aria-label', TTS.playing ? '일시정지' : '재생'); }
+      return;
+    }
     const total = ttsDurationAll();
     const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal'), n1 = $('#ttsNow');
     if (e1) e1.textContent = fmtTime(Math.min(total, TTS.baseSec));
@@ -2417,11 +2627,12 @@
   function openTtsSettings() {
     const speeds = [0.8, 1.0, 1.2, 1.5];
     const nativeOk = !!(window.AndroidTTS && window.AndroidTTS.speak);
+    const isDrama = !!TTS.drama;
     openSheet(`
       <div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
       <h2>음원 설정</h2>
-      <p class="sub">${esc(BMAP[TTS.b] ? BMAP[TTS.b].name : '')} ${TTS.c || ''}장 · ${TTS.verses.length}절</p>
+      <p class="sub">${esc(BMAP[TTS.b] ? BMAP[TTS.b].name : '')} ${TTS.c || ''}장 · ${isDrama ? '드라마바이블 오디오' : TTS.verses.length + '절'}</p>
       <div class="set-block">
         <b>읽는 빠르기</b>
         <div class="set-row">
@@ -2432,16 +2643,16 @@
         <b>이어 읽기</b>
         <div class="set-row">
           <button class="set-chip ${TTS.autoNext ? 'on' : ''}" type="button" data-act="tts-auto">${TTS.autoNext ? '✓ ' : ''}다음 장 자동 재생</button>
-          <button class="set-chip ${TTS.follow ? 'on' : ''}" type="button" data-act="tts-follow">${TTS.follow ? '✓ ' : ''}읽는 절 따라가기</button>
+          ${isDrama ? '' : `<button class="set-chip ${TTS.follow ? 'on' : ''}" type="button" data-act="tts-follow">${TTS.follow ? '✓ ' : ''}읽는 절 따라가기</button>`}
         </div>
       </div>
       <div class="set-block">
         <b>읽어 주는 방식</b>
-        <p class="set-note">${nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.'} 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요. 음성은 구글의 한국어 음성을 이용하며, 성경 본문 글자만 전송됩니다.</p>
+        <p class="set-note">${isDrama ? '잠언은 일레븐랩스 성우들이 역마다 목소리를 달리해 읽은 <b>드라마바이블 오디오</b>로 들려 드립니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : (nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.') + ' 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요. 음성은 구글의 한국어 음성을 이용하며, 성경 본문 글자만 전송됩니다.'}</p>
       </div>
       <div class="today-actions">
         <button class="btn btn-primary" type="button" data-act="tts-toggle">${TTS.playing ? '일시정지' : '지금 듣기'}</button>
-        <button class="btn" type="button" data-act="tts-test">소리 확인</button>
+        ${isDrama ? '' : '<button class="btn" type="button" data-act="tts-test">소리 확인</button>'}
       </div>
       <div class="today-actions">
         <button class="btn btn-block" type="button" data-sheet-close>닫기</button>
@@ -3052,7 +3263,7 @@
       case 'tts-next': ttsNext(); break;
       case 'tts-settings': openTtsSettings(); break;
       case 'tts-test': ttsTest(); break;
-      case 'tts-rate': { TTS.rate = +d.rate; S.ttsRate = TTS.rate; save(); ttsUpdateUi(); if (TTS.playing) ttsSpeak(); openTtsSettings(); toast(d.rate + '배속'); break; }
+      case 'tts-rate': { TTS.rate = +d.rate; S.ttsRate = TTS.rate; save(); if (TTS.drama) ttsDramaSetRate(); else { ttsUpdateUi(); if (TTS.playing) ttsSpeak(); } openTtsSettings(); toast(d.rate + '배속'); break; }
       case 'tts-auto': TTS.autoNext = !TTS.autoNext; S.ttsAuto = TTS.autoNext; save(); openTtsSettings(); break;
       case 'tts-follow': TTS.follow = !TTS.follow; S.ttsFollow = TTS.follow; save(); openTtsSettings(); if (TTS.follow) ttsHighlight(TTS.idx); break;
       case 'cal-prev': { const c = calMonth(); c.m -= 1; if (c.m < 0) { c.m = 11; c.y -= 1; } render(); break; }
