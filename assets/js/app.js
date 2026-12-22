@@ -330,6 +330,7 @@
   let sheetStack = [];
   let sheetAfterClose = null;
   function renderSheet() {
+    sheetEl.className = 'sheet';
     if (!sheetStack.length) { sheetLayer.hidden = true; sheetEl.innerHTML = ''; return; }
     const cur = sheetStack[sheetStack.length - 1];
     sheetLayer.hidden = false;
@@ -932,22 +933,58 @@
   /* 책/장 선택 */
   function openBookPicker() {
     const cur = S.lastRead;
+    const curBook = BMAP[cur.b];
+    const curT = curBook && curBook.testament === 'new' ? 'new' : 'old';
+    const oldBooks = BOOKS.filter(b => b.testament === 'old');
+    const newBooks = BOOKS.filter(b => b.testament === 'new');
     openSheet(`
-      <div class="sheet-grab"></div>
-      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
-      <h2>성경 책 선택</h2>
-      <p class="sub">구약 39권 · 신약 27권</p>
-      <form class="mood-ask" data-form="jump" style="margin:0 0 10px">
-        <input name="q" placeholder="빠른 이동 (예: 요한복음 3, 시 23)" aria-label="빠른 이동">
-        <button type="submit">이동</button>
-      </form>
-      <div class="book-list">
-        <div style="font-size:.74rem;font-weight:800;color:var(--ink-3);margin:6px 4px">구약</div>
-        ${BOOKS.filter(b => b.testament === 'old').map(bookRow(cur)).join('')}
-        <div style="font-size:.74rem;font-weight:800;color:var(--ink-3);margin:12px 4px 6px">신약</div>
-        ${BOOKS.filter(b => b.testament === 'new').map(bookRow(cur)).join('')}
+      <div class="bp-head">
+        <div class="sheet-grab"></div>
+        <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+        <h2>성경 책 선택</h2>
+        <p class="sub">구약 ${oldBooks.length}권 · 신약 ${newBooks.length}권</p>
+        <form class="mood-ask" data-form="jump" style="margin:0 0 10px">
+          <input name="q" placeholder="빠른 이동 (예: 요한복음 3, 시 23)" aria-label="빠른 이동">
+          <button type="submit">이동</button>
+        </form>
+        <div class="bp-seg" role="group" aria-label="구약·신약 바로가기">
+          <button type="button" data-t="old" aria-pressed="${curT === 'old'}">구약 <span class="n">${oldBooks.length}</span></button>
+          <button type="button" data-t="new" aria-pressed="${curT === 'new'}">신약 <span class="n">${newBooks.length}</span></button>
+        </div>
       </div>
-    `);
+      <div class="book-list bp-list">
+        <div class="bp-sec" data-t="old">구약</div>
+        ${oldBooks.map(bookRow(cur)).join('')}
+        <div class="bp-sec" data-t="new">신약</div>
+        ${newBooks.map(bookRow(cur)).join('')}
+      </div>
+    `, sheet => {
+      sheet.classList.add('bp-open');
+      const list = sheet.querySelector('.bp-list');
+      const secNew = sheet.querySelector('.bp-sec[data-t="new"]');
+      const segBtns = $$('.bp-seg button', sheet);
+      let lockUntil = 0;
+      const setSeg = t => segBtns.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === t)));
+      const syncSeg = () => {
+        if (Date.now() < lockUntil) return;
+        const lr = list.getBoundingClientRect();
+        const nr = secNew.getBoundingClientRect();
+        setSeg(nr.top <= lr.top + 10 ? 'new' : 'old');
+      };
+      const jump = (t, smooth) => {
+        const sec = sheet.querySelector(`.bp-sec[data-t="${t}"]`);
+        if (!sec) return;
+        const lr = list.getBoundingClientRect();
+        const top = t === 'old' ? 0 : Math.max(0, list.scrollTop + sec.getBoundingClientRect().top - lr.top - 4);
+        lockUntil = Date.now() + (smooth ? 800 : 0);
+        list.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+        setSeg(t);
+      };
+      segBtns.forEach(b => b.addEventListener('click', () => jump(b.dataset.t, true)));
+      list.addEventListener('scroll', syncSeg, { passive: true });
+      if (curT === 'new') jump('new', false);
+      else setSeg(curT);
+    });
   }
   function bookRow(cur) {
     return b => `

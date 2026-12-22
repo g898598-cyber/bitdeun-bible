@@ -573,6 +573,22 @@ img{max-width:100%;display:block}
   flex:1;text-align:left;background:none;border:0;font-size:.9rem;font-weight:700;color:#45331F;cursor:pointer;padding:4px 0;
 }
 .book-row .bch{font-size:.72rem;color:var(--ink-3)}
+/* 성경 책 선택 — 구약 39 · 신약 27 바로가기 세그먼트 (2026-12-22) — 헤더 고정 · 목록만 스크롤 */
+.sheet.bp-open{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.sheet.bp-open .bp-head{position:relative;flex:0 0 auto;padding:8px 16px 10px;background:#fff;border-bottom:1px solid #F1EFEA;z-index:2}
+.bp-seg{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:4px;background:#F6EBD9;border:1px solid #EAD7B5;border-radius:13px}
+.bp-seg button{
+  display:flex;align-items:center;justify-content:center;gap:6px;height:40px;padding:0 8px;border:1px solid transparent;border-radius:10px;
+  background:transparent;font-family:inherit;font-size:.88rem;font-weight:800;color:#7B6446;letter-spacing:-.01em;cursor:pointer;
+  transition:background .15s ease,color .15s ease,box-shadow .15s ease;
+}
+.bp-seg button .n{display:inline-flex;align-items:center;height:19px;padding:0 7px;border-radius:999px;background:#EDDDC0;color:#8A6A3C;font-size:.68rem;font-weight:800;line-height:1}
+.bp-seg button[aria-pressed="true"]{background:linear-gradient(180deg,#FFFFFF 0%,#FFF6E2 100%);border-color:#D9B77D;color:#6B4509;box-shadow:0 1px 5px rgba(96,66,36,.2)}
+.bp-seg button[aria-pressed="true"] .n{background:#F1D9A8;color:#7A5216}
+.bp-seg button:active{transform:translateY(1px)}
+.sheet.bp-open .book-list{flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:2px 16px calc(18px + env(safe-area-inset-bottom,0px));-webkit-overflow-scrolling:touch}
+.sheet.bp-open .bp-sec{font-size:.74rem;font-weight:800;color:var(--ink-3);margin:6px 4px}
+.sheet.bp-open .bp-sec[data-t="new"]{margin:12px 4px 6px}
 .test-banner{
   display:block;font-size:.74rem;color:#8A6A3C;background:#FBF1DD;line-height:1.65;
   border:1px solid #F0DFC2;border-radius:9px;padding:7px 10px;margin-bottom:10px;
