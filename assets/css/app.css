@@ -1256,7 +1256,7 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
 .hx-q.q-news{--qi:#2A6883}
 .hx-q.q-mission{--qi:#65508A}
 
-/* 노란 출간 배너 — 2026-12-21 슬림화 + 제목 옆 '만나보기' + 1~11권 롤링 */
+/* 노란 출간 배너 — 2026-12-21 슬림화 + 제목 옆 '만나보기' + 1~12권 롤링 */
 .hx-banner{display:flex;align-items:center;gap:8px;margin:10px 16px 0;padding:7px 10px;border-radius:14px;text-decoration:none;color:inherit;position:relative;overflow:hidden;background:linear-gradient(96deg,#FFEC7E 0%,#FFD94B 62%,#FFD23C 100%)}
 .hx-bcover{flex:0 0 auto;width:40px;height:52px;border-radius:4px;overflow:hidden;background:#FFFDF4;box-shadow:0 3px 8px rgba(88,64,6,.28)}
 .hx-bcover img{width:100%;height:100%;object-fit:cover;display:block}

@@ -501,8 +501,8 @@
     </button>`;
   }
 
-  /* ── 홈 출간 소식 배너 — 성경 이야기 1~11권 롤링 (2026-12-21) ──
-     표지·권수·제목·짧은 소개가 2.8초마다 1권→11권 순서로 부드럽게 바뀝니다. */
+  /* ── 홈 출간 소식 배너 — 성경 이야기 1~12권 롤링 (2026-12-22) ──
+     표지·권수·제목·짧은 소개가 2.8초마다 1권→12권 순서로 부드럽게 바뀝니다. */
   const HOME_BOOK_DESC = {
     1: '별을 따라 찾아온 왕, 아기 예수님이 태어난 밤',
     2: '나사렛 동네에서 자란 소년 예수님의 이야기',
@@ -514,16 +514,17 @@
     8: '한 마리 잃은 양을 찾아 나선 선한 목자',
     9: '높은 산 위에서 눈부시게 빛나신 예수님',
     10: '나귀 타고 예루살렘에 오신 겸손한 왕',
-    11: '돌문이 열리고 다시 살아나신 예수님'
+    11: '돌문이 열리고 다시 살아나신 예수님',
+    12: '급하고 강한 바람과 불의 혀, 성령이 임하신 오순절'
   };
   function homeBooks() {
     return (window.SMD_PUBLISH_BOOKS || [])
-      .filter(b => b.vol >= 1 && b.vol <= 11)
+      .filter(b => b.vol >= 1 && b.vol <= 12)
       .slice().sort((a, b) => a.vol - b.vol)
       .map(b => ({ vol: b.vol, title: b.title, cover: b.cover, desc: HOME_BOOK_DESC[b.vol] || '' }));
   }
   function homeBookBannerHtml() {
-    const first = homeBooks()[0] || { vol: 1, title: '성경 이야기 1~11권 출간', cover: 'assets/images/books/vol1-cover.jpg', desc: '아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북' };
+    const first = homeBooks()[0] || { vol: 1, title: '성경 이야기 1~12권 출간', cover: 'assets/images/books/vol1-cover.jpg', desc: '아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북' };
     return `<a class="hx-banner" id="homeBookBanner" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer" aria-label="빛든강 성경 이야기 ${first.vol}권 ${esc(first.title)} 출간 소식 보기">
       <span class="hx-bcover"><img id="hxBookImg" src="${esc(first.cover)}" alt="성경 이야기 ${first.vol}권 표지" loading="lazy" decoding="async"></span>
       <span class="hx-btxt">
@@ -1394,7 +1395,7 @@
     if (!books.length) return '';
     return `<section class="pub-shelf" aria-label="빛든강 성경 이야기 출판 책">
       <div class="pub-head">
-        <div><span class="pub-badge">빛든강 출판</span><h2>성경 이야기 1~11권</h2><p>아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북</p></div>
+        <div><span class="pub-badge">빛든강 출판</span><h2>성경 이야기 1~12권</h2><p>아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북</p></div>
         <a class="pub-all" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer">리틀리 전체 보기 ›</a>
       </div>
       <div class="pub-row">
@@ -1405,7 +1406,7 @@
           <small>${esc(b.status)}</small>
         </a>`).join('')}
       </div>
-      <p class="pub-note">책 표지를 누르면 구매·소식 페이지가 새 창으로 열립니다 · 11권은 한·영 32쪽 최종 확정, 오디오북·판매처 반영 중</p>
+      <p class="pub-note">책 표지를 누르면 구매·소식 페이지가 새 창으로 열립니다 · 신약 12권 완간 · 권별 QR 오디오북</p>
     </section>`;
   }
   function pageNews(route) {
@@ -1854,7 +1855,7 @@
         <h2>함께 보면 좋은 자료</h2>
         <div class="ms-links ms-links-col">
           <a class="ms-linkrow" href="https://www.bskorea.or.kr" target="_blank" rel="noopener noreferrer"><span class="lic">📘</span><span class="ms-lk-t"><b>대한성서공회</b><small>성경 읽기 · 개역개정 공식 성경플랫폼</small></span><span class="ext">↗</span></a>
-          <a class="ms-linkrow" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer"><span class="lic">📚</span><span class="ms-lk-t"><b>빛든강 성경 이야기 1~11권</b><small>아이와 함께 읽는 성경 그림책 · QR 오디오북</small></span><span class="ext">↗</span></a>
+          <a class="ms-linkrow" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer"><span class="lic">📚</span><span class="ms-lk-t"><b>빛든강 성경 이야기 1~12권</b><small>아이와 함께 읽는 성경 그림책 · QR 오디오북</small></span><span class="ext">↗</span></a>
           <button class="ms-linkrow" type="button" data-act="go" data-go="#/library"><span class="lic">🏛</span><span class="ms-lk-t"><b>도서관 · 신앙 고전</b><small>천로역정 · 고백록 · 위인전 등 21권</small></span><span class="ext">›</span></button>
         </div>
       </section>`;
@@ -3694,7 +3695,7 @@
       </span>
     </span>`;
   }
-  /* 어린이도서 — 출간된 빛든강 성경 이야기(현재 1~11권). 자료가 늘면 이 갈래에 그대로 쌓입니다. */
+  /* 어린이도서 — 출간된 빛든강 성경 이야기(현재 1~12권). 자료가 늘면 이 갈래에 그대로 쌓입니다. */
   function kidsBooks() {
     return (window.SMD_PUBLISH_BOOKS || []).slice().sort((a, b) => a.vol - b.vol)
       .map(b => ({ vol: b.vol, title: b.title, cover: b.cover, url: b.url || 'https://litt.ly/bitdeungang', status: b.status || '', desc: HOME_BOOK_DESC[b.vol] || b.status || '' }));
