@@ -1359,9 +1359,9 @@
     const d = window.SMD_NEWS || {};
     return {
       updated: d.updated || '',
-      publish: Array.isArray(d.publish) ? d.publish : [],
       domestic: Array.isArray(d.domestic) ? d.domestic : [],
-      world: Array.isArray(d.world) ? d.world : []
+      world: Array.isArray(d.world) ? d.world : [],
+      magazine: (d.magazine && Array.isArray(d.magazine.items)) ? d.magazine : null
     };
   }
   function newsCard(n) {
@@ -1390,44 +1390,47 @@
       <span class="m-flag">${esc(flag)}</span><span class="m-t">${esc(n.title)}</span>
     </a>`;
   }
-  function pubShelfHtml() {
-    const books = window.SMD_PUBLISH_BOOKS || [];
-    if (!books.length) return '';
-    return `<section class="pub-shelf" aria-label="빛든강 성경 이야기 출판 책">
-      <div class="pub-head">
-        <div><span class="pub-badge">빛든강 출판</span><h2>성경 이야기 1~12권</h2><p>아이 눈높이 정통 성경 이야기 · 권별 QR 오디오북</p></div>
-        <a class="pub-all" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer">리틀리 전체 보기 ›</a>
+  /* 『순교자의 소리』(The Voice of Martyrs) — 한국순교자의 소리(VOM Korea) 월간 소식지 최신호.
+     해외 소식 화면 위쪽에만 표시하며, 공식 소식지 PDF로 연결합니다 (2026-12-22 대표님 지시). */
+  function newsMagHtml(mag) {
+    if (!mag || !mag.items.length) return '';
+    return `<section class="n-mag" aria-label="『${esc(mag.name || '순교자의 소리')}』 최신호">
+      <div class="n-mag-head">
+        <span class="n-mag-kicker">월간 소식지</span>
+        <h2>『${esc(mag.name || '순교자의 소리')}』 <span>${esc(mag.en || 'The Voice of Martyrs')}</span></h2>
+        <p>${esc(mag.intro || '')}</p>
       </div>
-      <div class="pub-row">
-        ${books.map(b => `<a class="pub-book" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">
-          <span class="pub-cv"><img src="${esc(b.cover)}" alt="${esc(b.title)} 표지" loading="lazy" decoding="async"></span>
-          <em>${b.vol}권</em>
-          <b>${esc(b.title)}</b>
-          <small>${esc(b.status)}</small>
+      <div class="n-mag-list">
+        ${mag.items.map(m => `<a class="n-mag-card" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">
+          <span class="n-mag-top">
+            <span class="n-mag-issue">${esc(m.issue)}</span>
+            ${m.badge ? `<span class="n-mag-badge">${esc(m.badge)}</span>` : ''}
+            <span class="n-mag-date">${esc([m.date, m.pages].filter(Boolean).join(' · '))}</span>
+          </span>
+          <b class="n-mag-t">「${esc(m.title)}」</b>
+          <span class="n-mag-p">${esc(m.summary)}</span>
+          <span class="n-mag-open">공식 소식지 보기 ›</span>
         </a>`).join('')}
       </div>
-      <p class="pub-note">책 표지를 누르면 구매·소식 페이지가 새 창으로 열립니다 · 신약 12권 완간 · 권별 QR 오디오북</p>
+      ${mag.archiveUrl ? `<a class="n-mag-all" href="${esc(mag.archiveUrl)}" target="_blank" rel="noopener noreferrer">${esc(mag.archiveLabel || '역대 소식지 전체 보기 ›')}</a>` : ''}
     </section>`;
   }
   function pageNews(route) {
     const tab = route.p[1] === 'world' ? 'world' : 'domestic';
     const d = newsData();
     const list = tab === 'world' ? d.world : d.domestic;
-    /* 출간 소식은 '국내 교계' 맨 첫 번째에 항상 고정 */
-    const pinned = tab === 'world' ? [] : d.publish;
-    const all = pinned.concat(list);
     view.innerHTML = `
       <div class="page-head">
         <h1>교계 소식</h1>
-        <p>우리나라와 세계 교회의 지금 화제 · 기사를 누르면 원문이 열립니다</p>
+        <p>우리나라와 세계 교회의 지금 소식 · 기사를 누르면 원문이 열립니다</p>
       </div>
       <div class="seg news-seg" role="tablist" aria-label="교계 소식 구분">
-        <button role="tab" aria-selected="${tab === 'domestic'}" type="button" data-act="go" data-go="#/news">국내 교계</button>
-        <button role="tab" aria-selected="${tab === 'world'}" type="button" data-act="go" data-go="#/news/world">세계 교계</button>
+        <button role="tab" aria-selected="${tab === 'domestic'}" type="button" data-act="go" data-go="#/news">국내 교계 소식</button>
+        <button role="tab" aria-selected="${tab === 'world'}" type="button" data-act="go" data-go="#/news/world">해외 소식</button>
       </div>
-      ${tab === 'domestic' ? pubShelfHtml() : ''}
-      <p class="news-note">최근 보도된 주요 소식 ${all.length}건 · 기준일 ${esc(d.updated)} · 제목과 요약만 싣고 원문으로 안내합니다</p>
-      ${all.length ? all.map(n => newsCard(n)).join('') : EMPTY('📰', '소식을 준비하고 있습니다.')}
+      ${tab === 'world' ? newsMagHtml(d.magazine) : ''}
+      <p class="news-note">최근 보도된 ${tab === 'world' ? '해외 소식' : '국내 교계 소식'} ${list.length}건 · 기준일 ${esc(d.updated)} · 제목과 요약만 싣고 원문으로 안내합니다</p>
+      ${list.length ? list.map(n => newsCard(n)).join('') : EMPTY('📰', '소식을 준비하고 있습니다.')}
     `;
   }
 

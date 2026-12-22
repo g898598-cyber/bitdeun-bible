@@ -752,6 +752,25 @@ img{max-width:100%;display:block}
 .news-banner .nb-t b{font-size:.9rem;color:#4A3623}
 .news-banner .nb-t small{font-size:.74rem;color:var(--ink-3);line-height:1.4}
 .news-banner .nb-go{margin-left:auto;color:var(--gold-dark);font-size:1.05rem;font-weight:800;flex:0 0 auto}
+/* ── 『순교자의 소리』 월간 소식지 (해외 소식 상단) ───────────── */
+.n-mag{background:linear-gradient(165deg,#FFFDF7,#F9EEDB);border:1px solid #E7D3AE;border-radius:16px;padding:13px 13px 11px;margin:0 0 12px;box-shadow:var(--shadow-sm)}
+.n-mag-head{margin:0 2px 9px}
+.n-mag-kicker{display:inline-block;font-size:.63rem;font-weight:900;letter-spacing:.04em;color:#7A5B2E;background:#F3E3C4;border-radius:5px;padding:2px 6px;line-height:1.4}
+.n-mag-head h2{margin:6px 0 3px;font-family:var(--serif);font-size:1.06rem;letter-spacing:-.02em;color:#3B2C21;line-height:1.3}
+.n-mag-head h2 span{font-family:inherit;font-size:.66rem;font-weight:700;color:#8A6A32;letter-spacing:0;margin-left:2px}
+.n-mag-head p{margin:0;font-size:.72rem;line-height:1.6;color:var(--ink-3);word-break:keep-all}
+.n-mag-list{display:flex;flex-direction:column;gap:8px}
+.n-mag-card{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid #EAD9BC;border-radius:13px;padding:10px 12px 9px}
+.n-mag-card:active{background:var(--bg-soft)}
+.n-mag-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
+.n-mag-issue{font-size:.7rem;font-weight:900;color:#fff;background:#8C5B12;border-radius:6px;padding:2px 7px;line-height:1.4;white-space:nowrap}
+.n-mag-badge{font-size:.62rem;font-weight:900;color:#A14E36;background:#F7E1D8;border-radius:5px;padding:2px 5px;line-height:1.4;white-space:nowrap}
+.n-mag-date{font-size:.66rem;color:var(--ink-3);font-weight:700;margin-left:auto;white-space:nowrap}
+.n-mag-t{display:block;font-family:var(--serif);font-size:.95rem;line-height:1.42;letter-spacing:-.015em;color:#3B2C21;word-break:keep-all;margin-bottom:4px}
+.n-mag-p{display:block;font-size:.79rem;line-height:1.68;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
+.n-mag-open{display:inline-block;margin-top:6px;font-size:.72rem;font-weight:800;color:var(--gold-dark)}
+.n-mag-all{display:block;margin-top:9px;text-align:center;font-size:.73rem;font-weight:800;color:#7A5B2E;text-decoration:none;padding:7px 8px;border:1px dashed #DBC59F;border-radius:10px;background:#FFFBF2}
+.n-mag-all:active{background:var(--bg-soft)}
 
 /* ── 빛든 유튜브 채널 ─────────────────── */
 .menu > a{width:100%;display:flex;align-items:center;gap:10px;padding:13px 14px;background:none;

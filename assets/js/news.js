@@ -1,69 +1,61 @@
-/* 빛든말씀 — 교계 소식 (국내·세계)
+/* 빛든말씀 — 교계 소식 (국내 교계 소식 · 해외 소식)
    실제 보도된 기사만 싣습니다. 제목·출처·발행일은 원문 그대로, 본문은 2~3줄 요약으로만 안내하고
    자세한 내용은 원문 링크(target=_blank)로 넘깁니다.
-   publish 는 빛든강 성경 이야기 출간 소식으로, '국내 교계' 맨 첫 번째에 항상 고정으로 보입니다.
+   교계 소식 화면에는 빛든강 출간 소식·책 광고를 싣지 않습니다 (2026-12-22 대표님 지시).
+   해외 소식에는 한국순교자의 소리(VOM Korea) 월간 소식지 『순교자의 소리』 최신호를 함께 모십니다.
    갱신: 2026-12-22 */
 
 window.SMD_NEWS = {
   updated: "2026-12-22",
-  publish: [
-    {
-      badge: "출간",
-      title: "빛든강 성경 이야기 신약 12권 완간 · 12권 오순절 이야기 출간",
-      source: "빛든강 출간 소식",
-      date: "2026.12.22",
-      summary: "성경 이야기 신약 12권이 모두 나왔습니다. 12권 『하늘에서 불꽃이 내려온 날!』이 리틀리(4,900원)·검로드($4.99)·구글 플레이 북스에 출간되었고, 11권도 리틀리·검로드·구글 플레이 북스에 등록되어 있습니다. 권별 QR 오디오북이 담겨 있습니다.",
-      url: "https://litt.ly/bitdeungang",
-      cta: "리틀리에서 전체 보기 ›",
-      thumb: "assets/images/books/vol12-cover.jpg",
-      thumbAlt: "빛든강 성경 이야기 12권 『하늘에서 불꽃이 내려온 날!』 표지"
-    },
-    {
-      badge: "신간",
-      title: "12권 『하늘에서 불꽃이 내려온 날!』 — 오순절의 아침",
-      source: "빛든강 출간 소식",
-      date: "2026.12.22",
-      summary: "다락방에 모여 기도하던 제자들 위로 급하고 강한 바람 같은 소리와 불의 혀같이 갈라진 불꽃이 내려앉은 오순절을 사도행전 1~2장 그대로 담은 성경 이야기입니다. 한·영 32쪽과 책 속 QR 오디오북(한글 약 8분 45초 · 영문 약 8분 5초)이 완성되어 리틀리·검로드·구글 플레이 북스에 출간되었습니다.",
-      url: "https://litt.ly/bitdeungang/sale/LaAcgvz",
-      cta: "리틀리에서 보기 ›",
-      thumb: "assets/images/books/vol12-cover.jpg",
-      thumbAlt: "빛든강 성경 이야기 12권 『하늘에서 불꽃이 내려온 날!』 표지"
-    },
-    {
-      badge: "키트",
-      title: "성탄예배 올인원 키트 — PPT·퀴즈·그림책·컬러링",
-      source: "빛든강 출간 소식",
-      date: "2026.12.19",
-      summary: "성탄예배 PPT 22장, 성탄 성경퀴즈 40문제(87장), 1권 그림책·오디오북, 성탄 컬러링·기도 저널 32쪽, 낭독극·창작 율동·설교 개요를 한 묶음에 담았습니다. 리틀리에서 STANDARD 29,000원 · DELUXE 49,000원 · PREMIUM 79,000원에 판매 중이며, 크몽 #950776 심사 중입니다.",
-      url: "https://litt.ly/bitdeungang",
-      cta: "리틀리에서 보기 ›",
-      thumb: "assets/images/books/xmas-kit-cover.jpg",
-      thumbAlt: "성탄예배 올인원 키트 표지"
-    },
-    {
-      badge: "특가",
-      title: "성경 이야기 1~5권 묶음 · 성탄 특가 18,900원",
-      source: "빛든강 출간 소식",
-      date: "2026.12.14",
-      summary: "성경 이야기 1~5권 세트를 정가 24,500원에서 23% 할인한 18,900원에 만나실 수 있습니다. 권별 QR 오디오북이 담겨 있어 성탄 선물 세트로도 좋습니다.",
-      url: "https://litt.ly/bitdeungang/sale/haJwrBW",
-      cta: "리틀리에서 바로 보기 ›",
-      thumb: "assets/images/books/vol2-cover.jpg",
-      thumbAlt: "빛든강 성경 이야기 2권 『우리도 가보자, 나사렛 동네』 표지"
-    },
-    {
-      badge: "해외",
-      title: "검로드 영문판 1~5권 성탄감사세일 묶음 $16.99",
-      source: "빛든강 출간 소식",
-      date: "2026.12.20",
-      summary: "영문판 1~5권 묶음이 정가 $24.95에서 32% 할인한 $16.99로 게시되어 있습니다. 영문 3~10권 단권은 각 $4.99이며, 영문 오디오북도 웹에서 들으실 수 있습니다.",
-      url: "https://bitdeungang.gumroad.com",
-      cta: "검로드에서 보기 ›",
-      thumb: "assets/images/books/vol5-cover.jpg",
-      thumbAlt: "빛든강 성경 이야기 5권 표지"
-    }
-  ],
   domestic: [
+    {
+      hot: true,
+      title: "한교연, 성탄절 앞두고 ‘사랑의 쌀’ 나눔",
+      source: "크리스천투데이",
+      date: "2026.12.22",
+      summary: "한국교회연합(대표회장 최귀수 목사)이 성탄절과 연말연시를 맞아 어려운 이웃과 사회복지시설, 미자립교회 등에 ‘사랑의 쌀’ 총 700kg을 전달했습니다. 총회 축하 화환 대신 받은 쌀 화환으로 마련한 것으로, 서울 용산 밥상공동체(연탄은행) 무료급식과 차상위 계층, 미자립교회 등에 골고루 전해졌습니다.",
+      url: "https://www.christiantoday.co.kr/news/379499"
+    },
+    {
+      hot: true,
+      title: "한국교회가 전한 ‘성탄의 빛’… 다시 숨쉬고 세상과 마주한 이웃들",
+      source: "국민일보",
+      date: "2026.12.22",
+      summary: "사랑의장기기증본부가 뇌사 장기기증으로 신장·각막·폐 이식을 받은 환자들에게 수술비를 지원했습니다. 창립 40주년을 맞은 성남 불꽃교회와 은평구 은광교회, 고양 세광교회 총여전도회 바자회 수익금 등 한국교회의 후원이 치료비 부담에 놓인 이웃들에게 다시 일어설 희망이 됐습니다.",
+      url: "https://www.kmib.co.kr/article/20261222501167"
+    },
+    {
+      hot: false,
+      title: "“성탄 정신으로 용서·섬김·겸손의 가치를 회복하자”",
+      source: "국민일보",
+      date: "2026.12.22",
+      summary: "성탄절을 앞두고 여의도순복음교회(이영훈 목사), 한국교회총연합(이기용 목사), 기독교대한감리회(김정석 감독), 예장 합동(정영교 총회장), 기독교한국침례회(김선배 총회장) 등이 성탄 메시지를 발표했습니다. 낮은 곳으로 오신 예수님을 기억하며 화해와 섬김, 생명 존중의 가치를 회복하자고 전했습니다.",
+      url: "https://www.kmib.co.kr/article/20261221502356"
+    },
+    {
+      hot: false,
+      title: "대구·경북 기독 유산 85곳 담았다… 한교총, 한국교회사 4인 연구 발표",
+      source: "크리스천투데이",
+      date: "2026.12.21",
+      summary: "한국교회총연합이 21일 서울 종로 한국기독교회관에서 ‘기독교 종교문화자원 보존과 활용을 위한 학술연구 심포지엄’을 열고, 대구·경북 기독교 유산 85곳을 담은 실태조사와 한국교회사 주요 인물 4인에 대한 연구 결과를 발표했습니다. 문화체육관광부가 후원했습니다.",
+      url: "https://www.christiantoday.co.kr/news/379490"
+    },
+    {
+      hot: false,
+      title: "“中, 탈북난민 강제북송 중단하고 인권·자유 보장하라”",
+      source: "크리스천투데이",
+      date: "2026.12.21",
+      summary: "탈북민 강제북송반대 범국민연합이 21일 서울 중구 명동 중국대사관 앞에서 기자회견을 열고 ‘중국 정부는 탈북난민 강제북송을 중단하고 그들의 인권과 자유를 보장하라’는 성명서를 발표했습니다.",
+      url: "https://www.christiantoday.co.kr/news/379484"
+    },
+    {
+      hot: true,
+      title: "“홀로 울고 있을 이들에게 촛불을” 자선냄비에 담긴 진심들",
+      source: "국민일보",
+      date: "2026.12.21",
+      summary: "구세군 한국군국(사령관 김병윤)이 연말 자선냄비에 담긴 나눔 사연을 공개했습니다. 분당 서현역 앞에서 시각장애 시민이 330만 원을, 대구에서 60대 남성이 300만 원을 조용히 넣었고, 초등학생은 저금통과 손편지를 전했습니다. 올해로 98년째인 자선냄비는 31일까지 전국 300여 곳에서 모금을 이어갑니다.",
+      url: "https://www.kmib.co.kr/article/20261221501138"
+    },
     {
       hot: true,
       title: "샬롬나비 “자기 신격화 교만 버리고 그리스도의 자기 비움 본받아야”",
@@ -97,6 +89,14 @@ window.SMD_NEWS = {
       url: "https://www.kmib.co.kr/article/20261215500122"
     },
     {
+      hot: false,
+      title: "이웃 돌보던 작은교회에, 성탄의 위로가 찾아왔다",
+      source: "국민일보",
+      date: "2026.12.12",
+      summary: "기독교대한감리회 서울연회가 11·14·15일 사흘간 비전교회(미자립 교회) 13곳을 찾아 ‘찾아가는 크리스마스 캐럴’을 진행했습니다. 최우성 서울연회 감독과 평신도 지도자들이 함께 찬양하고 기도하며 선교비를 전하고, 작은 교회 목회자와 성도들의 고충을 가까이서 나눴습니다.",
+      url: "https://www.kmib.co.kr/article/20261212500015"
+    },
+    {
       hot: true,
       title: "NCCK 성탄 메시지 “이웃에 희망의 등불을”",
       source: "연합뉴스",
@@ -111,14 +111,6 @@ window.SMD_NEWS = {
       date: "2026.12.10",
       summary: "모퉁이돌선교회가 17일 오후 7시 서울 신용산교회에서 남한·탈북 성도가 함께하는 성탄예배를 드립니다. 100여 명의 탈북민 성가대가 참여하고, 예배 실황은 성탄절에 단파 7545kHz·중파 1566kHz 라디오로 북한에 송출됩니다.",
       url: "https://www.kmib.co.kr/article/20261210501017"
-    },
-    {
-      hot: false,
-      title: "감리회 서울연회, 미자립 교회 13곳에 캐럴 전한다",
-      source: "국민일보",
-      date: "2026.12.12",
-      summary: "기독교대한감리회 서울연회가 11·14·15일 사흘간 비전교회 13곳을 찾아 ‘찾아가는 크리스마스 캐럴’을 진행합니다. 최우성 감독과 평신도 지도자들이 함께 찬양하고 기도하며 선교비를 전했습니다.",
-      url: "https://www.kmib.co.kr/article/20261212500015"
     },
     {
       hot: true,
@@ -148,11 +140,59 @@ window.SMD_NEWS = {
   world: [
     {
       hot: true,
+      title: "2026년 기독교인들이 심각한 박해에 직면한 7개국",
+      source: "크리스천투데이",
+      date: "2026.12.21",
+      summary: "미국 크리스천포스트가 오픈도어 ‘2026 세계 기독교 박해 순위’를 바탕으로 2026년 주요 박해 사례를 국가별로 정리했습니다. 시리아가 6위로 올랐고 나이지리아 7위, 파키스탄 8위, 이란 10위를 기록했으며, 인도·중국·요르단에서도 개종금지법과 신성모독법, 무장세력의 공격이 이어졌습니다.",
+      url: "https://www.christiantoday.co.kr/news/379471"
+    },
+    {
+      hot: true,
+      title: "모잠비크 북부 테러범들, 종교 물은 뒤 “기독교인”이라 답한 2명 참수",
+      source: "크리스천투데이",
+      date: "2026.12.21",
+      summary: "모잠비크 북부 카보델가도주에서 무장세력에 납치된 남성 2명이 종교를 묻는 말에 ‘기독교인’이라고 답했다가 참수당했다는 증언이 전해졌습니다. 가톨릭 구호단체 ACN은 12월 3일 펨바 교구 안토니오 줄리아세 주교의 증언을 바탕으로 이같이 보도했습니다.",
+      url: "https://www.christiantoday.co.kr/news/379481"
+    },
+    {
+      hot: false,
+      title: "中, 외국인 종교활동 단속 강화… 한국인 추정 7명 징역형·추방",
+      source: "크리스천투데이",
+      date: "2026.12.21",
+      summary: "중국에서 사업이나 무역으로 입국한 뒤 종교 전파 활동을 한 혐의로 외국인 8명이 잇따라 징역형과 추방 명령을 받았습니다. 이 가운데 최소 7명은 성씨의 로마자 표기 등을 근거로 한국인으로 추정됩니다.",
+      url: "https://www.christiantoday.co.kr/news/379475"
+    },
+    {
+      hot: false,
+      title: "‘구금’ 中 베이징 가전교회 최헌봉 목사 위한 12월 넷째 주 중보기도",
+      source: "크리스천투데이",
+      date: "2026.12.22",
+      summary: "지난 9월 4일 체포돼 석 달 넘게 구금 중인 베이징 대표 가정교회 가전교회 최헌봉 목사를 위한 ‘금주의 중보기도문’이 발표됐습니다. 아내 최진영 사모가 한국과 전 세계 교회의 중보기도를 요청하고 있습니다.",
+      url: "https://www.christiantoday.co.kr/news/379504"
+    },
+    {
+      hot: true,
       title: "Nativity Exhibit in Bethlehem Draws Thousands, Including Local Muslims",
       source: "Christianity Today",
       date: "2026.12.17",
       summary: "베들레헴 제일침례교회의 스티븐 쿠리 목사가 만든 19분 체험형 성탄 전시 ‘네이티비티 인카운터’가 4년째 수천 명을 모으고 있습니다. 올해는 약 7,000명을 예상하며, 무슬림 가정 아이들을 포함해 1,000여 명의 학생이 예수 탄생 이야기를 직접 듣습니다.",
       url: "https://www.christianitytoday.com/2026/12/bethlehem-christmas-nativity-encounter-jerusalem/"
+    },
+    {
+      hot: false,
+      title: "한국VOM, 이란서 무슬림에게 ‘묘지전도’ 하는 여성 소개",
+      source: "기독일보",
+      date: "2026.11.24",
+      summary: "한국순교자의소리(대표 현숙 폴리)가 배교죄로 사형까지 받을 수 있는 위협과 당국의 감시 속에서도 이란의 묘지를 찾아 슬픔에 잠긴 이들에게 복음을 전하는 여성 파라스투(가명)의 신앙 여정을 소개했습니다.",
+      url: "https://www.christiandaily.co.kr/news/167930"
+    },
+    {
+      hot: false,
+      title: "한국 VOM “기독교 박해 9개국에 선물 상자 보낸다”",
+      source: "기독일보",
+      date: "2026.11.18",
+      summary: "한국순교자의소리가 신앙을 이유로 차별과 고립을 겪는 9개국 어린이들에게 생필품·학용품·어린이 성경이 담긴 성탄절 선물 상자를 전달합니다. 상자 하나에 5만 원이 들며, 지난해에는 900여 개가 전해졌습니다.",
+      url: "https://www.christiandaily.co.kr/news/167545"
     },
     {
       hot: true,
@@ -194,9 +234,48 @@ window.SMD_NEWS = {
       summary: "지난 10월 23일 요르단 카라크 흐무드의 성 게오르기우스 그리스정교회 장례 예배 중 총격으로 9명이 숨지고 34명이 다친 뒤, 요르단 의회가 반테러법 강화안 심사에 들어갔습니다. 법원은 11월 15일 용의자 3명에게 사형을 선고했습니다.",
       url: "https://www.christianpost.com/news/jordan-to-strengthen-antiterrorism-law-after-deadly-church-attack.html"
     }
-  ]
+  ],
+  /* 『순교자의 소리』 (The Voice of Martyrs) — 한국순교자의 소리(VOM Korea) 월간 소식지.
+     공식 페이지의 최신호 PDF로만 연결합니다. 표지 사진은 싣지 않습니다. */
+  magazine: {
+    name: "순교자의 소리",
+    en: "The Voice of Martyrs",
+    org: "한국순교자의 소리 (VOM Korea)",
+    intro: "한국순교자의 소리가 매달 전하는 세계 핍박 교회 월간 소식지입니다. 호를 누르면 공식 소식지(PDF)가 새 창으로 열립니다.",
+    archiveLabel: "역대 소식지 전체 보기 (vomkorea.com) ›",
+    archiveUrl: "https://vomkorea.com/en/newsletter/",
+    items: [
+      {
+        issue: "2027년 1월호",
+        badge: "최신호",
+        title: "복음은 절대 침묵시킬 수 없다",
+        summary: "중앙아시아 전역에서 기독교인들은 가정에 모여 기도하고 예배하지만, 이 모임들은 대개 불법 행위로 간주되어 괴롭힘과 벌금, 체포로 이어집니다. 카이랏·다미르 목사의 이야기와 감옥에서도 복음을 전한 아르슬란 목사의 증언을 전합니다.",
+        date: "2027.01",
+        pages: "8쪽",
+        url: "https://vomkorea.com/wp-content/uploads/2026/12/27-01-January-Newsletter-amendment2.pdf"
+      },
+      {
+        issue: "2026년 12월호",
+        badge: "", 
+        title: "더 낫고 영원한 소유",
+        summary: "인도 중부의 외딴 기독교 공동체 ‘교회사람들 마을’ 교인들은 늘 기쁨이 넘쳐흐릅니다. 힌두교 민족주의가 강해지는 가운데서도 믿음으로 살아가는 필립 목사와 성도들의 이야기를 전합니다.",
+        date: "2026.12",
+        pages: "8쪽",
+        url: "https://vomkorea.com/wp-content/uploads/2026/11/WWW26-12-December-Newsletter-for-printing.pdf"
+      },
+      {
+        issue: "2026년 11월호",
+        badge: "",
+        title: "오늘을 신실하게, 내일은 하나님께 맡기며",
+        summary: "힌두교 극단주의자들에게 공격을 받은 스리랑카의 셀반 목사. 심각한 부상을 입었음에도 그는 이 어려운 나라에서 여전히 신실하게 복음을 전하고 있습니다.",
+        date: "2026.11",
+        pages: "8쪽",
+        url: "https://vomkorea.com/wp-content/uploads/2026/10/WWW26-11-November-Newsletter-for-printing.pdf"
+      }
+    ]
+  }
 };
-/* 빛든강 성경 이야기 1~12권 — 교계 소식 화면의 ‘우리 출판 책’ 책장 (2026-12-22 기준) */
+/* 빛든강 성경 이야기 1~12권 — 홈 출간 소식 배너·도서관 어린이도서 책장에서 사용 (교계 소식 화면에는 표시하지 않음) */
 window.SMD_PUBLISH_BOOKS = [
   { vol: 1, title: "왕이신 예수 오신 밤", cover: "assets/images/books/vol1-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 2, title: "우리도 가보자, 나사렛 동네", cover: "assets/images/books/vol2-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
@@ -211,4 +290,3 @@ window.SMD_PUBLISH_BOOKS = [
   { vol: 11, title: "돌문이 열렸어요! 다시 사신 예수님", cover: "assets/images/books/vol11-cover.jpg", url: "https://litt.ly/bitdeungang/sale/EJSupyD", status: "리틀리 · 검로드 · 구글 플레이 북스 출간 완료" },
   { vol: 12, title: "하늘에서 불꽃이 내려온 날!", cover: "assets/images/books/vol12-cover.jpg", url: "https://litt.ly/bitdeungang/sale/LaAcgvz", status: "리틀리 · 검로드 · 구글 플레이 북스 출간 완료" }
 ];
-
