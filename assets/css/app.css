@@ -1228,7 +1228,7 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
 .hx-vlabel{display:flex;align-items:baseline;gap:7px;min-width:0}
 .hx-vlabel b{font-size:.78rem;font-weight:700;color:#2C6B4F;letter-spacing:-.02em;white-space:nowrap}
 .hx-vlabel span{font-size:.74rem;font-weight:600;color:#B3B9C0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hx-vbody{margin-top:6px;font-family:var(--sans);font-size:.85rem;line-height:1.58;color:#3D4247;letter-spacing:-.02em}
+.hx-vbody{margin-top:6px;font-family:var(--serif);font-size:.85rem;line-height:1.58;color:#3D4247;letter-spacing:-.025em}
 .hx-vbody .vnum{font-size:.63rem;font-weight:700;color:#B3B9C0;margin:0 3px 0 0;vertical-align:2px}
 .hx-vbody .vline + .vline{margin-top:3px}
 .hx-vfoot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:7px}
@@ -1766,7 +1766,7 @@ body.lib-reading .topbar{background:#FFFFFF}
 .hx-verse{padding:12px 18px 0}
 .hx-vlabel b{font-size:.84rem}
 .hx-vlabel span{font-size:.78rem;color:#A7AEB5}
-.hx-vbody{margin-top:7px;font-size:1rem;line-height:1.7;color:#2F353B;letter-spacing:-.02em}
+.hx-vbody{margin-top:7px;font-family:var(--serif);font-size:1rem;line-height:1.7;color:#2F353B;letter-spacing:-.025em}
 .hx-vbody .vnum{font-size:.68rem;color:#9CA6AE;margin:0 4px 0 0;vertical-align:3px}
 .hx-vbody .vline + .vline{margin-top:4px}
 .hx-vfoot{margin-top:8px}
