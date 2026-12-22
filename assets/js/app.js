@@ -2239,7 +2239,8 @@
     const d = dramaBook(b);
     c = +c;
     if (!d || !(c >= 1 && c <= d.max)) return '';
-    return d.dir + d.prefix + (b === 'pro' ? pad(c) : String(c).padStart(3, '0')) + '.mp3';
+    /* 2026-12-23 · BGM 제거(순수 낭독) 새 마스터로 교체 → 브라우저 옛 캐시를 피하기 위해 v=2 */
+    return d.dir + d.prefix + (b === 'pro' ? pad(c) : String(c).padStart(3, '0')) + '.mp3?v=2';
   }
   function dramaPosKey(b) { const d = dramaBook(b); return d ? d.posKey : 'smd.proPos.v1'; }
   function dramaPosLoad(b) {
@@ -2339,9 +2340,11 @@
       range.addEventListener('input', seek);
     }
     if (TTS.autostart) { TTS.autostart = false; ttsToggle(); }
+    else ttsBgmStop();
   }
   function unmountTts() {
     ttsStop(true);
+    ttsBgmStop();
     const host = ttsHost();
     if (host) host.innerHTML = '';
     document.body.classList.remove('with-tts');
@@ -2379,6 +2382,7 @@
     if (play) { play.textContent = '▶'; play.setAttribute('aria-label', '재생'); }
     if (!silent) TTS.baseSec = ttsElapsed();
     ttsUpdateUi();
+    if (!silent) ttsBgmStop();
     bgmResume('tts');
   }
   function ttsSilence() {
@@ -2391,6 +2395,69 @@
      잠언 1~31장(일레븐랩스)과 시편 1~150편·창세기 1~50장·마태복음 1~28장·마가복음 1~16장·누가복음 1~24장·요한복음 1~21장(현수 무료 TTS + 잔잔 연주 BGM)은 절 단위 구글 TTS 대신
      장 전체를 읽은 MP3 한 파일로 재생합니다.
      진행바·시간·배속·일시정지·이어듣기·다음 장 자동 재생을 그대로 지원합니다. */
+  /* ── 낭독 배경음악 — 뮤직티 묵상·수면 4곡을 전곡 1→2→3→4→1로 끊김 없이 순환 ──
+     2026-12-23 대표님 확정: "모든 곡이 한 소절만 부르면 안 되고 전 곡을 다 불러야 되고,
+     배속을 늘려도 곡은 절대 배속으로 늘어나면 안 되고, 원래 음 그대로 길이 그대로 들려야 된다."
+     · 낭독(<audio id="ttsAudio">)만 배속(0.8/1.0/1.2/1.5)을 따르고, 이 플레이어는 playbackRate=1.0 고정.
+     · 장이 바뀌어도 이 <audio> 를 새로 만들지 않아 곡이 끊거나 처음으로 되돌아가지 않습니다.
+     · 낭독을 일시정지하면 함께 멈추고, 다시 재생하면 듣던 곡·위치에서 이어집니다.
+     · 기존에 MP3에 박혀 있던 19.5초 성탄의 밤 루프는 제거했습니다(순수 낭독본). */
+  const TTS_BGM = {
+    el: null, idx: 0, vol: 0.12, errN: 0,
+    tracks: [
+      'assets/audio/bgm-moonlit-chapel-bells.mp3',     /* 204.8s */
+      'assets/audio/bgm-quiet-stable-lullaby.mp3',     /* 169.2s */
+      'assets/audio/bgm-midnight-snowfall-waltz.mp3',  /* 156.8s */
+      'assets/audio/bgm-silver-lanterns.mp3'           /* 183.2s */
+    ]
+  };
+  function ttsBgmSetRate1(a) {
+    /* 곡은 언제나 원래 속도·원래 음 — 배속 1.0 영구 고정 */
+    try { a.defaultPlaybackRate = 1; } catch (e) {}
+    try { a.playbackRate = 1; } catch (e) {}
+  }
+  function ttsBgmEl() {
+    if (TTS_BGM.el) return TTS_BGM.el;
+    const a = document.createElement('audio');
+    a.id = 'ttsBgmAudio';
+    a.preload = 'auto';
+    a.setAttribute('playsinline', '');
+    a.src = TTS_BGM.tracks[TTS_BGM.idx];
+    a.volume = TTS_BGM.vol;
+    ttsBgmSetRate1(a);
+    a.addEventListener('ended', () => { TTS_BGM.errN = 0; ttsBgmNext(); });
+    a.addEventListener('error', () => {
+      /* 곡을 불러오지 못하면(오프라인 등) 다음 곡으로 잠시 넘겨 보고, 계속 실패하면 조용히 멈춥니다 */
+      if (TTS_BGM.errN++ >= TTS_BGM.tracks.length) return;
+      TTS_BGM.idx = (TTS_BGM.idx + 1) % TTS_BGM.tracks.length;
+      a.src = TTS_BGM.tracks[TTS_BGM.idx];
+      ttsBgmSetRate1(a);
+      if (TTS.playing && TTS.drama) { try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+    });
+    document.body.appendChild(a);
+    TTS_BGM.el = a;
+    return a;
+  }
+  function ttsBgmNext() {
+    const a = ttsBgmEl();
+    TTS_BGM.idx = (TTS_BGM.idx + 1) % TTS_BGM.tracks.length;
+    try { a.pause(); } catch (e) {}
+    a.src = TTS_BGM.tracks[TTS_BGM.idx];
+    ttsBgmSetRate1(a);
+    a.volume = TTS_BGM.vol;
+    try { a.load(); } catch (e) {}
+    if (TTS.playing && TTS.drama) { try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+  }
+  function ttsBgmStart() {
+    const a = ttsBgmEl();
+    a.volume = TTS_BGM.vol;
+    ttsBgmSetRate1(a);   /* 낭독 배속을 바꿔도 곡은 1.0 고정 */
+    if (a.paused) { try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+  }
+  function ttsBgmStop() {
+    const a = TTS_BGM.el;
+    if (a && !a.paused) { try { a.pause(); } catch (e) {} }
+  }
   function ttsDramaErrEl(show) {
     const host = ttsHost();
     if (!host) return;
@@ -2454,6 +2521,7 @@
     ttsApplyRate(a);
     let pr = null;
     try { pr = a.play(); } catch (e) { if (token === TTS.token && TTS.playing) ttsDramaFail(); return; }
+    ttsBgmStart();
     if (pr && pr.catch) pr.catch(e => {
       if (token !== TTS.token || !TTS.playing) return;
       if (e && e.name === 'NotAllowedError') { ttsDramaPauseUi(); toast('재생(▶)을 한 번 눌러 이어서 들을 수 있습니다', 3200); return; }
@@ -2467,6 +2535,7 @@
     if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
     const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
     ttsUpdateUi();
+    ttsBgmStop();
     bgmResume('tts');
   }
   function ttsDramaSavePos() {
@@ -2485,6 +2554,7 @@
     const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
     ttsUpdateUi();
     ttsDramaErrEl(true);
+    ttsBgmStop();
     if (!TTS.dramaWarnShown) {
       TTS.dramaWarnShown = true;
       toast('오프라인 상태이거나 오디오를 불러오지 못했습니다 · 연결을 확인해 주세요', 4200);
@@ -2510,6 +2580,8 @@
       toast(`${bk.name} ${nc}장으로 이어서 듣습니다`);
       return;
     }
+    /* 다음 장으로 이어 들을 때는 배경음악을 멀추지 않아 곡이 끊기거나 되감기지 않습니다. */
+    ttsBgmStop();
     if (TTS.autoNext) toast(`${bk ? bk.name : ''} 마지막 장까지 다 들었습니다`);
     else toast('이 장을 다 들었습니다');
   }
@@ -2796,6 +2868,7 @@
         <div class="set-row">
           ${speeds.map(s => `<button class="set-chip ${Math.abs(TTS.rate - s) < 0.01 ? 'on' : ''}" type="button" data-act="tts-rate" data-rate="${s}">${s.toFixed(1)}배</button>`).join('')}
         </div>
+        <p class="set-note">배속은 낭독 목소리에만 적용되고, 배경 연주 4곡은 배속과 상관없이 원래 속도 그대로 흐릅니다.</p>
       </div>
       <div class="set-block">
         <b>이어 읽기</b>
@@ -4485,6 +4558,8 @@
   function render() {
     const r = parseRoute();
     if ((r.p[0] || 'home') !== 'bible' && TTS.playing) ttsStop(true);
+    /* 성경 화면을 떠나면 낭독 배경음악도 함께 멈춥니다 */
+    if ((r.p[0] || 'home') !== 'bible') ttsBgmStop();
     /* 성경 화면을 떠나면 그 장의 읽던 시간을 정리(8초 넘게 봤으면 읽은 장으로) */
     if ((r.p[0] || 'home') !== 'bible' && RD.b) leaveReadSession(null);
     const rk = r.p.join('/') + '?' + r.q.toString();
