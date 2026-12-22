@@ -346,9 +346,23 @@
     history.pushState({ sheet: sheetStack.length }, '', location.hash);
     document.body.style.overflow = 'hidden';
   }
+  /* 2026-12-23 · X(닫기) 버튼을 누르면 시트를 즉시 닫고, 스택에 쌓인 history 칸만 조용히 되돌립니다.
+     예전에는 history.back() 의 popstate 를 기다렸고, 음원 설정의 배속 칩을 누를 때마다 openSheet 로 시트가
+     포개져서 X 를 눌러도 한 겹만 벗겨지며 이전 배속(1.0배) 화면이 되살아났습니다. */
+  let sheetHistorySkip = 0;
   function closeSheet() {
     if (!sheetStack.length) return;
-    history.back();
+    const hasHist = !!(history.state && history.state.sheet);
+    popSheet();
+    if (!sheetStack.length && pendingGo && !hasHist) {
+      const g = pendingGo; pendingGo = null; go(g);
+      if (g.indexOf('#/card') === 0) requestAnimationFrame(() => window.scrollTo(0, 0));
+      return;
+    }
+    if (hasHist) {
+      sheetHistorySkip++;
+      try { history.back(); } catch (e) { sheetHistorySkip = Math.max(0, sheetHistorySkip - 1); }
+    }
   }
   function popSheet() {
     sheetStack.pop();
@@ -358,7 +372,9 @@
   function replaceSheet(html, after) {
     if (!sheetStack.length) return openSheet(html, after);
     sheetStack[sheetStack.length - 1] = { html, after };
+    const st = sheetEl.scrollTop;
     renderSheet();
+    try { sheetEl.scrollTop = st; } catch (e) {}
   }
   /* 2026-12-03 · 안드로이드 시스템 뒤로가기 (MainActivity 의 OnBackPressedCallback 이 부른다)
      · 열린 시트가 있으면 시트 한 장 → 없으면 왔던 화면 한 칸.
@@ -377,6 +393,14 @@
 
   let pendingGo = null;
   window.addEventListener('popstate', () => {
+    if (sheetHistorySkip > 0) {
+      sheetHistorySkip--;
+      if (!sheetStack.length && pendingGo) {
+        const g = pendingGo; pendingGo = null; go(g);
+        if (g.indexOf('#/card') === 0) requestAnimationFrame(() => window.scrollTo(0, 0));
+      }
+      return;
+    }
     if (sheetStack.length) {
       popSheet();
       if (!sheetStack.length && pendingGo) {
@@ -2383,6 +2407,16 @@
       w.hidden = !show;
     }
   }
+  /* 배속 반영 — defaultPlaybackRate 까지 같이 맞춰야 새 장을 불러올 때(a.load())와
+     일시정지 후 재개·다음 장 자동 재생에서도 선택한 배속이 그대로 유지됩니다. */
+  function ttsApplyRate(a) {
+    const rate = Math.min(2, Math.max(0.5, TTS.rate || 1));
+    if (!a) return rate;
+    try { a.defaultPlaybackRate = rate; } catch (e) {}
+    try { a.playbackRate = rate; } catch (e) {}
+    try { a.preservesPitch = true; a.mozPreservesPitch = true; a.webkitPreservesPitch = true; } catch (e) {}
+    return rate;
+  }
   function ttsDramaInit() {
     const a = ttsAudioEl();
     const url = dramaAudioUrl(TTS.b, TTS.c);
@@ -2394,9 +2428,11 @@
     ttsDramaErrEl(false);
     try { a.onended = null; a.onerror = null; a.onloadedmetadata = null; a.onplaying = null; } catch (e) {}
     try { a.pause(); } catch (e) {}
-    try { a.removeAttribute('src'); a.src = url; a.preload = 'auto'; a.load(); } catch (e) {}
+    try { a.removeAttribute('src'); a.src = url; a.preload = 'auto'; a.defaultPlaybackRate = Math.min(2, Math.max(0.5, TTS.rate || 1)); a.load(); } catch (e) {}
+    ttsApplyRate(a);
     a.onloadedmetadata = () => {
       if (!TTS.drama || TTS.audio !== a) return;
+      ttsApplyRate(a);
       TTS.dur = isFinite(a.duration) ? a.duration : 0;
       let t = TTS.pendingSeek;
       if (TTS.pendingRatio > 0 && TTS.dur > 0) t = TTS.pendingRatio * TTS.dur;
@@ -2406,17 +2442,16 @@
     };
     a.onended = () => { if (TTS.drama && TTS.audio === a) ttsDramaEnded(); };
     a.onerror = () => { if (TTS.drama && TTS.audio === a) ttsDramaFail(); };
-    a.onplaying = () => { if (TTS.drama && TTS.audio === a) ttsDramaErrEl(false); };
+    a.onplaying = () => { if (TTS.drama && TTS.audio === a) { ttsApplyRate(a); ttsDramaErrEl(false); } };
   }
   function ttsDramaPlay() {
     const a = ttsAudioEl();
     if (!a.getAttribute('src') || a.error) ttsDramaInit();
     const token = ++TTS.token;
-    const rate = Math.min(2, Math.max(0.5, TTS.rate || 1));
     try {
       if (a.ended || (isFinite(a.duration) && a.duration > 0 && a.currentTime >= a.duration - 0.15)) a.currentTime = 0;
     } catch (e) {}
-    a.playbackRate = rate;
+    ttsApplyRate(a);
     let pr = null;
     try { pr = a.play(); } catch (e) { if (token === TTS.token && TTS.playing) ttsDramaFail(); return; }
     if (pr && pr.catch) pr.catch(e => {
@@ -2489,8 +2524,7 @@
     }
   }
   function ttsDramaSetRate() {
-    const a = TTS.audio;
-    if (a) { try { a.playbackRate = Math.min(2, Math.max(0.5, TTS.rate || 1)); } catch (e) {} }
+    ttsApplyRate(TTS.audio);
     ttsUpdateUi();
   }
   function ttsDramaStep(dir) {
@@ -2580,7 +2614,7 @@
     const url = TTS.proxyTried ? ('tts?q=' + encodeURIComponent(chunk)) : ttsVoiceUrl(chunk);
     try { a.onended = null; a.onerror = null; a.pause(); } catch (e) {}
     a.src = url;
-    a.playbackRate = Math.min(2, Math.max(0.5, TTS.rate || 1));
+    ttsApplyRate(a);
     a.onended = () => {
       if (token !== TTS.token || !TTS.playing) return;
       if (TTS.chunkI < TTS.chunkList.length - 1) {
@@ -2750,7 +2784,9 @@
     const speeds = [0.8, 1.0, 1.2, 1.5];
     const nativeOk = !!(window.AndroidTTS && window.AndroidTTS.speak);
     const isDrama = !!TTS.drama;
-    openSheet(`
+    /* 2026-12-23 · 배속·이어읽기 칩을 누를 때는 이 시트를 새로 쌓지 않고 그 자리에서 갈아 끼웁니다.
+       (openSheet 로 새로 쌓으면 history 칸이 하나 더 생겨 X 를 눌렀을 때 이전 배속 화면이 되살아났습니다) */
+    const html = `
       <div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
       <h2>음원 설정</h2>
@@ -2779,7 +2815,8 @@
       <div class="today-actions">
         <button class="btn btn-block" type="button" data-sheet-close>닫기</button>
       </div>
-    `);
+    `;
+    if (sheetStack.length) replaceSheet(html); else openSheet(html);
   }
   function ttsTest() {
     const a = ttsAudioEl();

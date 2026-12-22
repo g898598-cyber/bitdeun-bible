@@ -529,11 +529,12 @@ img{max-width:100%;display:block}
 }
 @keyframes up{from{transform:translateY(16px);opacity:.6}to{transform:translateY(0);opacity:1}}
 .sheet-grab{width:44px;height:4px;border-radius:99px;background:#DCC9AC;margin:6px auto 10px}
-.sheet h2{font-size:1.02rem;margin:0 0 3px;letter-spacing:-.01em;padding-right:34px}
+.sheet h2{font-size:1.02rem;margin:0 0 3px;letter-spacing:-.01em;padding-right:48px}
 .sheet .sub{font-size:.78rem;color:var(--ink-3);margin:0 0 12px}
 .sheet-close{
-  position:absolute;right:10px;top:8px;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);
-  background:#fff;color:var(--ink-2);font-size:1rem;cursor:pointer;line-height:1;
+  position:absolute;right:10px;top:6px;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);
+  background:#fff;color:var(--ink-2);font-size:1.06rem;cursor:pointer;line-height:1;z-index:3;
+  display:flex;align-items:center;justify-content:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
 .sheet .vsel{
   font-family:var(--serif);font-size:.95rem;line-height:1.9;color:#3F3327;
