@@ -1364,24 +1364,61 @@
       magazine: (d.magazine && Array.isArray(d.magazine.items)) ? d.magazine : null
     };
   }
-  function newsCard(n) {
-    const thumb = n.thumb
-      ? `<img class="n-thumb" src="${esc(n.thumb)}" alt="${esc(n.thumbAlt || n.title)}" width="88" height="88" loading="lazy" decoding="async" />`
-      : '';
+  /* 교계 소식 카드 왼쪽 60×60 대표 타일 — 외부 기사 사진 0건(저작권 100% 안전).
+     주제별 그라데이션 + 선형 아이콘 + 짧은 라벨. news.js 각 기사의 cat 값으로 정하고,
+     cat 이 없으면 제목·요약 낱말로 자동 추정합니다 (주간 자동 갱신 대비). */
+  const NEWS_CATS = {
+    nanum: { label: '나눔', icon: '<path d="M12 20.4c-1.9-1.4-7.4-5-7.4-9.5A4.2 4.2 0 0 1 12 8.2a4.2 4.2 0 0 1 7.4 2.7c0 4.5-5.5 8.1-7.4 9.5Z"/>' },
+    seongtan: { label: '성탄', icon: '<path d="M11.4 2.9c.8 4.6 3.2 7 7.8 7.8-4.6.8-7 3.2-7.8 7.8-.8-4.6-3.2-7-7.8-7.8 4.6-.8 7-3.2 7.8-7.8Z"/><path d="M18.4 15.6v4M16.4 17.6h4"/>' },
+    gido: { label: '기도', icon: '<path d="M9.2 10.4h5.6v8.8H9.2z"/><path d="M12 3c1.8 2 2.6 3.4 2.6 4.7a2.6 2.6 0 0 1-5.2 0C9.4 6.4 10.2 5 12 3Z"/><path d="M7.4 19.2h9.2"/>' },
+    bakhae: { label: '박해', icon: '<path d="M12 3.4c3.1 3.6 4.9 6.2 4.9 9.1a4.9 4.9 0 0 1-9.8 0c0-2.9 1.8-5.5 4.9-9.1Z"/><path d="M12 12.4c1.3 1.4 2 2.5 2 3.5a2 2 0 0 1-4 0c0-1 .7-2.1 2-3.5Z"/>' },
+    yusan: { label: '유산', icon: '<path d="M5.2 6.4c2.3-.9 4.6-.9 6.8 0 2.2-.9 4.5-.9 6.8 0v12c-2.3-.9-4.6-.9-6.8 0-2.2-.9-4.5-.9-6.8 0v-12Z"/><path d="M12 6.4v12"/><path d="M14.9 9.4v3.2M13.3 11h3.2"/>' },
+    malsseum: { label: '말씀', icon: '<path d="M12 6.4c-1.8-1.2-4-1.6-6.4-1.2v11.6c2.4-.4 4.6 0 6.4 1.2 1.8-1.2 4-1.6 6.4-1.2V5.2c-2.4-.4-4.6 0-6.4 1.2Z"/><path d="M12 6.4v11.6"/><path d="M8 9.4c.9.1 1.7.3 2.4.6M8 12.2c.9.1 1.7.3 2.4.6"/>' },
+    gyohoe: { label: '교회', icon: '<path d="M12 3.4v6.8"/><path d="M10.4 5.3h3.2"/><path d="M7.2 20.2v-6.6L12 10.2l4.8 3.4v6.6Z"/><path d="M10.4 20.2v-3.2h3.2v3.2"/><path d="M5 20.2h14"/>' },
+    sahoe: { label: '사회', icon: '<path d="M12 4.4v14.8M7.6 19.2h8.8M4.4 8h15.2"/><path d="M7.4 8l-2.6 5.2a2.8 2.8 0 0 0 5.2 0L7.4 8ZM16.6 8l-2.6 5.2a2.8 2.8 0 0 0 5.2 0L16.6 8Z"/>' },
+    tonggye: { label: '통계', icon: '<path d="M4.6 19.4h14.8"/><path d="M8 19.4v-5.2M12 19.4V9.6M16 19.4v-7.6"/>' },
+    seongyo: { label: '선교', icon: '<path d="M20.4 4 3.8 10.8l6.4 2.4 2.3 6.4L20.4 4Z"/><path d="M10.2 13.2 20.4 4"/>' },
+    haeoe: { label: '해외', icon: '<circle cx="12" cy="12" r="8.3"/><path d="M3.7 12h16.6"/><path d="M12 3.7c2.5 2.3 3.7 5 3.7 8.3s-1.2 6-3.7 8.3c-2.5-2.3-3.7-5-3.7-8.3s1.2-6 3.7-8.3Z"/>' }
+  };
+  function newsCatOf(n, tab) {
+    const k = String((n && n.cat) || '').toLowerCase();
+    if (NEWS_CATS[k]) return k;
+    const t = String((n && n.title) || '') + ' ' + String((n && n.summary) || '');
+    if (/박해|참수|구금|징역|추방|총격|공격|테러|탄압|단속|차별/.test(t)) return 'bakhae';
+    if (/성탄|크리스마스|예수 탄생|베들레헴/.test(t)) return 'seongtan';
+    if (/기도|중보/.test(t)) return 'gido';
+    if (/유산|역사|문화재|보존/.test(t)) return 'yusan';
+    if (/나눔|기부|후원|전달|선물|섬김|봉사|자선|구호/.test(t)) return 'nanum';
+    if (/인구|통계|조사|감소|증가율|%/.test(t)) return 'tonggye';
+    if (/계시록|세미나|신학|말씀|강해|설교/.test(t)) return 'malsseum';
+    if (/선교|전도|복음/.test(t)) return 'seongyo';
+    if (/교단|연합|총회|교회협의회|감리회|장로회|침례회/.test(t)) return 'gyohoe';
+    if (/인권|난민|탈북|법|정부|사회/.test(t)) return 'sahoe';
+    return tab === 'world' ? 'haeoe' : 'gyohoe';
+  }
+  function newsTile(n, tab) {
+    const k = newsCatOf(n, tab);
+    const c = NEWS_CATS[k];
+    return `<span class="n-tile t-${k}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">${c.icon}</svg><em>${esc(c.label)}</em></span>`;
+  }
+  function newsCard(n, tab) {
+    const media = n.thumb
+      ? `<img class="n-thumb" src="${esc(n.thumb)}" alt="${esc(n.thumbAlt || n.title)}" width="60" height="60" loading="lazy" decoding="async" />`
+      : newsTile(n, tab);
     return `
-      <a class="news${thumb ? ' has-thumb' : ''}" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
-        <div class="n-top">
-          <span class="n-src">${esc(n.source)}</span>
-          ${n.badge ? `<span class="n-hot">${esc(n.badge)}</span>` : (n.hot ? '<span class="n-hot">화제</span>' : '')}
-          <span class="n-date">${esc(n.date)}</span>
-        </div>
-        <div class="n-body">
+      <a class="news" href="${esc(n.url)}" target="_blank" rel="noopener noreferrer">
+        <div class="n-head">
+          ${media}
           <div class="n-text">
+            <div class="n-top">
+              <span class="n-src">${esc(n.source)}</span>
+              ${n.badge ? `<span class="n-hot">${esc(n.badge)}</span>` : (n.hot ? '<span class="n-hot">화제</span>' : '')}
+              <span class="n-date">${esc(n.date)}</span>
+            </div>
             <h3>${esc(n.title)}</h3>
-            <p>${esc(n.summary)}</p>
           </div>
-          ${thumb}
         </div>
+        <p>${esc(n.summary)}</p>
         <span class="n-open">${esc(n.cta || '원문 기사 보기 ›')}</span>
       </a>`;
   }
@@ -1391,7 +1428,9 @@
     </a>`;
   }
   /* 『순교자의 소리』(The Voice of Martyrs) — 한국순교자의 소리(VOM Korea) 월간 소식지 최신호.
-     해외 소식 화면 위쪽에만 표시하며, 공식 소식지 PDF로 연결합니다 (2026-12-22 대표님 지시). */
+     해외 소식 화면 위쪽에만 표시하며, 공식 소식지 PDF로 연결합니다 (2026-12-22 대표님 지시).
+     왼쪽 60×76 미니 표지는 실제 표지를 복제하지 않은 디자인(딥네이비·골드·버건디 + VOM + 연월)입니다. */
+  const MAG_TONES = ['navy', 'gold', 'burgundy'];
   function newsMagHtml(mag) {
     if (!mag || !mag.items.length) return '';
     return `<section class="n-mag" aria-label="『${esc(mag.name || '순교자의 소리')}』 최신호">
@@ -1401,15 +1440,22 @@
         <p>${esc(mag.intro || '')}</p>
       </div>
       <div class="n-mag-list">
-        ${mag.items.map(m => `<a class="n-mag-card" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">
-          <span class="n-mag-top">
-            <span class="n-mag-issue">${esc(m.issue)}</span>
-            ${m.badge ? `<span class="n-mag-badge">${esc(m.badge)}</span>` : ''}
-            <span class="n-mag-date">${esc([m.date, m.pages].filter(Boolean).join(' · '))}</span>
+        ${mag.items.map((m, i) => `<a class="n-mag-card" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">
+          <span class="n-mag-cover mc-${MAG_TONES[i % MAG_TONES.length]}" aria-hidden="true">
+            <b class="mc-k">VOM</b>
+            <span class="mc-mid"><svg class="mc-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c.8 4.5 3.1 6.8 7.6 7.6-4.5.8-6.8 3.1-7.6 7.6-.8-4.5-3.1-6.8-7.6-7.6 4.5-.8 6.8-3.1 7.6-7.6Z"/></svg><i class="mc-ln"></i></span>
+            <em class="mc-date">${esc(m.date || '')}</em>
           </span>
-          <b class="n-mag-t">「${esc(m.title)}」</b>
-          <span class="n-mag-p">${esc(m.summary)}</span>
-          <span class="n-mag-open">공식 소식지 보기 ›</span>
+          <span class="n-mag-info">
+            <span class="n-mag-top">
+              <span class="n-mag-issue">${esc(m.issue)}</span>
+              ${m.badge ? `<span class="n-mag-badge">${esc(m.badge)}</span>` : ''}
+              <span class="n-mag-date">${esc([m.date, m.pages].filter(Boolean).join(' · '))}</span>
+            </span>
+            <b class="n-mag-t">「${esc(m.title)}」</b>
+            <span class="n-mag-p">${esc(m.summary)}</span>
+            <span class="n-mag-open">공식 소식지 보기 ›</span>
+          </span>
         </a>`).join('')}
       </div>
       ${mag.archiveUrl ? `<a class="n-mag-all" href="${esc(mag.archiveUrl)}" target="_blank" rel="noopener noreferrer">${esc(mag.archiveLabel || '역대 소식지 전체 보기 ›')}</a>` : ''}
@@ -1430,7 +1476,7 @@
       </div>
       ${tab === 'world' ? newsMagHtml(d.magazine) : ''}
       <p class="news-note">최근 보도된 ${tab === 'world' ? '해외 소식' : '국내 교계 소식'} ${list.length}건 · 기준일 ${esc(d.updated)} · 제목과 요약만 싣고 원문으로 안내합니다</p>
-      ${list.length ? list.map(n => newsCard(n)).join('') : EMPTY('📰', '소식을 준비하고 있습니다.')}
+      ${list.length ? list.map(n => newsCard(n, tab)).join('') : EMPTY('📰', '소식을 준비하고 있습니다.')}
     `;
   }
 

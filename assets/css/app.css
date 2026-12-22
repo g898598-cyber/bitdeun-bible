@@ -697,11 +697,13 @@ img{max-width:100%;display:block}
 .news-note{margin:0 2px 11px;font-size:.73rem;color:var(--ink-3);line-height:1.6;word-break:keep-all}
 .news{
   display:block;text-decoration:none;color:inherit;background:#fff;
-  border:1px solid var(--line);border-radius:16px;padding:13px 14px;box-shadow:var(--shadow-sm);
+  border:1px solid var(--line);border-radius:16px;padding:12px 14px 13px;box-shadow:var(--shadow-sm);
 }
 .news + .news{margin-top:10px}
 .news:active{background:var(--bg-soft)}
-.news .n-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:7px}
+.news .n-head{display:flex;align-items:flex-start;gap:11px}
+.news .n-text{flex:1 1 auto;min-width:0}
+.news .n-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
 .news .n-src{
   font-size:.67rem;font-weight:800;color:#7A5B2E;background:#F3E9D8;border-radius:6px;
   padding:2px 6px;line-height:1.4;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;
@@ -712,21 +714,44 @@ img{max-width:100%;display:block}
 }
 .news .n-date{font-size:.69rem;color:var(--ink-3);font-weight:700;margin-left:auto;white-space:nowrap}
 .news h3{
-  margin:0 0 5px;font-size:.93rem;line-height:1.52;letter-spacing:-.01em;color:#3B2C21;
+  margin:0;font-size:.93rem;line-height:1.52;letter-spacing:-.01em;color:#3B2C21;
   word-break:keep-all;overflow-wrap:anywhere;
 }
-.news p{margin:0;font-size:.82rem;line-height:1.75;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
-.news .n-body{display:block}
-/* 표지 썸네일이 있는 카드(출간 소식)만 신문 기사처럼 오른쪽에 작은 표지 사진 */
-.news.has-thumb .n-body{display:flex;align-items:flex-start;gap:12px}
-.news.has-thumb .n-text{flex:1 1 auto;min-width:0}
+/* 왼쪽 60×60 대표 타일 — 외부 사진 0건(저작권 100% 안전) · 주제별 딥톤 그라데이션 + 선형 아이콘 + 짧은 라벨 */
+.news .n-tile{
+  position:relative;flex:0 0 auto;width:60px;height:60px;border-radius:10px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  color:#fff;overflow:hidden;
+  box-shadow:0 2px 6px rgba(58,40,18,.18), inset 0 1px 0 rgba(255,255,255,.22);
+}
+.news .n-tile::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 80% at 22% 0%,rgba(255,255,255,.22),rgba(255,255,255,0) 58%);
+}
+.news .n-tile svg{position:relative;z-index:1;width:26px;height:26px;display:block}
+.news .n-tile em{
+  position:relative;z-index:1;font-style:normal;font-size:10px;font-weight:800;
+  letter-spacing:.05em;line-height:1;opacity:.96;
+}
+.news .n-tile.t-nanum{background:linear-gradient(150deg,#E27A62 0%,#C94F3F 55%,#AC392C 100%)}
+.news .n-tile.t-seongtan{background:linear-gradient(150deg,#3B8164 0%,#225A44 55%,#184434 100%)}
+.news .n-tile.t-gido{background:linear-gradient(150deg,#7F79C4 0%,#504A93 55%,#383370 100%)}
+.news .n-tile.t-bakhae{background:linear-gradient(150deg,#4B5694 0%,#2C3768 55%,#1D2548 100%)}
+.news .n-tile.t-yusan{background:linear-gradient(150deg,#A88232 0%,#85611B 55%,#694A10 100%)}
+.news .n-tile.t-malsseum{background:linear-gradient(150deg,#4D7BA6 0%,#2F5579 55%,#213E5C 100%)}
+.news .n-tile.t-gyohoe{background:linear-gradient(150deg,#9170A6 0%,#64457A 55%,#4A3160 100%)}
+.news .n-tile.t-sahoe{background:linear-gradient(150deg,#6F8999 0%,#496174 55%,#344859 100%)}
+.news .n-tile.t-tonggye{background:linear-gradient(150deg,#3F8B98 0%,#276672 55%,#1B4D57 100%)}
+.news .n-tile.t-seongyo{background:linear-gradient(150deg,#2F9993 0%,#1E6D69 55%,#15524F 100%)}
+.news .n-tile.t-haeoe{background:linear-gradient(150deg,#2F9993 0%,#1E6D69 55%,#15524F 100%)}
+.news p{margin:9px 0 0;font-size:.82rem;line-height:1.75;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
 .news .n-thumb{
-  flex:0 0 auto;width:88px;height:88px;object-fit:cover;border-radius:11px;
+  flex:0 0 auto;width:60px;height:60px;object-fit:cover;border-radius:10px;
   border:1px solid #E7DAC0;background:#F7F0E2;box-shadow:0 2px 5px rgba(84,58,20,.14);
 }
 @media (max-width:359px){
-  .news.has-thumb .n-body{gap:10px}
-  .news .n-thumb{width:76px;height:76px;border-radius:10px}
+  .news{padding:11px 11px 12px}
+  .news .n-head{gap:9px}
 }
 .news .n-open{display:inline-block;margin-top:8px;font-size:.73rem;font-weight:800;color:var(--gold-dark)}
 .news-mini{background:#fff;border:1px solid var(--line);border-radius:16px;padding:3px 14px;box-shadow:var(--shadow-sm)}
@@ -760,8 +785,34 @@ img{max-width:100%;display:block}
 .n-mag-head h2 span{font-family:inherit;font-size:.66rem;font-weight:700;color:#8A6A32;letter-spacing:0;margin-left:2px}
 .n-mag-head p{margin:0;font-size:.72rem;line-height:1.6;color:var(--ink-3);word-break:keep-all}
 .n-mag-list{display:flex;flex-direction:column;gap:8px}
-.n-mag-card{display:block;text-decoration:none;color:inherit;background:#fff;border:1px solid #EAD9BC;border-radius:13px;padding:10px 12px 9px}
+.n-mag-card{display:flex;align-items:flex-start;gap:11px;text-decoration:none;color:inherit;background:#fff;border:1px solid #EAD9BC;border-radius:13px;padding:10px 12px 9px}
 .n-mag-card:active{background:var(--bg-soft)}
+.n-mag-info{flex:1 1 auto;min-width:0;display:block}
+/* 왼쪽 60×76 미니 책/잡지 표지 — 실제 표지 복제 없이 딥네이비·골드·버건디 + VOM + 연월만 */
+.n-mag-cover{
+  position:relative;flex:0 0 auto;width:60px;height:76px;border-radius:4px 8px 8px 4px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;
+  padding:8px 4px 7px 9px;overflow:hidden;
+  box-shadow:0 3px 8px rgba(52,34,12,.22), inset 0 0 0 1px rgba(255,255,255,.14);
+}
+.n-mag-cover::before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:5px;z-index:1;
+  background:linear-gradient(90deg,rgba(0,0,0,.34),rgba(255,255,255,.06));
+  border-right:1px solid rgba(255,255,255,.14);
+}
+.n-mag-cover::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.20),rgba(255,255,255,0) 62%);
+}
+.n-mag-cover > *{position:relative;z-index:2}
+.n-mag-cover.mc-navy{background:linear-gradient(160deg,#26355F 0%,#182343 62%,#0F1730 100%);color:#F3E7CC}
+.n-mag-cover.mc-gold{background:linear-gradient(160deg,#B88A36 0%,#916822 62%,#74500F 100%);color:#FFF7E6}
+.n-mag-cover.mc-burgundy{background:linear-gradient(160deg,#7D303C 0%,#5C1F2B 62%,#43151E 100%);color:#FBEBDD}
+.n-mag-cover .mc-k{font-size:11px;font-weight:900;letter-spacing:.1em;line-height:1;text-indent:.1em}
+.n-mag-cover .mc-mid{display:flex;flex-direction:column;align-items:center;gap:4px}
+.n-mag-cover .mc-star{width:14px;height:14px;display:block;opacity:.95}
+.n-mag-cover .mc-ln{display:block;width:22px;height:1.5px;border-radius:1px;background:currentColor;opacity:.4}
+.n-mag-cover .mc-date{font-style:normal;font-size:10px;font-weight:800;letter-spacing:.01em;line-height:1;white-space:nowrap}
 .n-mag-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px}
 .n-mag-issue{font-size:.7rem;font-weight:900;color:#fff;background:#8C5B12;border-radius:6px;padding:2px 7px;line-height:1.4;white-space:nowrap}
 .n-mag-badge{font-size:.62rem;font-weight:900;color:#A14E36;background:#F7E1D8;border-radius:5px;padding:2px 5px;line-height:1.4;white-space:nowrap}
