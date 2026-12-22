@@ -14,12 +14,14 @@ window.SMD_HOT_VIDEOS = [
     noBadge: true
   },
   {
-    id: 'CICBQ1XgFwk',
-    title: '성경 이야기 1·2권 출간 · 왕이신 예수 오신 밤',
-    ch: '빛든강',
-    tag: '출간 소식',
-    color: 'gold',
-    desc: '성경 그대로, 아이 눈높이로'
+    /* 2026-12-22 홈 개선: 가운데 책 소식 영상 → CTS기독교TV 공식 채널 성탄 말씀 영상 교체
+       (CTS기독교TV @cts_tv · 2026-12-22 업로드 · oEmbed 200 · 6분 33초 · 누가복음 1장 46~56절) */
+    id: 'hMeM_h3arv8',
+    title: '진리의 복음적 선포, 성탄 | 누가복음 1장 46-56절 | 이에스더 목사',
+    ch: 'CTS기독교TV',
+    tag: 'CTS',
+    color: 'sage',
+    desc: 'CTS기독교TV 성탄 말씀 · 누가복음 1장 46~56절'
   },
   {
     id: 'dhQS6138rYc',

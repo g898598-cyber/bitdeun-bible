@@ -497,12 +497,14 @@
         ${v.noBadge ? '' : `<span class="hx-vtag">${esc(v.tag || '영상')}</span>`}
       </span>
       <span class="hx-vt">${esc(v.title)}</span>
-      <span class="hx-vch">${esc(v.ch || '빛든 유튜브')} · 바로 재생</span>
     </button>`;
   }
 
   /* ── 홈 출간 소식 배너 — 성경 이야기 1~12권 롤링 (2026-12-22) ──
-     표지·권수·제목·짧은 소개가 2.8초마다 1권→12권 순서로 부드럽게 바뀝니다. */
+     표지·권수·제목·짧은 소개가 6초 체류 후 0.6초(페이드아웃 0.3초 + 페이드인 0.3초)로
+     1권→12권 순서로 천천히 바뀝니다. */
+  const HOME_ROLL_DWELL_MS = 6000;   // 한 권이 머무는 시간 6초
+  const HOME_ROLL_FADE_MS = 300;     // 페이드아웃 0.3초 → 교체 → 페이드인 0.3초 = 전환 총 0.6초
   const HOME_BOOK_DESC = {
     1: '별을 따라 찾아온 왕, 아기 예수님이 태어난 밤',
     2: '나사렛 동네에서 자란 소년 예수님의 이야기',
@@ -575,8 +577,8 @@
         if (!cur) return;
         paintHomeBook(homeRollIdx);
         cur.classList.remove('swap');
-      }, 260);
-    }, 2800);
+      }, HOME_ROLL_FADE_MS);
+    }, HOME_ROLL_DWELL_MS);
   }
 
   function pageHome() {
@@ -607,9 +609,7 @@
       ${item ? `<section class="hx-verse">
         <div class="hx-vhead">
           <div class="hx-vlabel"><b>오늘의 말씀</b><span>${esc(item.label)}</span></div>
-          <button class="hx-cardlink" type="button" data-act="card" data-b="${item.book}" data-c="${item.chapter}" data-v="${item.range}">말씀카드 보기 <i>›</i></button>
         </div>
-        <h1 class="hx-vtitle">${esc(item.title)}</h1>
         <div class="verse-body hx-vbody">${todayVersesHtml(item)}</div>
         <div class="hx-vfoot">
           <span class="hx-vref">${esc(item.label)} · 개역한글</span>
@@ -632,7 +632,6 @@
       <section class="hx-sec">
         <div class="hx-sechead"><h2>핫이슈 영상</h2><button type="button" data-act="videos-all">전체 보기 ›</button></div>
         <div class="hx-vrow">${hotVideos().slice(0, 3).map(homeVideoCard).join('')}</div>
-        <p class="hx-note">누르면 앱 안에서 바로 재생됩니다 · 빛든 유튜브 채널</p>
       </section>
 
       ${news3.length ? `<section class="hx-sec">
