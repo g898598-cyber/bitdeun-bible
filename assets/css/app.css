@@ -805,6 +805,8 @@ img{max-width:100%;display:block}
   background:radial-gradient(120% 70% at 30% 0%,rgba(255,255,255,.20),rgba(255,255,255,0) 62%);
 }
 .n-mag-cover > *{position:relative;z-index:2}
+/* 사진 표지(thumb) — 직접 생성한 100% 오리지널 사진(120×152 WebP)을 60×76 칸에 채웁니다 */
+.n-mag-cover.n-mag-photo{display:block;padding:0;object-fit:cover;object-position:center;background:#EFE6D3}
 .n-mag-cover.mc-navy{background:linear-gradient(160deg,#26355F 0%,#182343 62%,#0F1730 100%);color:#F3E7CC}
 .n-mag-cover.mc-gold{background:linear-gradient(160deg,#B88A36 0%,#916822 62%,#74500F 100%);color:#FFF7E6}
 .n-mag-cover.mc-burgundy{background:linear-gradient(160deg,#7D303C 0%,#5C1F2B 62%,#43151E 100%);color:#FBEBDD}

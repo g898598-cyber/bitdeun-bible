@@ -1429,8 +1429,19 @@
   }
   /* 『순교자의 소리』(The Voice of Martyrs) — 한국순교자의 소리(VOM Korea) 월간 소식지 최신호.
      해외 소식 화면 위쪽에만 표시하며, 공식 소식지 PDF로 연결합니다 (2026-12-22 대표님 지시).
-     왼쪽 60×76 미니 표지는 실제 표지를 복제하지 않은 디자인(딥네이비·골드·버건디 + VOM + 연월)입니다. */
+     왼쪽 60×76 표지: m.thumb(직접 생성한 100% 오리지널 리얼리스틱 사진, 120×152 WebP)가 있으면
+     그 사진을 채우고, 없으면 실제 표지를 복제하지 않은 미니 표지(딥네이비·골드·버건디 + VOM + 연월)로 대신합니다. */
   const MAG_TONES = ['navy', 'gold', 'burgundy'];
+  function newsMagCover(m, i) {
+    if (m.thumb) {
+      return `<img class="n-mag-cover n-mag-photo" src="${esc(m.thumb)}" alt="${esc(m.thumbAlt || (m.issue + ' 표지'))}" width="60" height="76" loading="lazy" decoding="async" />`;
+    }
+    return `<span class="n-mag-cover mc-${MAG_TONES[i % MAG_TONES.length]}" aria-hidden="true">
+            <b class="mc-k">VOM</b>
+            <span class="mc-mid"><svg class="mc-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c.8 4.5 3.1 6.8 7.6 7.6-4.5.8-6.8 3.1-7.6 7.6-.8-4.5-3.1-6.8-7.6-7.6 4.5-.8 6.8-3.1 7.6-7.6Z"/></svg><i class="mc-ln"></i></span>
+            <em class="mc-date">${esc(m.date || '')}</em>
+          </span>`;
+  }
   function newsMagHtml(mag) {
     if (!mag || !mag.items.length) return '';
     return `<section class="n-mag" aria-label="『${esc(mag.name || '순교자의 소리')}』 최신호">
@@ -1441,11 +1452,7 @@
       </div>
       <div class="n-mag-list">
         ${mag.items.map((m, i) => `<a class="n-mag-card" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">
-          <span class="n-mag-cover mc-${MAG_TONES[i % MAG_TONES.length]}" aria-hidden="true">
-            <b class="mc-k">VOM</b>
-            <span class="mc-mid"><svg class="mc-star" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.2c.8 4.5 3.1 6.8 7.6 7.6-4.5.8-6.8 3.1-7.6 7.6-.8-4.5-3.1-6.8-7.6-7.6 4.5-.8 6.8-3.1 7.6-7.6Z"/></svg><i class="mc-ln"></i></span>
-            <em class="mc-date">${esc(m.date || '')}</em>
-          </span>
+          ${newsMagCover(m, i)}
           <span class="n-mag-info">
             <span class="n-mag-top">
               <span class="n-mag-issue">${esc(m.issue)}</span>
