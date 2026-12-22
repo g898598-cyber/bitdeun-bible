@@ -1605,7 +1605,7 @@ body.reading .oneline{background:#FFFFFF}
 .kids-head h2{font-size:1rem;margin:4px 0 1px;letter-spacing:-.02em}
 .kids-head p{margin:0;font-size:.7rem;color:var(--ink-3)}
 .kids-grid{display:grid;grid-template-columns:1fr;gap:8px}
-.kid-card{display:flex;align-items:center;gap:10px;padding:7px 9px;border-radius:12px;background:#FFFDF8;border:1px solid #EFE0C6;text-decoration:none;color:inherit}
+.kid-card{display:flex;align-items:center;gap:10px;width:100%;padding:7px 9px;border-radius:12px;background:#FFFDF8;border:1px solid #EFE0C6;text-decoration:none;color:inherit;text-align:left;font-family:inherit;cursor:pointer}
 .kid-card:active{background:#FFF6E4}
 .kid-cv{flex:0 0 auto;width:46px;height:60px;border-radius:4px;overflow:hidden;background:#F1E5D1;box-shadow:0 3px 8px rgba(96,66,36,.22)}
 .kid-cv img{width:100%;height:100%;object-fit:cover;display:block}
@@ -1615,6 +1615,27 @@ body.reading .oneline{background:#FFFFFF}
 .kid-txt small{font-size:.72rem;color:var(--ink-2);line-height:1.45}
 .kid-go{align-self:flex-start;margin-top:2px;font-size:.66rem;font-weight:800;color:var(--gold-dark)}
 @media (min-width:560px){.kids-grid{grid-template-columns:1fr 1fr}}
+
+/* ── 어린이도서 맛보기 화면 (2026-12-22) ──
+   책을 누르면 앱 안에서 먼저 따뜻한 맛보기 줄거리를 읽고,
+   맨 아래 버튼 하나로 전체 그림책·오디오북 소개 페이지(리틀리)로 이어집니다. */
+.kid-pv-hero{display:flex;gap:14px;align-items:flex-start;margin:2px 0 14px}
+.kid-pv-cv{flex:0 0 122px;width:122px;aspect-ratio:2/3;display:block;border-radius:10px;overflow:hidden;box-shadow:0 6px 18px rgba(96,66,36,.22);background:#F4E9D6}
+.kid-pv-cv img{width:100%;height:100%;object-fit:cover;display:block}
+.kid-pv-info{flex:1;min-width:0}
+.kid-pv-vol{display:inline-block;font-size:.64rem;font-weight:800;color:#6E4C10;background:var(--gold-soft);border-radius:5px;padding:2px 6px}
+.kid-pv-info h1{font-family:var(--serif);font-size:1.22rem;line-height:1.32;margin:6px 0 3px;letter-spacing:-.02em}
+.kid-pv-ref{font-size:.78rem;font-weight:800;color:var(--gold-dark);margin:0 0 6px}
+.kid-pv-lead{font-size:.8rem;color:var(--ink-2);line-height:1.6;margin:0;word-break:keep-all}
+.kid-pv-syn p{font-family:var(--serif);font-size:.94rem;line-height:1.85;color:#3A2C20;word-break:keep-all}
+.kid-pv-msg{background:linear-gradient(160deg,#FFFDF6,#FBF3E2);border-color:#EBD9BC}
+.kid-pv-msg p{font-family:var(--serif);font-size:.92rem;line-height:1.75;color:#5A3E16;font-weight:700;margin:0;word-break:keep-all}
+.kid-pv-chars p{margin:0;font-size:.86rem;line-height:1.7;color:var(--ink-2);word-break:keep-all}
+.kid-pv-cta{margin:16px 0 4px;text-align:center}
+.kid-pv-btn{display:flex;align-items:center;justify-content:center;gap:5px;min-height:52px;font-size:.94rem;font-weight:800;border-radius:14px;text-decoration:none}
+.kid-pv-btn i{font-style:normal;font-weight:800}
+.kid-pv-note{font-size:.66rem;color:var(--ink-3);margin:7px 2px 0;line-height:1.5}
+@media (min-width:560px){.kid-pv-syn p{font-size:1rem}}
 
 /* ═══════════════════════════════════════════════════════════
    도서관 신규 13권 클래식 표지 — 1안 하프바인딩 양피지 + 금박 사각 액자 (2026-12-21 확정 #78287)
