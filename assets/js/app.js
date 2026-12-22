@@ -2189,10 +2189,13 @@
      - 잠언 1~31장: 일레븐랩스 드라마바이블 MP3 (assets/audio/proverbs/pro_XX.mp3)
        원본 파일은 192kbps 모노 → 64kbps 모노(44.1kHz)로 다시 압축해 가볍게 넣었습니다.
      - 시편 1~150편: 현수(무료 TTS) 낭독 + 잔잔 연주 BGM (assets/audio/psalms/psa_XXX.mp3)
-       44.1kHz 모노 48kbps · 수면용 잔잔 마스터(rate -16% · BGM 0.042 · I=-18 LUFS) */
+       44.1kHz 모노 48kbps · 수면용 잔잔 마스터(rate -16% · BGM 0.042 · I=-18 LUFS)
+     - 창세기 1~50장: 시편과 같은 현수(무료 TTS) 낭독 + 잔잔 연주 BGM (assets/audio/genesis/gen_XXX.mp3)
+       44.1kHz 모노 48kbps · 수면용 잔잔 마스터(rate -16% · BGM 0.040 · I=-18.5 LUFS) */
   const DRAMA_BOOKS = {
     pro: { dir: 'assets/audio/proverbs/', prefix: 'pro_', max: 31, posKey: 'smd.proPos.v1', label: '잠언', modeLabel: '드라마바이블 오디오' },
-    psa: { dir: 'assets/audio/psalms/', prefix: 'psa_', max: 150, posKey: 'smd.psaPos.v1', label: '시편', modeLabel: '시편 낭독 오디오' }
+    psa: { dir: 'assets/audio/psalms/', prefix: 'psa_', max: 150, posKey: 'smd.psaPos.v1', label: '시편', modeLabel: '시편 낭독 오디오' },
+    gen: { dir: 'assets/audio/genesis/', prefix: 'gen_', max: 50, posKey: 'smd.genPos.v1', label: '창세기', modeLabel: '창세기 낭독 오디오' }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
@@ -2348,8 +2351,8 @@
     const a = TTS.audio;
     if (a) { try { if (!TTS.drama) { a.onended = null; a.onerror = null; } a.pause(); } catch (e) {} }
   }
-  /* ── 낭독 오디오 (잠언 드라마바이블 · 시편 현수 낭독) ──
-     잠언 1~31장(일레븐랩스)과 시편 1~150편(현수 무료 TTS + 잔잔 연주 BGM)은 절 단위 구글 TTS 대신
+  /* ── 낭독 오디오 (잠언 드라마바이블 · 시편·창세기 현수 낭독) ──
+     잠언 1~31장(일레븐랩스)과 시편 1~150편·창세기 1~50장(현수 무료 TTS + 잔잔 연주 BGM)은 절 단위 구글 TTS 대신
      장 전체를 읽은 MP3 한 파일로 재생합니다.
      진행바·시간·배속·일시정지·이어듣기·다음 장 자동 재생을 그대로 지원합니다. */
   function ttsDramaErrEl(show) {
@@ -2755,7 +2758,7 @@
       </div>
       <div class="set-block">
         <b>읽어 주는 방식</b>
-        <p class="set-note">${isDrama ? (TTS.b === 'psa' ? '시편은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>시편 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : '잠언은 일레븐랩스 성우들이 역마다 목소리를 달리해 읽은 <b>드라마바이블 오디오</b>로 들려 드립니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.') : (nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.') + ' 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요. 음성은 구글의 한국어 음성을 이용하며, 성경 본문 글자만 전송됩니다.'}</p>
+        <p class="set-note">${isDrama ? (TTS.b === 'psa' ? '시편은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>시편 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'gen' ? '창세기는 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>창세기 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : '잠언은 일레븐랩스 성우들이 역마다 목소리를 달리해 읽은 <b>드라마바이블 오디오</b>로 들려 드립니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.') : (nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.') + ' 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요. 음성은 구글의 한국어 음성을 이용하며, 성경 본문 글자만 전송됩니다.'}</p>
       </div>
       <div class="today-actions">
         <button class="btn btn-primary" type="button" data-act="tts-toggle">${TTS.playing ? '일시정지' : '지금 듣기'}</button>
