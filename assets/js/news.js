@@ -2,32 +2,32 @@
    실제 보도된 기사만 싣습니다. 제목·출처·발행일은 원문 그대로, 본문은 2~3줄 요약으로만 안내하고
    자세한 내용은 원문 링크(target=_blank)로 넘깁니다.
    publish 는 빛든강 성경 이야기 출간 소식으로, '국내 교계' 맨 첫 번째에 항상 고정으로 보입니다.
-   갱신: 2026-12-21 */
+   갱신: 2026-12-22 */
 
 window.SMD_NEWS = {
-  updated: "2026-12-21",
+  updated: "2026-12-22",
   publish: [
     {
       badge: "출간",
-      title: "빛든강 성경 이야기 1~11권 완간 · 11권 부활 이야기 출간",
+      title: "빛든강 성경 이야기 신약 12권 완간 · 12권 오순절 이야기 출간",
       source: "빛든강 출간 소식",
-      date: "2026.12.21",
-      summary: "성경 이야기 1~11권이 모두 나왔습니다. 11권 『돌문이 열렸어요! 다시 사신 예수님』이 리틀리(4,900원)·검로드($4.99)·구글 플레이 북스에 출간되었고, 10권도 리틀리·검로드·구글 플레이 북스에 등록되어 있습니다. 권별 QR 오디오북이 담겨 있습니다.",
+      date: "2026.12.22",
+      summary: "성경 이야기 신약 12권이 모두 나왔습니다. 12권 『하늘에서 불꽃이 내려온 날!』이 리틀리(4,900원)·검로드($4.99)·구글 플레이 북스에 출간되었고, 11권도 리틀리·검로드·구글 플레이 북스에 등록되어 있습니다. 권별 QR 오디오북이 담겨 있습니다.",
       url: "https://litt.ly/bitdeungang",
       cta: "리틀리에서 전체 보기 ›",
-      thumb: "assets/images/books/vol10-cover.jpg",
-      thumbAlt: "빛든강 성경 이야기 10권 『호산나! 나귀 타고 오신 왕』 표지"
+      thumb: "assets/images/books/vol12-cover.jpg",
+      thumbAlt: "빛든강 성경 이야기 12권 『하늘에서 불꽃이 내려온 날!』 표지"
     },
     {
       badge: "신간",
-      title: "11권 『돌문이 열렸어요! 다시 사신 예수님』 — 부활의 아침",
+      title: "12권 『하늘에서 불꽃이 내려온 날!』 — 오순절의 아침",
       source: "빛든강 출간 소식",
-      date: "2026.12.21",
-      summary: "빈 무덤과 굴려진 큰 돌, 천사의 말씀과 다시 사신 예수님을 마태복음 28장 그대로 담은 성경 이야기입니다. 한·영 32쪽과 책 속 QR 오디오북(한글 약 7분 22초 · 영문 약 6분 47초)이 완성되어 리틀리·검로드·구글 플레이 북스에 출간되었습니다.",
-      url: "https://litt.ly/bitdeungang/sale/EJSupyD",
+      date: "2026.12.22",
+      summary: "다락방에 모여 기도하던 제자들 위로 급하고 강한 바람 같은 소리와 불의 혀같이 갈라진 불꽃이 내려앉은 오순절을 사도행전 1~2장 그대로 담은 성경 이야기입니다. 한·영 32쪽과 책 속 QR 오디오북(한글 약 8분 45초 · 영문 약 8분 5초)이 완성되어 리틀리·검로드·구글 플레이 북스에 출간되었습니다.",
+      url: "https://litt.ly/bitdeungang/sale/LaAcgvz",
       cta: "리틀리에서 보기 ›",
-      thumb: "assets/images/books/vol11-cover.jpg",
-      thumbAlt: "빛든강 성경 이야기 11권 『돌문이 열렸어요! 다시 사신 예수님』 표지"
+      thumb: "assets/images/books/vol12-cover.jpg",
+      thumbAlt: "빛든강 성경 이야기 12권 『하늘에서 불꽃이 내려온 날!』 표지"
     },
     {
       badge: "키트",
@@ -196,7 +196,7 @@ window.SMD_NEWS = {
     }
   ]
 };
-/* 빛든강 성경 이야기 1~11권 — 교계 소식 화면의 ‘우리 출판 책’ 책장 (2026-12-21 기준) */
+/* 빛든강 성경 이야기 1~12권 — 교계 소식 화면의 ‘우리 출판 책’ 책장 (2026-12-22 기준) */
 window.SMD_PUBLISH_BOOKS = [
   { vol: 1, title: "왕이신 예수 오신 밤", cover: "assets/images/books/vol1-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 2, title: "우리도 가보자, 나사렛 동네", cover: "assets/images/books/vol2-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
@@ -208,6 +208,7 @@ window.SMD_PUBLISH_BOOKS = [
   { vol: 8, title: "잃은 양을 찾으신 목자", cover: "assets/images/books/vol8-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 9, title: "눈이 부시도록 빛난 예수님!", cover: "assets/images/books/vol9-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 10, title: "호산나! 나귀 타고 오신 왕", cover: "assets/images/books/vol10-cover.jpg", url: "https://litt.ly/bitdeungang/sale/UAMm9we", status: "리틀리 · 검로드 · 구글 플레이 북스" },
-  { vol: 11, title: "돌문이 열렸어요! 다시 사신 예수님", cover: "assets/images/books/vol11-cover.jpg", url: "https://litt.ly/bitdeungang/sale/EJSupyD", status: "리틀리 · 검로드 · 구글 플레이 북스 출간 완료" }
+  { vol: 11, title: "돌문이 열렸어요! 다시 사신 예수님", cover: "assets/images/books/vol11-cover.jpg", url: "https://litt.ly/bitdeungang/sale/EJSupyD", status: "리틀리 · 검로드 · 구글 플레이 북스 출간 완료" },
+  { vol: 12, title: "하늘에서 불꽃이 내려온 날!", cover: "assets/images/books/vol12-cover.jpg", url: "https://litt.ly/bitdeungang/sale/LaAcgvz", status: "리틀리 · 검로드 · 구글 플레이 북스 출간 완료" }
 ];
 

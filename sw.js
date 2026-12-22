@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v2.7.8';
+const VERSION = 'smd-v2.7.9';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -14,7 +14,7 @@ const SHELL_FILES = [
   './assets/js/commentary-nt.js?v=1',
   './assets/js/heroes.js?v=1',
   './assets/js/card.js?v=25',
-  './assets/js/news.js?v=8'
+  './assets/js/news.js?v=9'
   ,'./assets/js/extra.js?v=7',
   './assets/js/app.js?v=43',
   './assets/js/library-classic1.js?v=2',
@@ -32,6 +32,7 @@ const SHELL_FILES = [
   './assets/images/books/vol9-cover.jpg',
   './assets/images/books/vol10-cover.jpg',
   './assets/images/books/vol11-cover.jpg',
+  './assets/images/books/vol12-cover.jpg',
   './assets/images/books/xmas-kit-cover.jpg',
   './assets/fonts/EastSeaDokdo.woff2',
   './assets/fonts/NanumBrushScript.woff2',
