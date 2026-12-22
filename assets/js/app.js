@@ -3858,8 +3858,19 @@
   const LIB_CAT_MAP = { biography: 'people', bible: 'bible', classic: 'faith', testimony: 'faith' };
   const LIBRARY = (window.SMD_LIBRARY || []).concat(window.SMD_LIBRARY_IMPORTED || [])
     .map(b => Object.assign({}, b, { cat: LIB_CAT_MAP[b.cat] || b.cat }));
-  let libFont = 13;
-  try { libFont = Math.min(23, Math.max(11, +localStorage.getItem('smd.lib.font') || 13)); } catch (e) {}
+  let libFont = 15;
+  try { libFont = Math.min(23, Math.max(11, +localStorage.getItem('smd.lib.font') || 15)); } catch (e) {}
+  /* 2026-12-22 #81566 — 도서관 삽화 자리를 책·쪽 순번대로 좌→우→상→하 순환 배치
+     (천로역정 1쪽은 승인된 좌측 112px 그대로) */
+  const LIB_FIG_POS = (() => {
+    const order = ['left', 'right', 'top', 'bottom'];
+    const map = {};
+    let n = 0;
+    LIBRARY.forEach(bk => (bk.pages || []).forEach((pg, k) => {
+      if (pg.img) { map[bk.id + ':' + k] = order[n % order.length]; n++; }
+    }));
+    return map;
+  })();
   function libById(id) { return LIBRARY.find(b => b.id === id); }
   function libCatOf(cat) { return LIB_CATS.find(c => c.id === cat) || LIB_CATS[0]; }
   function libThemeOf(b) {
@@ -4163,8 +4174,8 @@
     if (isNaN(i) || i < 1) i = 1;
     i = Math.min(i, total);
     const idx = i - 1, pg = b.pages[idx], pct = Math.round((i / total) * 100), c = libCatOf(b.cat);
-    const classicFig = !!(pg.img && (pg.img.cls === 'classic' || /\/library\/classic\//.test(pg.img.src || '')));
-    const fig = pg.img ? `<figure class="lib-fig${classicFig ? ' lib-fig--classic' : ''}"><img src="${esc(pg.img.src)}" alt="${esc(pg.img.alt || pg.h)}" loading="lazy" decoding="async">${pg.img.cap ? `<figcaption>${esc(pg.img.cap)}</figcaption>` : ''}</figure>` : '';
+    const figPos = pg.img ? (LIB_FIG_POS[b.id + ':' + idx] || 'left') : '';
+    const fig = pg.img ? `<figure class="lib-fig lib-fig--${figPos}"><img src="${esc(pg.img.src)}" alt="${esc(pg.img.alt || pg.h)}" loading="lazy" decoding="async"></figure>` : '';
     view.innerHTML = `
       <div class="lib-rtop lib-reader-top">
         <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
@@ -4179,8 +4190,9 @@
       <article class="card lib-page" style="font-size:${libFont}px">
         ${i === 1 ? '' : `<div class="lib-pmeta">${c.emoji} ${esc(c.label)} · ${esc(b.title)}</div>`}
         <h2>${esc(pg.h)}</h2>
-        ${fig}
+        ${figPos === 'bottom' ? '' : fig}
         <div class="lib-ptext">${(pg.p || []).map(x => `<p>${esc(x)}</p>`).join('')}</div>
+        ${figPos === 'bottom' ? fig : ''}
         <div class="lib-pnum" aria-hidden="true"><span>${i}</span></div>
         ${idx === total - 1 ? `<div class="lib-end"><b>— 끝 —</b><p>『${esc(b.title)}』를 끝까지 읽었습니다. 수고하셨습니다.</p></div>` : ''}
       </article>
