@@ -1825,9 +1825,10 @@ body.lib-reading .topbar{background:#FFFFFF}
 .lib-reading .lib-end{border-top-color:#E7E1D5;margin-top:10px;padding-top:8px}
 .lib-card-p{display:none}
 /* 리더 삽화 — 2026-12-22 #81554·#81566: 아이보리 액자·테두리·캡션 완전 삭제 · 순백 융합
+   2026-12-22 #82404: 21권 63컷 전수 순백 비네트 교체 — 사각 경계 0px(multiply·border-radius 0)
    좌→우→상→하 순번 배치: 좌/우 float 112px + 글 감싸기 · 상/하 컴팩트 가운데 150px */
-.lib-reading .lib-fig{max-width:none;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible}
-.lib-reading .lib-fig img{display:block;width:100%;height:auto;margin:0;border:0;border-radius:8px;filter:none}
+.lib-reading .lib-fig{max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
+.lib-reading .lib-fig img{display:block;width:100%;height:auto;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;object-fit:contain;filter:none;mix-blend-mode:multiply}
 .lib-reading .lib-fig--left{float:left;width:112px;margin:2px 12px 6px 0}
 .lib-reading .lib-fig--right{float:right;width:112px;margin:2px 0 6px 12px}
 .lib-reading .lib-fig--top{display:block;width:150px;max-width:62%;margin:2px auto 8px}
