@@ -2793,7 +2793,7 @@
           <input id="bgmVol" type="range" min="0" max="100" step="1" value="${vol}" aria-label="배경음악 음량">
           <b id="bgmVolVal">${vol}%</b>
         </div>
-        <p class="set-note">위쪽 ♪ 버튼을 누르면 빛든강 발표곡 「${BGM_TITLE}」가 작은 소리로 흐릅니다. 성경 음성이나 영상을 틀면 저절로 멈춥니다.</p>
+        <p class="set-note">위쪽 ♪ 버튼을 누르면 음악감상 목록이 열립니다. 빛든강 「잠들기 전 이 기도」와 뮤직티 묵상·수면 연주곡 4곡 중에 골라 들을 수 있고, 성경 음성이나 영상을 틀면 저절로 멈춥니다.</p>
       </div>
 
       <div class="set-block">
@@ -3145,43 +3145,77 @@
     p.hidden = !msg;
   }
 
-  /* ── 배경음악 (빛든강 발표곡, 기본 음량 0.22) ── */
-  const BGM_TITLE = '잠들기 전 이 기도';
-  /* 2026-12-09 · 앱에 들어와도 음악은 켜지 않는다.
+  /* ── 배경음악 · ♪ 음악감상 (빛든강 찬양 + 뮤직티 묵상·수면 연주곡 4곡, 기본 음량 0.22) ──
+     2026-12-22 대표님 승인 — 뮤직티(전상숙 제작) 발매곡 4곡을 기존 「잠들기 전 이 기도」와 함께 목록에 추가.
+     새 4곡은 모두 -18 LUFS 정규화 · 44.1kHz 스테레오 96kbps MP3.
+     2026-12-09 · 앱에 들어와도 음악은 켜지 않는다.
      위쪽 ♪ [음악감상] 버튼을 눌렀을 때만 재생·정지합니다(예전에는 앱을 열면 자동 재생). */
-  const BGM = { el: null, mutedBy: {}, want: false };
+  const BGM_TRACKS = [
+    { f: 'assets/audio/bgm-bitdeungang.mp3', t: '잠들기 전 이 기도', a: '빛든강 찬양' },
+    { f: 'assets/audio/bgm-moonlit-chapel-bells.mp3', t: 'Moonlit Chapel Bells', a: '뮤직티 · 묵상·수면' },
+    { f: 'assets/audio/bgm-quiet-stable-lullaby.mp3', t: 'Quiet Stable Lullaby', a: '뮤직티 · 묵상·수면' },
+    { f: 'assets/audio/bgm-midnight-snowfall-waltz.mp3', t: 'Midnight Snowfall Waltz', a: '뮤직티 · 묵상·수면' },
+    { f: 'assets/audio/bgm-silver-lanterns.mp3', t: 'Silver Lanterns', a: '뮤직티 · 묵상·수면' }
+  ];
+  const BGM = {
+    el: null, mutedBy: {}, want: false,
+    idx: (typeof S.bgmIdx === 'number' && S.bgmIdx >= 0 && S.bgmIdx < BGM_TRACKS.length) ? (S.bgmIdx | 0) : 0
+  };
   function bgmWanted() { return BGM.want === true; }
   function bgmVolume() { return Math.max(0, Math.min(1, typeof S.bgmVol === 'number' ? S.bgmVol : 0.22)); }
   function bgmBlocked() { return Object.keys(BGM.mutedBy).length > 0; }
+  function bgmTrack() { return BGM_TRACKS[BGM.idx] || BGM_TRACKS[0]; }
   function bgmSyncBtn() {
     const b = document.getElementById('bgmBtn');
-    if (!b) return;
     const on = bgmWanted();
-    b.classList.toggle('on', on);
-    b.setAttribute('aria-pressed', on ? 'true' : 'false');
-    b.title = on ? '음악감상 끄기' : '음악감상 켜기';
+    if (b) {
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.title = on ? ('음악감상 · ' + bgmTrack().t) : '음악감상 열기';
+    }
+    document.querySelectorAll('[data-bgm-row]').forEach(r => {
+      const cur = Number(r.dataset.bgmRow) === BGM.idx;
+      r.classList.toggle('cur', cur);
+      r.classList.toggle('on', cur && on);
+      r.setAttribute('aria-pressed', cur && on ? 'true' : 'false');
+    });
+    const tg = document.getElementById('bgmSheetToggle');
+    if (tg) tg.textContent = on ? '❚❚ 일시정지' : '▶ 재생';
   }
   function bgmEl() {
     if (BGM.el) return BGM.el;
     const a = document.createElement('audio');
     a.id = 'bgmAudio';
-    a.loop = true;
+    a.loop = false;
     a.preload = 'none';
     a.setAttribute('playsinline', '');
-    a.src = 'assets/audio/bgm-bitdeungang.mp3';
+    a.src = bgmTrack().f;
     a.volume = bgmVolume();
     a.addEventListener('play', bgmSyncBtn);
     a.addEventListener('pause', bgmSyncBtn);
+    /* 곡이 끝나면 다음 곡으로 이어 듣기 — 이미 ♪ 버튼으로 재생을 시작한 뒤에만 일어납니다 */
+    a.addEventListener('ended', () => { if (bgmWanted() && !bgmBlocked()) bgmLoad(BGM.idx + 1, true); else bgmSyncBtn(); });
     document.body.appendChild(a);
     BGM.el = a;
     return a;
   }
+  function bgmLoad(i, autoplay) {
+    BGM.idx = ((i % BGM_TRACKS.length) + BGM_TRACKS.length) % BGM_TRACKS.length;
+    S.bgmIdx = BGM.idx; save();
+    const a = bgmEl();
+    a.src = bgmTrack().f;
+    try { a.load(); } catch (e) {}
+    if (autoplay) bgmPlay();
+    bgmSyncBtn();
+  }
   function bgmPlay() {
     if (!bgmWanted() || bgmBlocked()) { bgmSyncBtn(); return; }
     const a = bgmEl();
+    if (!a.src || a.src.indexOf(bgmTrack().f) < 0) { a.src = bgmTrack().f; try { a.load(); } catch (e) {} }
     a.volume = bgmVolume();
     const pr = a.play();
     if (pr && pr.catch) pr.catch(() => bgmSyncBtn());
+    bgmSyncBtn();
   }
   function bgmPause(who) { BGM.mutedBy[who || 'user'] = true; if (BGM.el) BGM.el.pause(); bgmSyncBtn(); }
   function bgmResume(who) { delete BGM.mutedBy[who || 'user']; if (!bgmBlocked()) bgmPlay(); bgmSyncBtn(); }
@@ -3190,6 +3224,51 @@
     S.bgm = !!on; save();
     if (on) bgmPlay();
     else if (BGM.el) BGM.el.pause();
+    bgmSyncBtn();
+  }
+  /* ♪ 음악감상 목록에서 곡을 고를 때 — 누른 순간에만 재생됩니다 */
+  function bgmPick(i) {
+    const idx = Math.max(0, Math.min(BGM_TRACKS.length - 1, i | 0));
+    BGM.want = true; S.bgm = true; save();
+    if (idx !== BGM.idx) bgmLoad(idx);
+    bgmPlay();
+    return bgmTrack();
+  }
+  function bgmNext() {
+    BGM.want = true; S.bgm = true; save();
+    bgmLoad(BGM.idx + 1);
+    bgmPlay();
+    return bgmTrack();
+  }
+  function musicSheetHtml() {
+    const vol = Math.round(bgmVolume() * 100);
+    const on = bgmWanted();
+    return `<div class="sheet-grab"></div>
+      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
+      <h2>♪ 음악감상</h2>
+      <p class="sub">빛든강 찬양 1곡 + 뮤직티 묵상·수면 연주곡 4곡 — 마음이 잔잔해지는 곡 모음</p>
+      <div class="bgm-list">
+        ${BGM_TRACKS.map((t, i) => `<button class="bgm-row${i === BGM.idx ? ' cur' : ''}${i === BGM.idx && on ? ' on' : ''}" type="button" data-act="bgm-pick" data-i="${i}" data-bgm-row="${i}" aria-pressed="${i === BGM.idx && on ? 'true' : 'false'}">
+          <span class="bgm-no">${i + 1}</span>
+          <span class="bgm-t"><b>${esc(t.t)}</b><small>${esc(t.a)}</small></span>
+          <span class="bgm-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+        </button>`).join('')}
+      </div>
+      <div class="bgm-ctrl">
+        <button class="btn btn-ghost" type="button" data-act="bgm-next">다음 곡 ⏭</button>
+        <button class="btn btn-primary" type="button" data-act="bgm-sheet-toggle" id="bgmSheetToggle">${on ? '❚❚ 일시정지' : '▶ 재생'}</button>
+      </div>
+      <div class="my-vol">
+        <span>음량</span>
+        <input id="bgmVol" type="range" min="0" max="100" step="1" value="${vol}" aria-label="배경음악 음량">
+        <b id="bgmVolVal">${vol}%</b>
+      </div>
+      <p class="set-note">♪ 버튼을 눌렀을 때만 재생됩니다. 곡 이름을 누르면 그 곡으로 바뀌고, 곡이 끝나면 다음 곡으로 이어집니다. 성경 음성이나 영상을 틀면 잠시 멈춥니다.</p>`;
+  }
+  function openMusicSheet(play) {
+    if (play) { BGM.want = true; S.bgm = true; save(); bgmPlay(); }
+    const html = musicSheetHtml();
+    if (sheetStack.length) replaceSheet(html); else openSheet(html);
     bgmSyncBtn();
   }
   document.addEventListener('input', e => {
@@ -3246,6 +3325,18 @@
       }
       case 'my-font': setFont(+d.n); openMy(true); break;
       case 'bgm-toggle': bgmSetEnabled(!bgmWanted()); if (sheetStack.length) openMy(true); break;
+      case 'bgm-open': openMusicSheet(true); break;
+      case 'bgm-pick': {
+        const t = bgmPick(+d.i || 0);
+        toast('♪ ' + t.t + ' · ' + (BGM.idx + 1) + '/' + BGM_TRACKS.length);
+        break;
+      }
+      case 'bgm-next': {
+        const t = bgmNext();
+        toast('♪ ' + t.t + ' · ' + (BGM.idx + 1) + '/' + BGM_TRACKS.length);
+        break;
+      }
+      case 'bgm-sheet-toggle': bgmSetEnabled(!bgmWanted()); break;
       case 'senior': setFont(S.fs === 4 ? 2 : 4); break;
       case 'font-up': setFont(S.fs + 1); break;
       case 'font-down': setFont(S.fs - 1); break;

@@ -1856,3 +1856,26 @@ body.lib-reading .topbar{background:#FFFFFF}
 .hx-q{height:40px;border:2px solid #D6C9B4;border-radius:10px;background:#FFFFFF;box-shadow:inset 0 1px 0 #FFFFFF,0 1px 1px rgba(80,64,36,.07)}
 .hx-q:active{background:#F8F5EF}
 .hx-q .hx-q-t{color:#2F353B}
+
+/* ═══════════════════════════════════════════════════════════
+   ♪ 음악감상 목록 시트 (2026-12-22 #81946) — 빛든강 1곡 + 뮤직티 묵상·수면 4곡
+   ═══════════════════════════════════════════════════════════ */
+.bgm-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px}
+.bgm-row{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-radius:14px;border:1px solid var(--line-2);background:#fff;font-family:inherit;text-align:left;cursor:pointer;color:#2E2A24}
+.bgm-row:active{background:#F8F5EF}
+.bgm-row.cur{border-color:#D8B471;background:#FFFBF0}
+.bgm-row.on{border-color:#A9C596;background:#F1F7E9}
+.bgm-no{flex:0 0 28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold-dark);font-size:.8rem;font-weight:900;font-variant-numeric:tabular-nums}
+.bgm-row.on .bgm-no{background:#365C3D;color:#fff}
+.bgm-t{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px}
+.bgm-t b{font-size:.93rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bgm-t small{font-size:.74rem;color:var(--ink-3);font-weight:600}
+.bgm-eq{flex:0 0 auto;display:none;align-items:flex-end;gap:2px;height:16px}
+.bgm-eq i{display:block;width:3px;border-radius:2px;background:#365C3D;animation:bge 1s infinite ease-in-out}
+.bgm-eq i:nth-child(1){height:7px;animation-delay:0s}
+.bgm-eq i:nth-child(2){height:14px;animation-delay:.18s}
+.bgm-eq i:nth-child(3){height:10px;animation-delay:.36s}
+.bgm-row.on .bgm-eq{display:inline-flex}
+@keyframes bge{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
+.bgm-ctrl{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin:0 0 10px}
+.bgm-ctrl .btn{min-height:48px;font-size:.95rem;font-weight:800}
