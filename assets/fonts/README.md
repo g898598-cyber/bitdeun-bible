@@ -12,6 +12,7 @@
 | `Jua.woff2` | 주아 (Jua) | 낙관 예비 글자(도장 이미지를 못 불러올 때만) | SIL Open Font License 1.1 |
 
 - 연성체: Copyright 2018 The BM YEONSUNG Project Authors · SIL OFL 1.1 · 원문 `assets/fonts/YeonSung-OFL.txt`. 소스는 Google Fonts `ofl/yeonsung` (2026-12-22 내려받음).
+- 2026-12-23: `assets/fonts/notoserifkr/` — **Noto Serif KR**(성경 구절·오늘의 말씀 명조체) 가변 굵기 200~900 동적 서브셋 124개(`NotoSerifKR.subset.0~123.woff2`) + `notoserifkr-dynamic-subset.css` · SIL OFL 1.1(`notoserifkr/OFL.txt`) · Google Fonts `ofl/notoserifkr` v32에서 내려받음. 앱이 웹폰트로 직접 불러와 기기·브라우저와 무관하게 같은 명조체로 보입니다(v2.7.40).
 - 붉은 직인은 전상숙 님이 주신 실제 인주 도장 사진(`assets/images/card/seal-bitdeun.png`, 원본 `attachments/2026-12-01/60261-*.jpg`)을 배경만 투명하게 바꿔 그대로 찍습니다.
 - 배경 종이는 실제 코튼 수채화지 질감(`assets/images/card/paper.jpg`)을 테마 색으로 옅게 물들여 씁니다.
 - 뺀 폰트: 나눔손글씨 펜(글자 폭 오류), 가평한석봉·학교안심 붓펜(너무 각지고 무거움), 김정철 손글씨(붓이 아닌 펜글씨).

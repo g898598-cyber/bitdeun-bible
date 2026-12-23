@@ -28,7 +28,7 @@
   --shadow-sm:0 2px 8px rgba(96,66,36,.07);
   --radius:18px;
   --radius-sm:12px;
-  --serif:"Noto Serif KR","Nanum Myeongjo","Apple SD Gothic Neo","Batang",serif;
+  --serif:"Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","Batang",serif;
   --sans:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,-apple-system,sans-serif;
   --tab-h:60px;
 }
