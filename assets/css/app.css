@@ -5,6 +5,8 @@
 @font-face{font-family:'BitdeunCalli';src:url('../fonts/EastSeaDokdo.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
 @font-face{font-family:'BitdeunBrush';src:url('../fonts/NanumBrushScript.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
 @font-face{font-family:'BitdeunJua';src:url('../fonts/Jua.woff2') format('woff2');font-weight:400;font-style:normal;font-display:block}
+/* 말씀카드 아랫줄(본문·출처·하단 브랜드) — 개구체 Gaegu Regular (2026-12-23 smd-v2.7.44 대표님 확정) · SIL OFL 1.1 */
+@font-face{font-family:'Gaegu';src:url('../fonts/Gaegu-Regular.ttf') format('truetype');font-weight:400;font-style:normal;font-display:swap}
 
 :root{
   --bg:#FFF9F0;
