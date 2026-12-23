@@ -1368,7 +1368,13 @@
     const list = praiseTag === '전체' ? HYMNS : HYMNS.filter(h => h.tag === praiseTag);
     view.innerHTML = `
       <div class="page-head">
-        <h1>찬양</h1><div class="card"><h2>공회찬송 듣기</h2><p>총공회 목회연구소 · 찬송 목록 및 연속 재생</p><a class="btn btn-primary" href="https://pkists.net/hymns/" target="_blank" rel="noopener noreferrer">공회찬송 바로 듣기 ↗</a></div>
+        <h1>찬양</h1><div class="card"><h2>공회찬송 듣기</h2><p>총공회 목회연구소 · 찬송 목록 및 연속 재생</p><a class="btn btn-primary" href="https://pkists.net/hymns/" target="_blank" rel="noopener noreferrer">공회찬송 바로 듣기 ↗</a>
+          <div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
+            <a class="btn btn-sm" style="width:100%;min-width:0" href="https://hymnkorea.org/101" target="_blank" rel="noopener noreferrer">악보 보기 (공식 자료실) ↗</a>
+            <a class="btn btn-sm" style="width:100%;min-width:0" href="https://play.google.com/store/apps/details?hl=ko&amp;id=com.hymnkorea.archive" target="_blank" rel="noopener noreferrer">공식 찬송가 앱 ↗</a>
+          </div>
+          <p style="margin-top:8px;font-size:.8rem;line-height:1.5;color:var(--ink-3)">저작권 보호를 위해 한국찬송가공회 공식 악보·앱으로 연결됩니다.</p>
+        </div>
         <p>@빛든강 찬양 · 빛든 유튜브 채널 바로 듣기</p>
       </div>
       <div class="channel-hero">
@@ -2212,18 +2218,10 @@
   /* 장 전체를 한 파일로 읽어 주는 "낭독 오디오" 책:
      - 잠언 1~31장: 일레븐랩스 드라마바이블 MP3 (assets/audio/proverbs/pro_XX.mp3)
        원본 파일은 192kbps 모노 → 64kbps 모노(44.1kHz)로 다시 압축해 가볍게 넣었습니다.
-     - 시편 1~150편: 현수(무료 TTS) 낭독 + 잔잔 연주 BGM (assets/audio/psalms/psa_XXX.mp3)
-       44.1kHz 모노 48kbps · 수면용 잔잔 마스터(rate -16% · BGM 0.042 · I=-18 LUFS)
-     - 창세기 1~50장: 시편과 같은 현수(무료 TTS) 낭독 + 잔잔 연주 BGM (assets/audio/genesis/gen_XXX.mp3)
-       44.1kHz 모노 48kbps · 수면용 잔잔 마스터(rate -16% · BGM 0.040 · I=-18.5 LUFS)
-     - 마태복음 1~28장: 같은 현수(무료 TTS) 낭독 + 잔잔 연주 BGM (assets/audio/matthew/mat_XXX.mp3)
-       44.1kHz 모노 48kbps · 수면용 잔잔 마스터(rate -16% · BGM 0.040 · I=-18.5 LUFS)
-     - 마가복음 1~16장: 같은 현수(무료 TTS) 낭독 + 잔잔 연주 BGM (assets/audio/mark/mrk_XXX.mp3)
-       44.1kHz 모노 48kbps · 수면용 잔잔 마스터(rate -16% · BGM 0.040 · I=-18.5 LUFS)
-     - 누가복음 1~24장: 같은 현수(무료 TTS) 낭독 + 잔잔 연주 BGM (assets/audio/luke/luk_XXX.mp3)
-       44.1kHz 모노 48kbps · 수면용 잔잔 마스터(rate -16% · BGM 0.040 · I=-18.5 LUFS)
-     - 요한복음 1~21장: 같은 현수(무료 TTS) 낭독 + 잔잔 연주 BGM (assets/audio/john/jhn_XXX.mp3)
-       44.1kHz 모노 48kbps · 수면용 잔잔 마스터(rate -16% · BGM 0.040 · I=-18.5 LUFS) */
+     - 시편 1~150장·창세기 1~50장·마태복음 1~28장·마가복음 1~16장·누가복음 1~24장·요한복음 1~21장:
+       현수(무료 TTS, rate -16%) 순수 낭독 — BGM은 별도 TTS_BGM 4곡 플레이어가 재생
+       (assets/audio/{psalms,genesis,matthew,mark,luke,john}/…mp3)
+       44.1kHz 모노 96kbps · 1-A 청명 내추럴 EQ(highpass 80·lowpass 11k·300Hz -1.5·3.2kHz +1.5·comp)·I=-18.5 LUFS */
   const DRAMA_BOOKS = {
     pro: { dir: 'assets/audio/proverbs/', prefix: 'pro_', max: 31, posKey: 'smd.proPos.v1', label: '잠언', modeLabel: '드라마바이블 오디오' },
     psa: { dir: 'assets/audio/psalms/', prefix: 'psa_', max: 150, posKey: 'smd.psaPos.v1', label: '시편', modeLabel: '시편 낭독 오디오' },
@@ -2239,8 +2237,9 @@
     const d = dramaBook(b);
     c = +c;
     if (!d || !(c >= 1 && c <= d.max)) return '';
-    /* 2026-12-23 · BGM 제거(순수 낭독) 새 마스터로 교체 → 브라우저 옛 캐시를 피하기 위해 v=2 */
-    return d.dir + d.prefix + (b === 'pro' ? pad(c) : String(c).padStart(3, '0')) + '.mp3?v=2';
+    /* 2026-12-23 · 1-A 청명 내추럴 EQ·96kbps 순수 낭독 마스터로 교체 → 브라우저 옛 캐시를 피하기 위해 v=3 (잠언은 그대로 v=2) */
+    if (b === 'pro') return d.dir + d.prefix + pad(c) + '.mp3?v=2';
+    return d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=3';
   }
   function dramaPosKey(b) { const d = dramaBook(b); return d ? d.posKey : 'smd.proPos.v1'; }
   function dramaPosLoad(b) {
@@ -2403,7 +2402,7 @@
      · 낭독을 일시정지하면 함께 멈추고, 다시 재생하면 듣던 곡·위치에서 이어집니다.
      · 기존에 MP3에 박혀 있던 19.5초 성탄의 밤 루프는 제거했습니다(순수 낭독본). */
   const TTS_BGM = {
-    el: null, idx: 0, vol: 0.12, errN: 0,
+    el: null, idx: 0, vol: 0.04, errN: 0,
     tracks: [
       'assets/audio/bgm-moonlit-chapel-bells.mp3',     /* 204.8s */
       'assets/audio/bgm-quiet-stable-lullaby.mp3',     /* 169.2s */
