@@ -2307,6 +2307,12 @@
        현수(무료 TTS, rate -16%) 순수 낭독 — BGM은 별도 TTS_BGM 4곡 플레이어가 재생
        (assets/audio/{psalms,genesis,matthew,mark,luke,john}/…mp3)
        44.1kHz 모노 96kbps · 1-A 청명 내추럴 EQ(highpass 80·lowpass 11k·300Hz -1.5·3.2kHz +1.5·comp)·I=-18.5 LUFS */
+  /* 2026-12-23 · 오디오 전체(낭독 289장·잠언 31장·BGM 5곡)를 Cloudflare R2(bitdeun-audio)로 이전했습니다.
+     앱은 핫링크 차단 Worker 프록시(https://bitdeun-audio-proxy.g898598.workers.dev/<같은 키>)로만 재생합니다.
+     Worker 는 https://g898598-cyber.github.io Origin/Referer 와 <audio> 미디어 요청만 허용(직접 다운로드 403).
+     index.html 의 <meta name="referrer" content="no-referrer"> 는 구글 TTS 를 위해 그대로 두고,
+     이 오디오 <audio> 들에만 referrerpolicy="origin" 을 주어 Worker 에 Referer 를 보냅니다. */
+  const AUDIO_CDN = 'https://bitdeun-audio-proxy.g898598.workers.dev/';
   const DRAMA_BOOKS = {
     pro: { dir: 'assets/audio/proverbs/', prefix: 'pro_', max: 31, posKey: 'smd.proPos.v1', label: '잠언', modeLabel: '드라마바이블 오디오' },
     psa: { dir: 'assets/audio/psalms/', prefix: 'psa_', max: 150, posKey: 'smd.psaPos.v1', label: '시편', modeLabel: '시편 낭독 오디오' },
@@ -2323,8 +2329,8 @@
     c = +c;
     if (!d || !(c >= 1 && c <= d.max)) return '';
     /* 2026-12-23 · 1-A 청명 내추럴 EQ·96kbps 순수 낭독 마스터로 교체 → 브라우저 옛 캐시를 피하기 위해 v=3 (잠언은 그대로 v=2) */
-    if (b === 'pro') return d.dir + d.prefix + pad(c) + '.mp3?v=2';
-    return d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=3';
+    if (b === 'pro') return AUDIO_CDN + d.dir + d.prefix + pad(c) + '.mp3?v=2';
+    return AUDIO_CDN + d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=3';
   }
   function dramaPosKey(b) { if (TTS.bsb) return 'smd.bsbPos.v1.' + b; const d = dramaBook(b); return d ? d.posKey : 'smd.proPos.v1'; }
   function dramaPosLoad(b) {
@@ -2384,7 +2390,7 @@
         <span class="tts-now" id="ttsNow">${now0}</span>
         <button class="tts-set" type="button" data-act="tts-settings">음원 설정</button>
       </div>
-      <audio id="ttsAudio" preload="auto" playsinline style="display:none"></audio>
+      <audio id="ttsAudio" preload="auto" playsinline referrerpolicy="origin" style="display:none"></audio>
     </div>`;
   }
   function mountTts(b, c, verses, bsb) {
@@ -2490,10 +2496,10 @@
   const TTS_BGM = {
     el: null, idx: 0, vol: 0.04, errN: 0,
     tracks: [
-      'assets/audio/bgm-moonlit-chapel-bells.mp3',     /* 204.8s */
-      'assets/audio/bgm-quiet-stable-lullaby.mp3',     /* 169.2s */
-      'assets/audio/bgm-midnight-snowfall-waltz.mp3',  /* 156.8s */
-      'assets/audio/bgm-silver-lanterns.mp3'           /* 183.2s */
+      AUDIO_CDN + 'assets/audio/bgm-moonlit-chapel-bells.mp3',     /* 204.8s */
+      AUDIO_CDN + 'assets/audio/bgm-quiet-stable-lullaby.mp3',     /* 169.2s */
+      AUDIO_CDN + 'assets/audio/bgm-midnight-snowfall-waltz.mp3',  /* 156.8s */
+      AUDIO_CDN + 'assets/audio/bgm-silver-lanterns.mp3'           /* 183.2s */
     ]
   };
   function ttsBgmSetRate1(a) {
@@ -2507,11 +2513,20 @@
     a.id = 'ttsBgmAudio';
     a.preload = 'auto';
     a.setAttribute('playsinline', '');
+    a.referrerPolicy = 'origin';   /* R2 Worker 프록시에 Referer(origin) 전송 */
+    a.crossOrigin = 'anonymous';   /* Chromium 은 <audio> 의 referrerpolicy 를 무시해서, Origin 헤더를 실어 Worker 허용 출처 규칙으로 통과 */
     a.src = TTS_BGM.tracks[TTS_BGM.idx];
     a.volume = TTS_BGM.vol;
     ttsBgmSetRate1(a);
     a.addEventListener('ended', () => { TTS_BGM.errN = 0; ttsBgmNext(); });
     a.addEventListener('error', () => {
+      /* 혹시 이 브라우저가 CORS 미디어를 막으면 한 번은 crossorigin 없이(Worker <audio> 미디어 예외) 재시도 */
+      if (a.crossOrigin && !a.dataset.corsFallback) {
+        a.dataset.corsFallback = '1'; try { a.removeAttribute('crossorigin'); } catch (e) {}
+        a.src = TTS_BGM.tracks[TTS_BGM.idx];
+        if (TTS.playing && TTS.drama) { try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+        return;
+      }
       /* 곡을 불러오지 못하면(오프라인 등) 다음 곡으로 잠시 넘겨 보고, 계속 실패하면 조용히 멈춥니다 */
       if (TTS_BGM.errN++ >= TTS_BGM.tracks.length) return;
       TTS_BGM.idx = (TTS_BGM.idx + 1) % TTS_BGM.tracks.length;
@@ -2578,6 +2593,15 @@
     TTS.pendingSeek = saved > 3 ? saved : 0;
     TTS.pendingRatio = 0;
     ttsDramaErrEl(false);
+    /* 낭독 오디오는 R2 Worker 프록시(허용 Origin/Referer) → referrerpolicy=origin + crossorigin=anonymous 로 Origin 헤더를 실어 보내고,
+       현대영어 BSB(외부 GitHub 릴리스)·구글 TTS 는 예전처럼 Referer 없이(no-referrer·crossorigin 없음) 둡니다. */
+    try {
+      if (TTS.bsb) { a.removeAttribute('crossorigin'); a.referrerPolicy = 'no-referrer'; }
+      else {
+        if (a.dataset && !a.dataset.corsFallback) a.crossOrigin = 'anonymous'; else a.removeAttribute('crossorigin');
+        a.referrerPolicy = 'origin';
+      }
+    } catch (e) {}
     try { a.onended = null; a.onerror = null; a.onloadedmetadata = null; a.onplaying = null; } catch (e) {}
     try { a.pause(); } catch (e) {}
     try { a.removeAttribute('src'); a.src = url; a.preload = 'auto'; a.defaultPlaybackRate = Math.min(2, Math.max(0.5, TTS.rate || 1)); a.load(); } catch (e) {}
@@ -2633,6 +2657,14 @@
     else dramaPosClear(TTS.b, TTS.c);
   }
   function ttsDramaFail() {
+    const af = TTS.audio;
+    if (TTS.drama && !TTS.bsb && af && af.crossOrigin && !(af.dataset && af.dataset.corsFallback)) {
+      /* 이 브라우저가 CORS 미디어를 막으면 한 번은 crossorigin 없이(Worker <audio> 미디어 예외) 재시도 */
+      try { af.dataset.corsFallback = '1'; } catch (e) {}
+      ttsDramaInit();
+      if (TTS.playing) ttsDramaPlay();
+      return;
+    }
     const wasPlaying = TTS.playing;
     TTS.playing = false;
     TTS.token++;
@@ -2711,6 +2743,7 @@
       a.id = 'ttsAudio';
       a.preload = 'auto';
       a.setAttribute('playsinline', '');
+      a.setAttribute('referrerpolicy', 'origin');
       a.style.display = 'none';
       const bar = document.getElementById('ttsBar');
       (bar || document.body).appendChild(a);
@@ -2768,6 +2801,8 @@
     const chunk = TTS.chunkList[TTS.chunkI] || '';
     if (!chunk) { ttsNextVerse(); return; }
     const a = ttsAudioEl();
+    /* 구글 TTS 는 다른 사이트 Referer/Origin 이 붙으면 거절하므로 이 경로에서는 둘 다 보내지 않습니다 */
+    try { a.referrerPolicy = 'no-referrer'; a.removeAttribute('crossorigin'); } catch (e) {}
     /* 첫 시도는 구글 음성, 실패하면 서비스워커를 거쳐 Referer 없이 한 번 더 */
     const url = TTS.proxyTried ? ('tts?q=' + encodeURIComponent(chunk)) : ttsVoiceUrl(chunk);
     try { a.onended = null; a.onerror = null; a.pause(); } catch (e) {}
@@ -2987,6 +3022,7 @@
       toast(ok ? '소리가 잘 나옵니다 👍' : '소리가 막혔습니다 · Chrome에서 열어 주세요', 4200);
       if (!ok) ttsShowWarn();
     };
+    try { a.referrerPolicy = 'no-referrer'; a.removeAttribute('crossorigin'); } catch (e) {}   /* 구글 TTS 는 Referer/Origin 이 붙으면 거절 */
     try { a.onended = null; a.onerror = null; a.pause(); } catch (e) {}
     a.src = ttsVoiceUrl(text);
     a.playbackRate = 1;
@@ -3406,11 +3442,11 @@
      2026-12-09 · 앱에 들어와도 음악은 켜지 않는다.
      위쪽 ♪ [음악감상] 버튼을 눌렀을 때만 재생·정지합니다(예전에는 앱을 열면 자동 재생). */
   const BGM_TRACKS = [
-    { f: 'assets/audio/bgm-bitdeungang.mp3', t: '잠들기 전 이 기도', a: '빛든강 찬양' },
-    { f: 'assets/audio/bgm-moonlit-chapel-bells.mp3', t: 'Moonlit Chapel Bells', a: '뮤직티 · 묵상·수면' },
-    { f: 'assets/audio/bgm-quiet-stable-lullaby.mp3', t: 'Quiet Stable Lullaby', a: '뮤직티 · 묵상·수면' },
-    { f: 'assets/audio/bgm-midnight-snowfall-waltz.mp3', t: 'Midnight Snowfall Waltz', a: '뮤직티 · 묵상·수면' },
-    { f: 'assets/audio/bgm-silver-lanterns.mp3', t: 'Silver Lanterns', a: '뮤직티 · 묵상·수면' }
+    { f: AUDIO_CDN + 'assets/audio/bgm-bitdeungang.mp3', t: '잠들기 전 이 기도', a: '빛든강 찬양' },
+    { f: AUDIO_CDN + 'assets/audio/bgm-moonlit-chapel-bells.mp3', t: 'Moonlit Chapel Bells', a: '뮤직티 · 묵상·수면' },
+    { f: AUDIO_CDN + 'assets/audio/bgm-quiet-stable-lullaby.mp3', t: 'Quiet Stable Lullaby', a: '뮤직티 · 묵상·수면' },
+    { f: AUDIO_CDN + 'assets/audio/bgm-midnight-snowfall-waltz.mp3', t: 'Midnight Snowfall Waltz', a: '뮤직티 · 묵상·수면' },
+    { f: AUDIO_CDN + 'assets/audio/bgm-silver-lanterns.mp3', t: 'Silver Lanterns', a: '뮤직티 · 묵상·수면' }
   ];
   const BGM = {
     el: null, mutedBy: {}, want: false,
@@ -3444,10 +3480,21 @@
     a.loop = false;
     a.preload = 'none';
     a.setAttribute('playsinline', '');
+    a.referrerPolicy = 'origin';   /* R2 Worker 프록시에 Referer(origin) 전송 */
+    a.crossOrigin = 'anonymous';   /* Origin 헤더로 Worker 허용 출처 규칙 통과 */
     a.src = bgmTrack().f;
     a.volume = bgmVolume();
     a.addEventListener('play', bgmSyncBtn);
     a.addEventListener('pause', bgmSyncBtn);
+    a.addEventListener('error', () => {
+      /* 혹시 이 브라우저가 CORS 미디어를 막으면 한 번은 crossorigin 없이 재시도 */
+      if (a.crossOrigin && !a.dataset.corsFallback) {
+        a.dataset.corsFallback = '1'; try { a.removeAttribute('crossorigin'); } catch (e) {}
+        a.src = bgmTrack().f;
+        if (bgmWanted() && !bgmBlocked()) { try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
+        bgmSyncBtn();
+      }
+    });
     /* 곡이 끝나면 다음 곡으로 이어 듣기 — 이미 ♪ 버튼으로 재생을 시작한 뒤에만 일어납니다 */
     a.addEventListener('ended', () => { if (bgmWanted() && !bgmBlocked()) bgmLoad(BGM.idx + 1, true); else bgmSyncBtn(); });
     document.body.appendChild(a);
