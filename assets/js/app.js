@@ -1576,12 +1576,27 @@
     const list = praiseTag === '전체' ? HYMNS : HYMNS.filter(h => h.tag === praiseTag);
     view.innerHTML = `
       <div class="page-head">
-        <h1>찬양</h1><div class="card"><h2>공회찬송 듣기</h2><p>총공회 목회연구소 · 찬송 목록 및 연속 재생</p><a class="btn btn-primary" href="https://pkists.net/hymns/" target="_blank" rel="noopener noreferrer">공회찬송 바로 듣기 ↗</a>
-          <div style="display:flex;flex-direction:column;gap:8px;margin-top:9px">
-            <a class="btn btn-sm" style="width:100%;min-width:0" href="https://hymnkorea.org/101" target="_blank" rel="noopener noreferrer">악보 보기 (공식 자료실) ↗</a>
-            <a class="btn btn-sm" style="width:100%;min-width:0" href="https://play.google.com/store/apps/details?hl=ko&amp;id=com.hymnkorea.archive" target="_blank" rel="noopener noreferrer">공식 찬송가 앱 ↗</a>
+        <h1>찬양</h1>
+        <div class="card" id="hanoonHymnCard">
+          <h2>새찬송가 바로 열기</h2>
+          <p>번호를 입력하면 하눈찬송에서 악보·가사·반주를 바로 열어 드립니다.</p>
+          <form data-form="hanoon" novalidate style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
+            <div class="field">
+              <label for="hanoonNum">새찬송가 번호 (1~645)</label>
+              <input id="hanoonNum" name="hymn" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="예: 305" autocomplete="off" enterkeyhint="go" aria-describedby="hanoonErr">
+            </div>
+            <button class="btn btn-primary btn-block" type="submit">악보·가사·반주 바로 보기</button>
+            <p id="hanoonErr" class="hanoon-err" role="alert" hidden style="margin:0;font-size:.78rem;font-weight:700;color:#B23A2E;line-height:1.4">1~645 사이의 번호를 입력해 주세요.</p>
+          </form>
+          <div style="margin-top:13px;padding-top:10px;border-top:1px solid #EFE0C7">
+            <p style="margin:0 0 7px;font-size:.76rem;font-weight:700;color:var(--ink-3)">한국찬송가공회 공식 링크 · 공회찬송</p>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <a class="btn btn-sm" style="width:100%;min-width:0;font-size:.75rem;min-height:32px" href="https://pkists.net/hymns/" target="_blank" rel="noopener noreferrer">공회찬송 바로 듣기 ↗</a>
+              <a class="btn btn-sm" style="width:100%;min-width:0;font-size:.75rem;min-height:32px" href="https://hymnkorea.org/101" target="_blank" rel="noopener noreferrer">악보 보기 (공식 자료실) ↗</a>
+              <a class="btn btn-sm" style="width:100%;min-width:0;font-size:.75rem;min-height:32px" href="https://play.google.com/store/apps/details?hl=ko&amp;id=com.hymnkorea.archive" target="_blank" rel="noopener noreferrer">공식 찬송가 앱 ↗</a>
+            </div>
+            <p style="margin-top:8px;font-size:.75rem;line-height:1.5;color:var(--ink-3)">하눈찬송 번호 열기가 기본이며, 한국찬송가공회 공식 악보·앱 연결은 아래 보조 링크로 그대로 유지됩니다.</p>
           </div>
-          <p style="margin-top:8px;font-size:.8rem;line-height:1.5;color:var(--ink-3)">저작권 보호를 위해 한국찬송가공회 공식 악보·앱으로 연결됩니다.</p>
         </div>
         <p>@빛든강 찬양 · 빛든 유튜브 채널 바로 듣기</p>
       </div>
@@ -2497,9 +2512,9 @@
     const d = dramaBook(b);
     c = +c;
     if (!d || !(c >= 1 && c <= d.max)) return '';
-    /* 2026-12-23 · 1-A 청명 내추럴 EQ·96kbps 순수 낭독 마스터로 교체 → 브라우저 옛 캐시를 피하기 위해 v=3 (잠언은 그대로 v=2) */
+    /* 2026-12-23 · 현수 순수 원음(+0%)·호흡 문장부호 재생성 → 브라우저 옛 캐시를 피하기 위해 v=4 (잠언은 그대로 v=2) */
     if (b === 'pro') return AUDIO_CDN + d.dir + d.prefix + pad(c) + '.mp3?v=2';
-    return AUDIO_CDN + d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=3';
+    return AUDIO_CDN + d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=4';
   }
   function dramaPosKey(b) { if (TTS.bsb) return 'smd.bsbPos.v1.' + b; const d = dramaBook(b); return d ? d.posKey : 'smd.proPos.v1'; }
   function dramaPosLoad(b) {
@@ -4417,6 +4432,24 @@
   function handleForm(kind, form) {
     const fd = new FormData(form);
     if(kind === 'fullsearch'){ runSearch(String(fd.get('q')||'').trim()); return; }
+    if (kind === 'hanoon') {
+      const raw = String(fd.get('hymn') || '').trim();
+      const num = /^\d+$/.test(raw) ? parseInt(raw, 10) : 0;
+      const errEl = form.querySelector('.hanoon-err');
+      const inp = form.querySelector('input[name="hymn"]');
+      if (!/^\d+$/.test(raw) || num < 1 || num > 645) {
+        if (errEl) { errEl.hidden = false; errEl.textContent = '1~645 사이의 번호를 입력해 주세요.'; }
+        if (inp) { inp.focus(); inp.select(); }
+        return;
+      }
+      if (errEl) { errEl.hidden = true; errEl.textContent = ''; }
+      const url = `https://hymn.hanoon.app/ko/hymn/new/${num}/`;
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      document.body.appendChild(a); a.click(); a.remove();
+      toast(`하눈찬송 ${num}번을 새 창에서 엽니다`, 2400);
+      return;
+    }
     if (kind === 'welcome-nick') {
       const inp = form.querySelector('input[name="nick"]');
       const btn = form.querySelector('button[type="submit"]');
