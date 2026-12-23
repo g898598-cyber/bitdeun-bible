@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 화면·스크립트·스타일은 최신 우선(no-store), 무거운 자산은 캐시 우선 + 백그라운드 갱신 */
-const VERSION = 'smd-v2.7.42';
+const VERSION = 'smd-v2.7.43';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -16,7 +16,7 @@ const SHELL_FILES = [
   './assets/js/card.js?v=26',
   './assets/js/news.js?v=12'
   ,'./assets/js/extra.js?v=8',
-  './assets/js/app.js?v=69',
+  './assets/js/app.js?v=70',
   './assets/js/library-classic1.js?v=4',
   './assets/js/library-classic2.js?v=3',
   './assets/js/library-devotion.js?v=3',
