@@ -245,8 +245,47 @@
     const k = b + '.' + c;
     if (on) S.read[k] = todayKey(); else delete S.read[k];
     saveNow();   // 통계에 바로 잡히도록 즉시 저장
+    rankSyncSoon();   // 신앙 달력·통독 퍼센트·순위가 같은 S.read 를 함께 씁니다
   }
   function isRead(b, c) { return !!S.read[b + '.' + c]; }
+
+  /* ── 신앙 달력: 날짜별 읽은 말씀 (2026-12-23 · smd-v2.7.39) ──────────
+     S.read[b.c] 에는 그 장을 읽은 날짜(YYYY-MM-DD)가 이미 들어 있습니다.
+     날짜별 기록을 따로 복제해 두면 서로 어긋날 수 있어, S.read 한 곳에서 그대로 모아 씁니다.
+     → 장을 읽거나 읽음 해제하면 신앙 달력·통독 퍼센트·순위가 모두 저절로 함께 바뀝니다.
+     (날짜가 아닌 옛 값은 날짜를 지어내지 않고 달력에서 조용히 건너뜁니다) */
+  function readingsOn(date) {
+    const out = [];
+    Object.keys(S.read || {}).forEach(k => {
+      if (S.read[k] !== date) return;
+      const p = String(k).split('.');
+      const b = p[0], c = parseInt(p[1], 10);
+      if (BMAP[b] && c > 0) out.push({ b, c });
+    });
+    return out;
+  }
+  function readDaysInMonth(ym) {
+    const set = new Set();
+    Object.keys(S.read || {}).forEach(k => {
+      const v = S.read[k];
+      if (typeof v === 'string' && v.length === 10 && v.slice(0, 7) === ym) set.add(v);
+    });
+    return set.size;
+  }
+  /* 하루 읽은 장을 성경 약어와 이어지는 범위로: 잠1~3, 창5~9 */
+  function readRangeLabel(list) {
+    if (!list || !list.length) return '';
+    const runs = [];
+    list.forEach(x => {
+      const last = runs[runs.length - 1];
+      if (last && last.b === x.b && x.c === last.to + 1) last.to = x.c;
+      else runs.push({ b: x.b, from: x.c, to: x.c });
+    });
+    return runs.map(r => {
+      const sh = (BMAP[r.b] && BMAP[r.b].short) || r.b;
+      return r.from === r.to ? `${sh}${r.from}` : `${sh}${r.from}~${r.to}`;
+    }).join(', ');
+  }
 
   /* ── 읽음 자동 기록 (2026-12-16) ─────────────
      성경 장을 실제로 읽으면 '통독 진도·통독 읽음·성경 읽은 장'이 저절로 잡힙니다.
@@ -275,6 +314,7 @@
     if (!b || !c || isRead(b, c)) return false;
     S.read[b + '.' + c] = todayKey();
     saveNow();
+    rankSyncSoon();
     paintReadPill(b, c);
     if (!quiet) toast(`${BMAP[b] ? BMAP[b].name : ''} ${c}장을 읽은 장으로 기록했어요 · 성경 ${Object.keys(S.read).length}장`, 2600);
     return true;
@@ -649,15 +689,16 @@
       mission: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 3.6 3.9 9.9c-.8.3-.8 1.4 0 1.7l6.1 2.2 2.2 6.1c.3.8 1.4.8 1.7 0l6.7-16.3Z"/><path d="m10 13.8 4.6-4.6"/></svg>',
       library: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.4c2.6-.9 5.2-.8 8 .5 2.8-1.3 5.4-1.4 8-.5v12.4c-2.6-.9-5.2-.8-8 .5-2.8-1.3-5.4-1.4-8-.5V5.4Z"/><path d="M12 5.9v12.4"/><path d="M6.6 9.2c1.2-.3 2.4-.2 3.6.2M6.6 12.2c1.2-.3 2.4-.2 3.6.2M13.8 9.4c1.2-.4 2.4-.5 3.6-.2M13.8 12.4c1.2-.4 2.4-.5 3.6-.2"/></svg>'
     };
+    /* 2026-12-23 시안 A(#83483): 중복되는 '교계·핫이슈' 버튼(아래 핫이슈 영상·교계소식에 이미 있음)을 빼고
+       5버튼 한 줄 — 테두리 카드 틀 유지 · 아이콘 위·글자 아래 */
     const tiles = [
-      { to: '#/prayer', label: '기도 달력', ic: 'prayer', cls: 'q-prayer' },
+      { to: '#/prayer', label: '신앙 달력', ic: 'prayer', cls: 'q-prayer' },
       { to: '#/card', label: '말씀 카드', ic: 'card', cls: 'q-card' },
       { to: '#/library', label: '도서관', ic: 'library', cls: 'q-library' },
       { to: '#/share', label: '은혜나눔', ic: 'share', cls: 'q-share' },
-      { to: '#/news', label: '교계·핫이슈', ic: 'news', cls: 'q-news' },
       { to: '#/mission', label: '선교이야기', ic: 'mission', cls: 'q-mission' }
     ];
-    /* 2026-12-22 v4 A안(#81299): 6버튼을 맨 위로, 오늘의 말씀은 그 아래 넉넉하게 — 순서 교체 */
+    /* 2026-12-22 v4 A안(#81299): 버튼 맨 위로, 오늘의 말씀은 그 아래 넉넉하게 */
     view.innerHTML = `<div class="hx">
 
       <section class="hx-quick" aria-label="주요 메뉴">
@@ -713,6 +754,55 @@
     </div>`;
     startHomeBookRoll();
     rankEnsure(false);
+    hydrateTodayMin2(item);
+  }
+
+  /* ── 오늘의 말씀은 늘 2절 이상 (2026-12-23 시안 A) ──────────
+     today.json 에 1절만 있는 날(18편)은 그 책·장의 성경 본문(개역한글)에서 바로 다음 절을 이어 붙이고
+     머리말·꼬리표를 '잠언 17:22-23' 처럼 범위로 바꿉니다. today.json·성경 JSON 은 건드리지 않습니다. */
+  const TODAY_EXT = {};
+  function todayMin2Ready(item) {
+    if (!item || (item.verses && item.verses.length >= 2)) return Promise.resolve(item);
+    if (TODAY_EXT[item.id]) return TODAY_EXT[item.id];
+    TODAY_EXT[item.id] = loadBook(item.book).then(data => {
+      const bk = BMAP[item.book];
+      const ch = data && data.chapters && data.chapters[item.chapter - 1];
+      const list = (item.verses || []).slice();
+      if (!ch || !ch.length || !list.length) return item;
+      let v = list[list.length - 1].v;
+      while (list.length < 2 && v < ch.length) { v++; list.push({ v, t: ch[v - 1] }); }
+      if (list.length < 2 && list[0].v > 1) { const pv = list[0].v - 1; list.unshift({ v: pv, t: ch[pv - 1] }); }
+      if (list.length >= 2) {
+        const from = list[0].v, to = list[list.length - 1].v;
+        item.verses = list;
+        item.range = from === to ? String(from) : `${from}-${to}`;
+        item.label = `${bk ? bk.name : item.book} ${item.chapter}:${item.range}`;
+        item.short = `${bk ? bk.short : item.book} ${item.chapter}:${item.range}`;
+      }
+      return item;
+    }).catch(() => item);
+    return TODAY_EXT[item.id];
+  }
+  function hydrateTodayMin2(item) {
+    if (!item || (item.verses && item.verses.length >= 2)) return;
+    const id = item.id;
+    todayMin2Ready(item).then(it => {
+      if (!it || it.verses.length < 2) return;
+      const cur = todayItem();
+      if (!cur || cur.id !== id) return;
+      const body = document.querySelector('.hx-vbody');
+      if (body) body.innerHTML = todayVersesHtml(it);
+      const lab = document.querySelector('.hx-vlabel span');
+      if (lab) lab.textContent = it.label;
+      const ref = document.querySelector('.hx-vref');
+      if (ref) ref.textContent = `${it.label} · 개역한글`;
+      const cbody = document.querySelector('.card.today .verse-body');
+      if (cbody) cbody.innerHTML = todayVersesHtml(it);
+      const cref = document.querySelector('.card.today .ref');
+      if (cref) cref.textContent = `${it.label} · 개역한글`;
+      const cbtn = document.querySelector('.card.today [data-act="card"]');
+      if (cbtn) cbtn.setAttribute('data-v', it.range);
+    });
   }
 
   function todayCard(item) {
@@ -1222,8 +1312,9 @@
       </div>`;
   }
 
-  /* ── 기도 · 기도 달력 ──────────────────── */
+  /* ── 기도 · 신앙 달력 (2026-12-23 기도 달력 → 신앙 달력) ── */
   let calYM = null;
+  const RBOOK_SVG = '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3.5 5.4c2.6-.9 5.2-.8 8 .5 2.8-1.3 5.4-1.4 8-.5v12.4c-2.6-.9-5.2-.8-8 .5-2.8-1.3-5.4-1.4-8-.5V5.4Z"/><path d="M11.5 5.9v12.4"/></svg>';
   function calMonth() {
     if (!calYM) { const t = new Date(); calYM = { y: t.getFullYear(), m: t.getMonth() }; }
     return calYM;
@@ -1247,6 +1338,12 @@
     const tk = todayKey();
     const dow = ['일', '월', '화', '수', '목', '금', '토'];
     const monthTotal = S.prayers.filter(p => String(prayerDate(p)).slice(0, 7) === `${y}-${pad(m + 1)}`).length;
+    const ym = `${y}-${pad(m + 1)}`;
+    const readDays = readDaysInMonth(ym);
+    const now = new Date();
+    const isThisMonth = now.getFullYear() === y && now.getMonth() === m;
+    const plan = planProgress();
+    const todayRead = Object.keys(S.read || {}).filter(k => S.read[k] === tk).length;
     return `<div class="pcal">
       <div class="pcal-head">
         <button type="button" class="pcal-nav" data-act="cal-prev" aria-label="이전 달">‹</button>
@@ -1254,16 +1351,26 @@
         <button type="button" class="pcal-nav" data-act="cal-next" aria-label="다음 달">›</button>
         <button type="button" class="pcal-today" data-act="cal-today">오늘</button>
       </div>
+      <div class="rcal-banner" role="status">
+        <span class="rcal-bn-t"><em aria-hidden="true">📖</em> <b>${isThisMonth ? '이번 달' : (m + 1) + '월'} ${readDays}일 읽었어요</b></span>
+        <span class="rcal-bn-sub">통독 ${plan.pct}% · 오늘 ${todayRead}장</span>
+      </div>
       <div class="pcal-dow">${dow.map((w, i) => `<span class="${i === 0 ? 'sun' : i === 6 ? 'sat' : ''}">${w}</span>`).join('')}</div>
       <div class="pcal-grid">
-        ${cells.map(c => `<button type="button" class="pcal-cell${c.out ? ' out' : ''}${c.date === tk ? ' today' : ''}" ${c.date ? `data-act="cal-day" data-date="${c.date}"` : 'disabled tabindex="-1"'}>
+        ${cells.map(c => {
+          const rd = c.date ? readingsOn(c.date) : [];
+          const aria = c.date ? `${m + 1}월 ${c.d}일${rd.length ? `, 성경 ${rd.length}장 읽음` : ''}` : '';
+          return `<button type="button" class="pcal-cell${c.out ? ' out' : ''}${c.date === tk ? ' today' : ''}${rd.length ? ' has-read' : ''}" ${c.date ? `data-act="cal-day" data-date="${c.date}" aria-label="${aria}"` : 'disabled tabindex="-1"'}>
           <span class="pcal-d">${c.d}</span>
+          ${rd.length ? `<span class="rcal-mark" title="읽은 말씀 ${rd.length}장" aria-hidden="true">${RBOOK_SVG}<i>${rd.length}</i></span>` : ''}
           ${c.date ? cellChips(c.date) : ''}
-        </button>`).join('')}
+        </button>`;
+        }).join('')}
       </div>
       <div class="pcal-legend">
         ${PRAYER_CATS.map(c => `<span><i class="pdot ${PRAYER_CAT_CLS[c]}"></i>${c}</span>`).join('')}
-        <span class="pcal-count">이 달 ${monthTotal}개</span>
+        <span class="rcal-lg"><i class="pdot read"></i>읽은 말씀</span>
+        <span class="pcal-count">이 달 기도 ${monthTotal}개</span>
       </div>
     </div>`;
   }
@@ -1283,7 +1390,7 @@
     view.innerHTML = `
       <div class="page-head">
         <h1>오늘 기도</h1>
-        <p>기도제목을 적으면 아래 <b>기도 달력</b>에 날짜별로 쌓입니다</p>
+        <p>기도제목을 적으면 아래 <b>신앙 달력</b>에 날짜별로 쌓이고, 그날 읽은 말씀도 날짜 칸에 함께 표시됩니다</p>
       </div>
 
       <div class="card pray-card">
@@ -1315,7 +1422,7 @@
       </div>
 
       <div class="section">
-        <div class="section-head"><h2>기도 달력</h2><span class="more" style="cursor:default">날짜를 누르면 그날 기도</span></div>
+        <div class="section-head"><h2>신앙 달력</h2><span class="more" style="cursor:default">날짜를 누르면 그날 기도·읽은 말씀</span></div>
         ${prayerCalHtml()}
       </div>
 
@@ -1358,10 +1465,19 @@
 
   function openDaySheet(date) {
     const list = prayersOn(date);
+    const reads = readingsOn(date);
+    const range = readRangeLabel(reads);
     openSheet(`
       <div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
-      <h2>${dateKo(date)} 기도</h2>
+      <h2>${dateKo(date)} · 신앙 달력</h2>
+      <div class="day-read${reads.length ? '' : ' empty'}">
+        <div class="day-read-head"><b>📖 이 날 읽은 말씀</b><span>${reads.length ? reads.length + '장' : '기록 없음'}</span></div>
+        ${reads.length ? `<p class="day-read-range">${esc(range)}</p>
+          <div class="day-read-chips">${reads.map(x => `<span class="day-read-chip">${esc((BMAP[x.b] && BMAP[x.b].short) || x.b)} ${x.c}장</span>`).join('')}</div>`
+        : `<p class="day-read-empty">이 날은 기록된 성경 읽기가 없어요. 성경을 읽으면 여기에 저절로 쌓입니다.</p>`}
+      </div>
+      <h3 class="day-sub">이 날의 기도제목</h3>
       <p class="sub">${list.length ? list.length + '개의 기도제목' : '아직 적은 기도제목이 없습니다'}</p>
       ${list.length ? list.map(p => `
         <div class="ds-item ${p.answered ? 'answered' : ''}">
@@ -1387,7 +1503,7 @@
       <div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
       <h2>${p ? '기도제목 고치기' : '기도제목 담기'}</h2>
-      <p class="sub">이 기기에 저장되고, 기도 달력에 날짜별로 보입니다.</p>
+      <p class="sub">이 기기에 저장되고, 신앙 달력에 날짜별로 보입니다.</p>
       <form data-form="prayer" data-close="1" ${p ? `data-edit="${p.id}"` : ''}>
         <div class="field"><label>제목</label><input name="title" maxlength="80" required value="${esc(p ? p.title : '')}"></div>
         <div class="field"><label>내용</label><textarea name="body">${esc(p ? (p.body || '') : '')}</textarea></div>
@@ -3233,6 +3349,19 @@
         toast('이미 다른 분이 쓰는 이름이라 순위에 올릴 별명을 다시 정해 주세요', 3200);
       }
     });
+  }
+  /* 장을 읽거나 읽음 해제하면 잠시 뒤 순위에도 새 읽은 장 수를 올립니다 (통독 퍼센트·신앙 달력과 같은 S.read 기준) */
+  let rankSyncTimer = null;
+  function rankSyncSoon() {
+    if (!rankReady()) return;
+    clearTimeout(rankSyncTimer);
+    const tick = () => {
+      rankSyncTimer = null;
+      if (!rankReady()) return;
+      if (RANK.busy) { rankSyncTimer = setTimeout(tick, 1200); return; }
+      rankEnsure(true);
+    };
+    rankSyncTimer = setTimeout(tick, 900);
   }
   function refreshRankViews() {
     const box = document.getElementById('homeRankBox');

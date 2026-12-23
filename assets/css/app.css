@@ -1873,34 +1873,39 @@ body.lib-reading .topbar{background:#FFFFFF}
    홈 v4 A안 (2026-12-22 #81299) — 6버튼 맨 위 · 오늘의 말씀 아래 넉넉하게
    순서: 6메뉴 버튼 → 오늘의 말씀(2절) → 성경 읽기 순위 → 출간 배너 → 핫이슈 영상 → 교계소식
    ═══════════════════════════════════════════════════════════ */
-.hx-quick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 12px 0;gap:6px}
-.hx-q{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:5px;min-height:0;height:42px;padding:0 7px;border-radius:11px;cursor:pointer}
+/* 2026-12-23 시안 A(#83483): 5버튼 한 줄 — 교계·핫이슈 중복 버튼 제거 · 아이콘 위·글자 아래 */
+.hx-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px;gap:3px}
+.hx-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:0;height:60px;padding:2px 0;border-radius:10px;cursor:pointer;min-width:0}
 .hx-q:active{transform:translateY(1px)}
-.hx-q-ic{flex:0 0 auto;display:grid;place-items:center;width:22px;height:22px}
-.hx-q-ic svg{width:21px;height:21px;display:block}
-.hx-q-t{flex:1 1 auto;min-width:0;font-size:.78rem;font-weight:700;letter-spacing:-.03em;line-height:1.12;white-space:nowrap;text-align:left;word-break:keep-all}
+.hx-q-ic{flex:0 0 auto;display:grid;place-items:center;width:24px;height:24px}
+.hx-q-ic svg{width:23px;height:23px;display:block}
+/* 글자 크기는 px 고정 — 큰 글씨(fs=4)에서도 5버튼 이름이 잘리거나 줄바꿈되지 않게 */
+.hx-q-t{flex:0 0 auto;min-width:0;font-size:13.5px;font-weight:700;letter-spacing:-.04em;line-height:1.12;white-space:nowrap;text-align:center;word-break:keep-all}
 
 /* 오늘의 말씀 — 2절을 넉넉하고 가독성 좋게 */
-.hx-verse{padding:12px 18px 0}
+.hx-verse{padding:8px 18px 0}
 .hx-vlabel b{font-size:.84rem}
 .hx-vlabel span{font-size:.78rem;color:#A7AEB5}
-.hx-vbody{margin-top:7px;font-family:var(--serif);font-size:1rem;line-height:1.7;color:#2F353B;letter-spacing:-.025em}
+.hx-vbody{margin-top:5px;font-family:var(--serif);font-size:1rem;line-height:1.7;color:#2F353B;letter-spacing:-.025em}
 .hx-vbody .vnum{font-size:.68rem;color:#9CA6AE;margin:0 4px 0 0;vertical-align:3px}
 .hx-vbody .vline + .vline{margin-top:4px}
-.hx-vfoot{margin-top:8px}
+.hx-vfoot{margin-top:4px}
 .hx-vref{font-size:.74rem}
 .hx-vact button{font-size:.78rem;padding:4px 0}
 .hx-vact i{font-size:.74rem}
-.hx-hr{margin-top:8px}
+.hx-hr{margin-top:5px}
 
 /* 아래 섹션을 살짝 조여 첫 화면에 교계소식 첫 기사까지 보이게 */
-.hx-rank{margin-top:6px}
-.hx-banner{margin-top:7px}
-.hx-sec{margin-top:7px}
+/* 5버튼으로 줄인 자리를 말씀과 아래 섹션에 나눠 주고, 첫 화면에 교계소식까지 보이게 여백을 살짝 조음 */
+.hx-rank{margin-top:3px}
+.hx-rank-cap{margin-bottom:0}
+.hx-banner{margin-top:4px}
+.hx-sec{margin-top:4px}
+.hx-vrow{padding-top:2px}
 
 /* ── A안 · 깔끔 화이트 보더 카드 (6칸 전체 또렷한 테두리 — 바깥 틀 + 안쪽 칸 전부) ── */
-.hx-quick{margin:8px 12px 0;padding:5px;gap:6px;border:2px solid #D6C9B4;border-radius:14px;background:#FFFDF9;box-shadow:0 1px 3px rgba(80,64,36,.08)}
-.hx-q{height:40px;border:2px solid #D6C9B4;border-radius:10px;background:#FFFFFF;box-shadow:inset 0 1px 0 #FFFFFF,0 1px 1px rgba(80,64,36,.07)}
+.hx-quick{margin:8px 12px 0;padding:4px;gap:3px;border:2px solid #D6C9B4;border-radius:14px;background:#FFFDF9;box-shadow:0 1px 3px rgba(80,64,36,.08)}
+.hx-q{height:60px;border:2px solid #D6C9B4;border-radius:10px;background:#FFFFFF;box-shadow:inset 0 1px 0 #FFFFFF,0 1px 1px rgba(80,64,36,.07)}
 .hx-q:active{background:#F8F5EF}
 .hx-q .hx-q-t{color:#2F353B}
 
@@ -1926,3 +1931,38 @@ body.lib-reading .topbar{background:#FFFFFF}
 @keyframes bge{0%,100%{transform:scaleY(.45)}50%{transform:scaleY(1)}}
 .bgm-ctrl{display:grid;grid-template-columns:1fr 1.3fr;gap:8px;margin:0 0 10px}
 .bgm-ctrl .btn{min-height:48px;font-size:.95rem;font-weight:800}
+
+/* ═══════════════════════════════════════════════════════════
+   신앙 달력 (2026-12-23 · smd-v2.7.39) — 기도 달력 이름 변경 + 날짜별 성경 읽은 표시
+   날짜 칸: 작은 초록 책 표시 · 월 배너: "이번 달 OO일 읽었어요" · 날짜 시트: 읽은 말씀 범위
+   ═══════════════════════════════════════════════════════════ */
+.rcal-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 4px 9px;padding:8px 11px;border-radius:12px;background:linear-gradient(135deg,#EEF7EC,#FFFCF2);border:1px solid #C9DFC1}
+.rcal-bn-t{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:.9rem;color:#1F5A3A;letter-spacing:-.02em;line-height:1.25}
+.rcal-bn-t em{font-style:normal;font-size:.84rem}
+.rcal-bn-t b{font-weight:900;white-space:nowrap}
+.rcal-bn-sub{flex:0 0 auto;font-size:.72rem;font-weight:800;color:#6B7A66;white-space:nowrap}
+.rcal-mark{display:inline-flex;align-items:center;justify-content:center;gap:1px;align-self:center;margin:0 auto;padding:0 4px;height:14px;border-radius:8px;background:#E4F3E7;border:1px solid #B4D6BD;color:#226841;max-width:100%;overflow:hidden}
+.rcal-mark svg{width:9px;height:9px;flex:0 0 auto}
+.rcal-mark i{font-style:normal;font-size:.5rem;font-weight:900;line-height:1;color:#226841;font-variant-numeric:tabular-nums}
+.pcal-cell.has-read{background:#F5FBF2;border-color:#CDE2CE}
+.pcal-cell.today.has-read{background:#FFFFFF}
+.pcal-cell.has-read .pcal-d{color:#1F5A3A}
+.pcal-cell:nth-child(7n+1).has-read .pcal-d{color:#B52229}
+.pcal-cell:nth-child(7n).has-read .pcal-d{color:#2E6B86}
+.pdot.read{background:#4E9A6B;border-radius:2px}
+.rcal-lg{color:#1F5A3A;font-weight:800}
+.day-read{border:1px solid #C9DFC1;border-radius:14px;padding:11px 12px;margin:0 0 10px;background:#F5FBF2}
+.day-read.empty{background:#FAFAF8;border-color:#EFECE5}
+.day-read-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.day-read-head b{font-size:.9rem;color:#1F5A3A;letter-spacing:-.01em}
+.day-read-head span{font-size:.74rem;font-weight:800;color:#5E7A67}
+.day-read-range{margin:5px 0 0;font-size:1.14rem;font-weight:900;color:#1B4D33;letter-spacing:-.01em;line-height:1.4;word-break:keep-all}
+.day-read-empty{margin:5px 0 0;font-size:.84rem;color:#77726A;line-height:1.55}
+.day-read-chips{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px}
+.day-read-chip{font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#FFFFFF;border:1px solid #C9DFC1;color:#226841}
+.day-sub{margin:12px 0 2px;font-size:.92rem;color:#2A2620}
+@media (max-width:420px){
+  .rcal-banner{flex-wrap:wrap;gap:2px 8px;padding:7px 10px}
+  .rcal-bn-t{font-size:.86rem}
+  .rcal-bn-sub{font-size:.68rem}
+}
