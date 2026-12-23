@@ -248,7 +248,7 @@ img{max-width:100%;display:block}
 .reader-top{
   position:sticky;top:calc(52px + env(safe-area-inset-top,0px));z-index:30;
   background:rgba(255,249,240,.96);border-bottom:1px solid var(--line);
-  padding:8px 0 7px;margin:-14px -14px 12px;
+  padding:6px 0 5px;margin:-14px -14px 8px;
 }
 .reader-bar{display:flex;align-items:center;gap:6px;padding:0 12px}
 .reader-title{
@@ -257,7 +257,7 @@ img{max-width:100%;display:block}
   font-size:.9rem;font-weight:800;cursor:pointer;color:#493625;
 }
 .reader-title span.chev{color:var(--ink-3);font-size:.75rem}
-.seg{display:flex;gap:3px;padding:7px 12px 0;overflow-x:auto;scrollbar-width:none}
+.seg{display:flex;gap:3px;padding:5px 12px 0;overflow-x:auto;scrollbar-width:none}
 .seg::-webkit-scrollbar{display:none}
 .seg button{
   flex:0 0 auto;height:33px;padding:0 13px;border-radius:9px;border:1px solid transparent;background:transparent;
@@ -269,7 +269,7 @@ img{max-width:100%;display:block}
    개역한글 · 개역개정 · 현대영어(BSB) · KJV · 원어 — 390px에서 한 줄에 들어오도록 촘촘하게 */
 .seg.trans-seg{gap:4px}
 .seg.trans-seg button{padding:0 11px}
-.seg.seg-sub{padding-top:3px;gap:2px}
+.seg.seg-sub{padding-top:1px;gap:2px}
 .seg.seg-sub button{height:28px;padding:0 10px;font-size:.75rem;border-radius:8px}
 @media (max-width:420px){
   .seg.trans-seg{gap:3px}
@@ -278,27 +278,31 @@ img{max-width:100%;display:block}
 /* 현대영어(BSB) · KJV · 원어 본문 */
 .vrow.trow{cursor:default}
 .vrow.trow:hover{background:transparent}
-.vrow .vt.grc{font-family:"Noto Serif","FreeSerif",var(--serif);font-size:1.12rem;line-height:1.8}
+.vrow .vt.grc{font-family:"Noto Serif","FreeSerif",var(--serif);font-size:1.12rem;line-height:1.58}
 .vrow.rtl{flex-direction:row-reverse}
-.vrow.rtl .vn{text-align:left}
-.vrow.rtl .vt{flex:1 1 auto;min-width:0;direction:rtl;text-align:right;font-family:"Noto Serif Hebrew","FreeSerif",var(--serif);font-size:1.28rem;line-height:1.95;letter-spacing:0}
-.vrow.vempty .vt{color:#A39A8C;font-size:.86rem;font-family:inherit;font-weight:600;line-height:1.7}
-.vtitle{direction:rtl;text-align:right;font-family:"Noto Serif Hebrew","FreeSerif",var(--serif);font-size:1.15rem;line-height:1.9;color:#5B4B38;padding:2px 10px 6px;border-bottom:1px dashed var(--line);margin-bottom:6px}
-html[data-fs="4"] .vrow.rtl .vt{font-size:1.44rem;line-height:1.95}
+.vrow.rtl .vn{text-align:left;padding-top:.22em}
+.vrow.rtl .vt{flex:1 1 auto;min-width:0;direction:rtl;text-align:right;font-family:"Noto Serif Hebrew","FreeSerif",var(--serif);font-size:1.28rem;line-height:1.64;letter-spacing:0}
+.vrow.vempty .vt{color:#A39A8C;font-size:.86rem;font-family:inherit;font-weight:600;line-height:1.5}
+.vtitle{direction:rtl;text-align:right;font-family:"Noto Serif Hebrew","FreeSerif",var(--serif);font-size:1.15rem;line-height:1.6;color:#5B4B38;padding:1px 10px 4px;border-bottom:1px dashed var(--line);margin-bottom:4px}
+html[data-fs="4"] .vrow.rtl .vt{font-size:1.44rem;line-height:1.66}
 html[data-fs="4"] .vrow .vt.grc{font-size:1.26rem}
 .reader-attr{line-height:1.65}
 
-.verses{margin-top:2px}
+.verses{margin-top:0}
 .vrow{
-  display:flex;gap:8px;padding:2px 9px 2px 6px;border-radius:11px;cursor:pointer;max-width:660px;
+  display:flex;gap:7px;padding:2px 6px 2px 4px;border-radius:11px;cursor:pointer;max-width:660px;
   position:relative;transition:background .12s ease;
 }
 .vrow:hover{background:#FDF6EA}
 .vrow .vn{
   flex:0 0 auto;min-width:1.5em;text-align:right;font-size:.66rem;font-weight:800;color:var(--gold);
-  padding-top:.5em;font-variant-numeric:tabular-nums;
+  padding-top:.36em;font-variant-numeric:tabular-nums;
 }
-.vrow .vt{font-family:var(--serif);font-size:1.06rem;line-height:1.6;color:#3D3227}
+.vrow .vt{font-family:var(--serif);font-size:1.06rem;line-height:1.52;color:#3D3227}
+/* ── 성경 읽기 위아래 글자 간격 축소 (2026-12-23 · smd-v2.7.37) ──
+   대표님: "여백이 너무 많아 여백을 조금만 줄여 봐" · "위아래 사이의 글씨 사이의 간격 말이야"
+   영어(BSB·KJV) 1.42 · 한글 1.52 · 헬라어 1.58 · 히브리어(RTL) 1.64 — 모음기호·발음기호 잘림 0 */
+.vrow .vt[lang="en"]{line-height:1.42}
 .vrow.mark-bm .vn::after{content:"★";display:block;font-size:.6rem;color:#C08A34;line-height:1}
 .hl-yellow{background:linear-gradient(transparent 55%, #FFEDA6 55%)}
 .hl-green{background:linear-gradient(transparent 55%, #D5ECC2 55%)}
@@ -309,10 +313,10 @@ html[data-fs="4"] .vrow .vt.grc{font-size:1.26rem}
   margin:6px 0 2px 30px;padding:9px 11px;background:#FFFDF6;border-left:3px solid var(--gold-soft);
   border-radius:0 9px 9px 0;font-size:.84rem;color:#5D4B3A;line-height:1.7;
 }
-.chapter-nav{display:flex;justify-content:space-between;gap:8px;margin:22px 0 6px}
+.chapter-nav{display:flex;justify-content:space-between;gap:8px;margin:16px 0 4px}
 .chapter-nav .btn{flex:1}
 /* 읽음 표시 (2026-12-16) — 성경 장을 읽으면 통계에 저절로 잡힙니다 */
-.read-state{margin:18px 0 0}
+.read-state{margin:12px 0 0}
 .read-pill{
   display:flex;align-items:center;gap:9px;width:100%;min-height:44px;padding:9px 13px;
   border-radius:13px;border:1px dashed var(--line-2);background:rgba(255,253,248,.92);
@@ -326,7 +330,7 @@ html[data-fs="4"] .vrow .vt.grc{font-size:1.26rem}
 .read-pill.on{border-style:solid;border-color:#C9D8BE;background:var(--sage-soft);color:#43573D}
 .read-pill.on .rp-ic{background:var(--sage);border-color:var(--sage);color:#fff}
 .read-pill:active{transform:translateY(1px)}
-.reader-hint{text-align:center;font-size:.74rem;color:var(--ink-3);margin-top:14px;line-height:1.7}
+.reader-hint{text-align:center;font-size:.74rem;color:var(--ink-3);margin-top:10px;line-height:1.7}
 
 /* 주석/쉬운풀이 */
 .doc h3{font-size:1rem;margin:18px 0 7px;letter-spacing:-.01em}
@@ -348,9 +352,9 @@ html[data-fs="4"] .vrow .vt.grc{font-size:1.26rem}
 .notelist .note b{display:inline-block;font-size:.72rem;font-weight:800;color:var(--gold-dark);background:var(--gold-soft);border-radius:6px;padding:1px 6px;margin-right:6px}
 .notelist .note span{font-size:.9rem;color:#4A3C2F;line-height:1.75}
 .oneline{
-  margin:16px 0 4px;padding:14px;border-radius:14px;text-align:center;
+  margin:10px 0 4px;padding:11px 13px;border-radius:14px;text-align:center;
   background:linear-gradient(160deg,#FFFDF6,#F8EBD5);border:1px dashed #E2C79E;
-  font-family:var(--serif);font-size:1rem;color:#6B4A18;line-height:1.7;
+  font-family:var(--serif);font-size:1rem;color:#6B4A18;line-height:1.6;
 }
 .oneline small{display:block;font-family:var(--sans);font-size:.68rem;letter-spacing:.1em;color:var(--ink-3);margin-bottom:5px}
 
@@ -702,7 +706,7 @@ html[data-fs="4"] .vrow .vt.grc{font-size:1.26rem}
   .tab[aria-current="page"]{background:#F7EBD7;color:#7A5216}
   .tab[aria-current="page"]::after{display:none}
   .view{max-width:800px;margin:0 auto 0 216px;padding:22px 26px 60px}
-  .reader-top{margin:-22px 0 16px;padding:9px 0 8px}
+  .reader-top{margin:-22px 0 12px;padding:8px 0 6px}
   .reader-top .reader-bar{padding:0}
   .reader-top .seg{padding-left:0;padding-right:0}
   .board-grid{grid-template-columns:repeat(4,1fr)}
@@ -901,7 +905,7 @@ body{background:#fff}
 .card{box-shadow:none}.icon-btn{min-width:44px;min-height:44px;background:#fff}
 .quick button,.btn,.chip{min-height:44px}
 .tag{background:#eaf0e6;color:#40583a}
-html[data-fs="4"] .vt{font-size:1.2rem;line-height:1.7}
+html[data-fs="4"] .vt{font-size:1.2rem;line-height:1.5}
 html[data-fs="4"] .tab{min-height:60px}
 @media(max-width:480px){.view{padding:14px 12px 30px}.today{padding:16px}.top-actions{gap:2px}}
 
