@@ -696,7 +696,7 @@
       { to: '#/card', label: '말씀 카드', ic: 'card', cls: 'q-card' },
       { to: '#/library', label: '도서관', ic: 'library', cls: 'q-library' },
       { to: '#/share', label: '은혜나눔', ic: 'share', cls: 'q-share' },
-      { to: '#/mission', label: '선교이야기', ic: 'mission', cls: 'q-mission' }
+      { to: '#/mission', label: '선교', ic: 'mission', cls: 'q-mission' }
     ];
     /* 2026-12-22 v4 A안(#81299): 버튼 맨 위로, 오늘의 말씀은 그 아래 넉넉하게 */
     view.innerHTML = `<div class="hx">
@@ -709,12 +709,12 @@
         <div class="hx-vhead">
           <div class="hx-vlabel"><b>오늘의 말씀</b><span>${esc(item.label)}</span></div>
         </div>
-        <div class="verse-body hx-vbody">${todayVersesHtml(item)}</div>
+        <div class="verse-body hx-vbody" data-act="go" data-go="#/bible/${item.book}/${item.chapter}" role="button" tabindex="0" aria-label="${esc(item.label)} 성경 본문 열기">${todayVersesHtml(item)}</div>
         <div class="hx-vfoot">
           <span class="hx-vref">${esc(item.label)} · 개역한글</span>
           <span class="hx-vact">
             <button type="button" data-act="today-next">다음 말씀</button>
-            <button type="button" data-act="go" data-go="#/bible/${item.book}/${item.chapter}">본문 읽기 <i>›</i></button>
+            <button type="button" data-act="card" data-b="${item.book}" data-c="${item.chapter}" data-v="${item.range}">말씀 카드 <i>›</i></button>
           </span>
         </div>
       </section>
@@ -791,11 +791,17 @@
       const cur = todayItem();
       if (!cur || cur.id !== id) return;
       const body = document.querySelector('.hx-vbody');
-      if (body) body.innerHTML = todayVersesHtml(it);
+      if (body) {
+        body.innerHTML = todayVersesHtml(it);
+        body.setAttribute('aria-label', `${it.label} 성경 본문 열기`);
+      }
       const lab = document.querySelector('.hx-vlabel span');
       if (lab) lab.textContent = it.label;
       const ref = document.querySelector('.hx-vref');
       if (ref) ref.textContent = `${it.label} · 개역한글`;
+      /* 홈 아래 '말씀 카드' 버튼도 2절 범위(22-23)로 함께 갱신 */
+      const hbtn = document.querySelector('.hx-vfoot [data-act="card"]');
+      if (hbtn) hbtn.setAttribute('data-v', it.range);
       const cbody = document.querySelector('.card.today .verse-body');
       if (cbody) cbody.innerHTML = todayVersesHtml(it);
       const cref = document.querySelector('.card.today .ref');
@@ -1190,18 +1196,25 @@
   function openChapterPicker() {
     const { b, c } = S.lastRead;
     const book = BMAP[b];
+    /* 2026-12-23 v2.7.41 — 지금 듣고(읽고) 있는 장을 장 선택 목록에서도 또렷하게: '듣는 중' 배지 + 금색 테두리 */
+    const listening = !!(TTS.b === b && TTS.c === c && TTS.verses && TTS.verses.length && document.querySelector('.verses'));
+    const curV = listening ? (TTS.drama ? (TTS.curVerse >= 0 ? TTS.curVerse + 1 : 0) : TTS.idx + 1) : 0;
     const cells = [];
     for (let i = 1; i <= book.chapters; i++) {
       const rd = isRead(b, i);
-      cells.push(`<button type="button" class="${i === c ? 'cur' : rd ? 'read' : ''}" data-act="go" data-go="#/bible/${b}/${i}" data-close="1">${i}</button>`);
+      const isCur = i === c;
+      cells.push(`<button type="button" class="${isCur ? 'cur' : rd ? 'read' : ''}${isCur && listening ? ' listening' : ''}" data-act="go" data-go="#/bible/${b}/${i}" data-close="1"${isCur ? ' aria-current="true"' : ''}>${i}${isCur && listening ? '<span class="ch-live">▶</span>' : ''}</button>`);
     }
     openSheet(`
       <div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
       <h2>${esc(book.name)} · 장 선택</h2>
-      <p class="sub">읽은 장은 연한 색으로 표시됩니다</p>
+      <p class="sub">${listening ? `<b class="chp-live">▶ 지금 읽는 곳 · ${esc(book.name)} ${c}장${curV ? ` ${curV}절` : ''}</b><br>` : ''}읽은 장은 연한 색으로 표시됩니다</p>
       <div class="chapter-grid">${cells.join('')}</div>
-    `);
+    `, sheet => {
+      const curEl = sheet.querySelector('.chapter-grid button.cur');
+      if (curEl) setTimeout(() => { try { curEl.scrollIntoView({ block: 'center' }); } catch (e) {} }, 30);
+    });
   }
 
   /* 절 시트 */
@@ -2414,7 +2427,8 @@
     rate: 1, autoNext: true, follow: true,
     baseSec: 0, verseStart: 0, ticker: null, watchdog: null, token: 0, autostart: false, warned: false,
     engine: 'auto', audio: null, chunkList: [], chunkI: 0, proxyTried: false, warnShown: false, audioFail: '',
-    drama: false, bsb: false, dur: 0, pendingSeek: 0, pendingRatio: 0, lastPosSave: 0, dramaWarnShown: false
+    drama: false, bsb: false, dur: 0, pendingSeek: 0, pendingRatio: 0, lastPosSave: 0, dramaWarnShown: false,
+    curVerse: -1, verseW: null, verseTotalW: 0
   };
   /* 장 전체를 한 파일로 읽어 주는 "낭독 오디오" 책:
      - 잠언 1~31장: 일레븐랩스 드라마바이블 MP3 (assets/audio/proverbs/pro_XX.mp3)
@@ -2488,7 +2502,8 @@
   }
   function ttsHost() { return $('#ttsHost'); }
   function ttsDramaNowText() {
-    return `${BMAP[TTS.b] ? BMAP[TTS.b].name : ''} ${TTS.c || ''}장`;
+    const v = TTS.curVerse >= 0 ? ` ${TTS.curVerse + 1}절` : '';
+    return `${BMAP[TTS.b] ? BMAP[TTS.b].name : ''} ${TTS.c || ''}장${v}`;
   }
   function ttsBarHtml() {
     const isDrama = !!TTS.drama;
@@ -2517,6 +2532,7 @@
     TTS.bsb = !!bsb;    /* 현대영어(BSB) 낭독 — 같은 재생 바를 쓰고 음원만 GitHub 스트리밍 */
     TTS.drama = TTS.bsb ? !!bsbAudioUrl(b, c) : !!dramaAudioUrl(b, c);
     TTS.dur = 0; TTS.pendingSeek = 0; TTS.pendingRatio = 0; TTS.lastPosSave = 0; TTS.dramaWarnShown = false;
+    TTS.curVerse = -1; TTS.verseW = null; TTS.verseTotalW = 0;
     TTS.autostart = autostart;
     const host = ttsHost();
     if (!host) return;
@@ -2556,6 +2572,8 @@
     if (host) host.innerHTML = '';
     document.body.classList.remove('with-tts');
     TTS.b = null; TTS.verses = []; TTS.drama = false; TTS.bsb = false; TTS.audio = null; TTS.dur = 0;
+    TTS.curVerse = -1; TTS.verseW = null; TTS.verseTotalW = 0;
+    ttsChromeSync();
   }
   function ttsToggle() {
     if (!TTS.verses.length) return;
@@ -2565,6 +2583,7 @@
     bgmPause('tts');
     TTS.playing = true;
     TTS.warnShown = false;
+    ttsChromeSync();
     const warn = document.getElementById('ttsWarn'); if (warn) warn.hidden = true;
     TTS.verseStart = Date.now();
     const bar = $('#ttsBar');
@@ -2901,6 +2920,7 @@
     const text = TTS.verses[TTS.idx];
     if (text == null) return;
     ttsHighlight(TTS.idx);
+    ttsChromeSync();
     const token = ++TTS.token;
     const dur = ttsEstimate(text);
     ttsSilence();
@@ -3024,14 +3044,69 @@
     ttsHighlight(TTS.idx);
     if (TTS.playing) ttsSpeak(); else ttsUpdateUi();
   }
-  function ttsHighlight(i) {
+  function ttsHighlight(i, opts) {
     const rows = $$('.vrow');
     rows.forEach(r => r.classList.remove('tts-cur'));
-    if (!TTS.follow) return;
+    const allow = TTS.follow !== false || !!(opts && opts.always);
+    if (!allow) return;
     const row = $(`.vrow[data-v="${i + 1}"]`);
     if (!row) return;
     row.classList.add('tts-cur');
+    const scroll = !opts || opts.scroll !== false;
+    if (!scroll || TTS.follow === false) return;
     try { row.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { row.scrollIntoView(); }
+  }
+  /* ── 낭독 오디오(장 전체 1개 MP3) 현재 절 추정 — 2026-12-23 smd-v2.7.41 ──
+     개역한글 낭독(잠언·시편·창세기·복음서)과 현대영어 BSB 낭독은 장 전체가 한 파일이라 절별 시간 정보가 없습니다.
+     절 글자 수로 재생 시간을 비례 배분해 지금 읽는 절을 찾고, 그 행을 또렷이 색칠해 따라갑니다. */
+  function ttsDramaVerseIdx(ratio) {
+    const vs = TTS.verses || [];
+    if (!vs.length) return 0;
+    if (!TTS.verseW) {
+      let acc = 0;
+      TTS.verseW = vs.map(t => {
+        const s = String(t || '').replace(/\s+/g, ' ').trim();
+        const w = s ? (s.length + 14) : 0;   /* 절 사이 쉼을 글자 14자로 환산 */
+        acc += w; return acc;
+      });
+      TTS.verseTotalW = acc || 1;
+    }
+    const target = Math.max(0, Math.min(1, ratio || 0)) * TTS.verseTotalW;
+    for (let i = 0; i < TTS.verseW.length; i++) if (target < TTS.verseW[i]) return i;
+    return vs.length - 1;
+  }
+  function ttsDramaSyncHighlight(force) {
+    if (!TTS.drama) return;
+    const a = TTS.audio;
+    const total = TTS.dur || (a && isFinite(a.duration) ? a.duration : 0);
+    if (!total) return;
+    const el = (a && isFinite(a.currentTime)) ? a.currentTime : 0;
+    /* 재생을 누르기 전(0초 부터)에는 절을 칠하지 않음 — 그냥 본문을 읽을 때 화면이 흔들리지 않게 */
+    if (!TTS.playing && TTS.curVerse < 0 && el < 1.5) return;
+    const i = ttsDramaVerseIdx(el / total);
+    if (i === TTS.curVerse && !force) return;
+    TTS.curVerse = i;
+    ttsHighlight(i, { always: true });
+    ttsChromeSync();
+  }
+  /* 지금 읽는(듣는) 곳 — 읽기 화면 맨 위 장 제목에 '▶ 4절' 배지와 색을 입혀 어느 장을 듣는지 또렷이 보이게 */
+  function ttsChromeSync() {
+    const rt = document.querySelector('.reader-title');
+    if (!rt) return;
+    const has = !!(TTS.b && TTS.c && TTS.verses && TTS.verses.length && document.querySelector('.verses'));
+    let em = rt.querySelector('.rt-live');
+    /* 재생 중이거나 이어듣기 위치가 잡혔을 때만 배지 표시 — 그냥 본문을 볼 때는 깨끗하게 */
+    const active = TTS.playing || (TTS.drama ? TTS.curVerse >= 0 : (TTS.idx > 0 || TTS.baseSec > 0));
+    if (!has || !active) { if (em) em.remove(); rt.classList.remove('is-listening'); return; }
+    if (!em) {
+      em = document.createElement('em');
+      em.className = 'rt-live';
+      const chev = rt.querySelector('.chev');
+      rt.insertBefore(em, chev || null);
+    }
+    rt.classList.add('is-listening');
+    const v = TTS.drama ? (TTS.curVerse >= 0 ? TTS.curVerse + 1 : 0) : (TTS.verses.length ? TTS.idx + 1 : 0);
+    em.textContent = (TTS.playing ? '▶ ' : '❚❚ ') + (v ? `${v}절` : '');
   }
   function ttsTick(start) {
     if (TTS.ticker) clearInterval(TTS.ticker);
@@ -3041,6 +3116,7 @@
         const a = TTS.audio;
         const total = TTS.dur || (a && isFinite(a.duration) ? a.duration : 0);
         const el = (a && isFinite(a.currentTime)) ? a.currentTime : 0;
+        ttsDramaSyncHighlight();   /* 지금 읽는 절 표시 (2026-12-23 v2.7.41) */
         const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal');
         if (e1) e1.textContent = fmtTime(el);
         if (t1) t1.textContent = fmtTime(total);
@@ -3071,6 +3147,7 @@
       const a = TTS.audio;
       const total = TTS.dur || (a && isFinite(a.duration) ? a.duration : 0);
       const cur = (a && isFinite(a.currentTime)) ? a.currentTime : 0;
+      ttsDramaSyncHighlight();
       const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal'), n1 = $('#ttsNow');
       if (e1) e1.textContent = fmtTime(cur);
       if (t1) t1.textContent = fmtTime(total);
@@ -3078,6 +3155,7 @@
       if (n1) n1.textContent = ttsDramaNowText();
       const play = $('#ttsPlay');
       if (play) { play.textContent = TTS.playing ? '❚❚' : '▶'; play.setAttribute('aria-label', TTS.playing ? '일시정지' : '재생'); }
+      ttsChromeSync();
       return;
     }
     const total = ttsDurationAll();
@@ -3088,6 +3166,7 @@
     if (n1) n1.textContent = TTS.verses.length ? `${TTS.idx + 1} / ${TTS.verses.length}절` : '';
     const play = $('#ttsPlay');
     if (play) { play.textContent = TTS.playing ? '❚❚' : '▶'; play.setAttribute('aria-label', TTS.playing ? '일시정지' : '재생'); }
+    ttsChromeSync();
   }
   function openTtsSettings() {
     const speeds = [0.8, 1.0, 1.2, 1.5];

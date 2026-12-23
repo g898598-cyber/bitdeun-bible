@@ -257,6 +257,11 @@ img{max-width:100%;display:block}
   font-size:.9rem;font-weight:800;cursor:pointer;color:#493625;
 }
 .reader-title span.chev{color:var(--ink-3);font-size:.75rem}
+.reader-title>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 2026-12-23 v2.7.41 — 오디오 재생 중 '지금 읽는 장·절' 배지: 장 제목에 색과 ▶ N절 배지 */
+.reader-title em.rt-live{display:none;flex:0 0 auto;margin-left:auto;font-style:normal;font-size:.66rem;font-weight:800;color:#8A5209;background:#FFF1C2;border:1px solid #E6C264;border-radius:999px;padding:1px 7px;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
+.reader-title.is-listening{border-color:#E0B95A;background:#FFFDF2;box-shadow:0 0 0 2px rgba(233,197,103,.35)}
+.reader-title.is-listening em.rt-live{display:inline-block}
 .seg{display:flex;gap:3px;padding:5px 12px 0;overflow-x:auto;scrollbar-width:none}
 .seg::-webkit-scrollbar{display:none}
 .seg button{
@@ -594,6 +599,12 @@ html[data-fs="4"] .vrow .vt.grc{font-size:1.26rem}
 }
 .chapter-grid button.read{background:#F4EFE2;color:#8A7A63}
 .chapter-grid button.cur{background:#4A3623;color:#FFF6E6;border-color:#4A3623}
+/* 2026-12-23 v2.7.41 — 지금 듣고 있는 장: 금색 테두리 + '▶' 배지 + 안내줄 */
+.chapter-grid button{position:relative}
+.chapter-grid button.cur.listening{background:#3F2E1D;box-shadow:0 0 0 2px #E9C567,0 0 0 4px rgba(233,197,103,.35)}
+.chapter-grid button .ch-live{position:absolute;top:-5px;right:-4px;display:none;align-items:center;background:#C98A16;color:#fff;font-size:.5rem;font-weight:900;line-height:1;border-radius:999px;padding:2px 4px;white-space:nowrap}
+.chapter-grid button.listening .ch-live{display:inline-flex}
+.chp-live{display:inline-block;color:#8A5209;font-weight:800}
 .book-list{max-height:56dvh;overflow-y:auto;margin-top:4px}
 .book-row{display:flex;align-items:center;gap:8px;padding:9px 4px;border-bottom:1px solid #F6EBD9}
 .book-row .bn{flex:0 0 auto;width:44px;text-align:center;font-size:.7rem;font-weight:800;color:var(--gold-dark)}
@@ -1224,8 +1235,9 @@ body.with-tts{padding-bottom:calc(var(--tab-h) + 92px + env(safe-area-inset-bott
 .tts-now{flex:1;min-width:0;text-align:center;font-size:.84rem;font-weight:800;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tts-set{height:48px;padding:0 14px;border-radius:13px;border:1px solid #D8B471;background:var(--gold-soft);color:#6D4A08;font-family:inherit;font-weight:800;font-size:.86rem;cursor:pointer;white-space:nowrap}
 .tts-bar.playing .tts-now{color:var(--gold-dark)}
-.vrow.tts-cur{background:#FFF6C9;box-shadow:inset 0 0 0 2px #E9C567;border-radius:12px}
-.vrow.tts-cur .vt{font-weight:600}
+.vrow.tts-cur,.vrow.trow.tts-cur,.vrow.trow.tts-cur:hover{background:linear-gradient(90deg,#FFF1C2 0%,#FFF8DE 100%);box-shadow:inset 4px 0 0 0 #C98A16,inset 0 0 0 1px #E6C264;border-radius:10px}
+.vrow.tts-cur .vn{color:#8A5209}
+.vrow.tts-cur .vt{font-weight:600;color:#231C12}
 .set-block{padding:12px 0;border-bottom:1px dashed var(--line)}
 .set-block:last-of-type{border-bottom:0}
 .set-block>b{display:block;font-size:.9rem;margin-bottom:8px;color:#241F18}
@@ -1875,18 +1887,21 @@ body.lib-reading .topbar{background:#FFFFFF}
    ═══════════════════════════════════════════════════════════ */
 /* 2026-12-23 시안 A(#83483): 5버튼 한 줄 — 교계·핫이슈 중복 버튼 제거 · 아이콘 위·글자 아래 */
 .hx-quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px;gap:3px}
-.hx-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:0;height:60px;padding:2px 0;border-radius:10px;cursor:pointer;min-width:0}
+.hx-q{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:0;height:60px;padding:2px 2px;border-radius:10px;cursor:pointer;min-width:0}
 .hx-q:active{transform:translateY(1px)}
 .hx-q-ic{flex:0 0 auto;display:grid;place-items:center;width:24px;height:24px}
 .hx-q-ic svg{width:23px;height:23px;display:block}
-/* 글자 크기는 px 고정 — 큰 글씨(fs=4)에서도 5버튼 이름이 잘리거나 줄바꿈되지 않게 */
-.hx-q-t{flex:0 0 auto;min-width:0;font-size:13.5px;font-weight:700;letter-spacing:-.04em;line-height:1.12;white-space:nowrap;text-align:center;word-break:keep-all}
+/* 글자 크기는 px 고정 — 큰 글씨(fs=4)에서도 5버튼 이름이 잘리거나 줄바꿈되지 않게
+   2026-12-23 v2.7.41: '선교이야기'→'선교' · 13.5px/700 → 11.5px/600(날렵하게) · 자간 -0.04em · 잘 보이되 넉넉하지 않게 */
+.hx-quick .hx-q .hx-q-t{flex:0 0 auto;min-width:0;max-width:100%;padding:0 2px;font-size:11.5px;font-weight:600;letter-spacing:-.04em;word-spacing:-.04em;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:clip;text-align:center;word-break:keep-all}
 
 /* 오늘의 말씀 — 2절을 넉넉하고 가독성 좋게 */
 .hx-verse{padding:8px 18px 0}
 .hx-vlabel b{font-size:.84rem}
 .hx-vlabel span{font-size:.78rem;color:#A7AEB5}
-.hx-vbody{margin-top:5px;font-family:var(--serif);font-size:1rem;line-height:1.7;color:#2F353B;letter-spacing:-.025em}
+/* 2026-12-23 v2.7.41 — 2절 글씨를 톡 누르면 바로 그 장 본문으로 (본문 읽기 버튼 대체) */
+.hx-vbody{margin-top:5px;font-family:var(--serif);font-size:1rem;line-height:1.7;color:#2F353B;letter-spacing:-.025em;cursor:pointer;-webkit-tap-highlight-color:transparent;border-radius:8px;transition:background .12s ease}
+.hx-vbody:active{background:#FFF7DE}
 .hx-vbody .vnum{font-size:.68rem;color:#9CA6AE;margin:0 4px 0 0;vertical-align:3px}
 .hx-vbody .vline + .vline{margin-top:4px}
 .hx-vfoot{margin-top:4px}
