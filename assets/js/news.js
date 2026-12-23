@@ -9,11 +9,33 @@
    thumb = assets/images/news/*.webp — 직접 생성한 100% 오리지널 리얼리스틱 보도사진
    (기사 180×180 · 소식지 표지 120×152, q82 WebP, 외부 언론사·잡지 사진 복제 0%).
    thumbAlt 는 화면읽기용 사진 설명. thumb 이 없으면 app.js 가 주제 타일로 대신합니다.
-   갱신: 2026-12-22 */
+   갱신: 2026-12-24 */
 
 window.SMD_NEWS = {
-  updated: "2026-12-22",
+  updated: "2026-12-24",
   domestic: [
+    {
+      hot: true,
+      title: "크리스천투데이 선정 ‘2026 기독교 10대 뉴스’",
+      cat: "gyohoe",
+      source: "크리스천투데이",
+      date: "2026.12.24",
+      summary: "크리스천투데이가 한 해 한국교회를 돌아보는 ‘2026 기독교 10대 뉴스’를 정리했습니다. 정교분리 논란과 손현보 목사 석방, 개신교 인구 123만여 명 감소, 먹는 낙태약 허가, 중국·러시아 등 박해, 차별금지법·평등법 발의, AI의 목회 활용, 기독 대안학교 등록 취소, 목회자 수급난과 교회학교 위기, 시국선언, 해외선교비 과세 논란이 꼽혔습니다.",
+      url: "https://www.christiantoday.co.kr/news/379455",
+      thumb: "assets/images/news/dom-17-tennews.webp",
+      thumbAlt: "겨울 아침 교회 서재에서 성경과 연말 신문을 마주한 목사"
+    },
+    {
+      hot: true,
+      title: "팬을 먼저 사랑한 ‘월드스타’⋯ 예수님 생일카페 북적",
+      cat: "seongtan",
+      source: "국민일보",
+      date: "2026.12.23",
+      summary: "한국대학생선교회(CCC)가 서울 성동구 성수동에 ‘예수님 생일카페’를 열어 하루 1000명 가까운 방문객이 찾았습니다. 대학생 100여 명과 간사 40여 명이 자원봉사로 컵홀더·등신대·포토부스를 마련하고 복음 소책자를 나눴으며, 올해는 부산·전주와 홍콩에서도 열렸습니다.",
+      url: "https://www.kmib.co.kr/article/20261222501950",
+      thumb: "assets/images/news/dom-18-birthday-cafe.webp",
+      thumbAlt: "풍선과 케이크로 꾸민 생일카페에서 방문객을 맞이하는 대학생 자원봉사자들"
+    },
     {
       hot: true,
       title: "한교연, 성탄절 앞두고 ‘사랑의 쌀’ 나눔",

@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 화면·스크립트·스타일은 최신 우선(no-store), 무거운 자산은 캐시 우선 + 백그라운드 갱신 */
-const VERSION = 'smd-v2.7.45';
+const VERSION = 'smd-v2.7.46';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -14,7 +14,7 @@ const SHELL_FILES = [
   './assets/js/commentary-nt.js?v=1',
   './assets/js/heroes.js?v=1',
   './assets/js/card.js?v=27',
-  './assets/js/news.js?v=12'
+  './assets/js/news.js?v=13'
   ,'./assets/js/extra.js?v=8',
   './assets/js/app.js?v=72',
   './assets/js/library-classic1.js?v=4',
@@ -291,6 +291,8 @@ const SHELL_FILES = [
   './assets/images/news/dom-14-tonggye-population.webp',
   './assets/images/news/dom-15-tonggye-youth.webp',
   './assets/images/news/dom-16-gyohoe-leaders.webp',
+  './assets/images/news/dom-17-tennews.webp',
+  './assets/images/news/dom-18-birthday-cafe.webp',
   './assets/images/news/mag-01-jan2027.webp',
   './assets/images/news/mag-02-dec2026.webp',
   './assets/images/news/mag-03-nov2026.webp',
