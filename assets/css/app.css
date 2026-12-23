@@ -265,6 +265,29 @@ img{max-width:100%;display:block}
 }
 .seg button[aria-selected="true"]{background:#fff;border-color:var(--line-2);color:var(--gold-dark);box-shadow:var(--shadow-sm)}
 
+/* ── 성경 번역본 5버튼 (2026-12-23 · smd-v2.7.36) ──
+   개역한글 · 개역개정 · 현대영어(BSB) · KJV · 원어 — 390px에서 한 줄에 들어오도록 촘촘하게 */
+.seg.trans-seg{gap:4px}
+.seg.trans-seg button{padding:0 11px}
+.seg.seg-sub{padding-top:3px;gap:2px}
+.seg.seg-sub button{height:28px;padding:0 10px;font-size:.75rem;border-radius:8px}
+@media (max-width:420px){
+  .seg.trans-seg{gap:3px}
+  .seg.trans-seg button{padding:0 9px;font-size:.79rem}
+}
+/* 현대영어(BSB) · KJV · 원어 본문 */
+.vrow.trow{cursor:default}
+.vrow.trow:hover{background:transparent}
+.vrow .vt.grc{font-family:"Noto Serif","FreeSerif",var(--serif);font-size:1.12rem;line-height:1.8}
+.vrow.rtl{flex-direction:row-reverse}
+.vrow.rtl .vn{text-align:left}
+.vrow.rtl .vt{flex:1 1 auto;min-width:0;direction:rtl;text-align:right;font-family:"Noto Serif Hebrew","FreeSerif",var(--serif);font-size:1.28rem;line-height:1.95;letter-spacing:0}
+.vrow.vempty .vt{color:#A39A8C;font-size:.86rem;font-family:inherit;font-weight:600;line-height:1.7}
+.vtitle{direction:rtl;text-align:right;font-family:"Noto Serif Hebrew","FreeSerif",var(--serif);font-size:1.15rem;line-height:1.9;color:#5B4B38;padding:2px 10px 6px;border-bottom:1px dashed var(--line);margin-bottom:6px}
+html[data-fs="4"] .vrow.rtl .vt{font-size:1.44rem;line-height:1.95}
+html[data-fs="4"] .vrow .vt.grc{font-size:1.26rem}
+.reader-attr{line-height:1.65}
+
 .verses{margin-top:2px}
 .vrow{
   display:flex;gap:8px;padding:2px 9px 2px 6px;border-radius:11px;cursor:pointer;max-width:660px;

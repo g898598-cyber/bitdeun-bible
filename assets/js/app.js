@@ -113,13 +113,41 @@
 
   /* ── 본문 로드 ────────────────────────── */
   const bookCache = {};
-  async function loadBook(id) {
-    if (bookCache[id]) return bookCache[id];
-    const res = await fetch(`data/bible/${id}.json`);
+  /* 2026-12-23 · smd-v2.7.36 — 번역본별 본문(bsb/kjv/orig)은 data/bible/{tr}/{id}.json 에서 필요할 때만 불러옵니다.
+     (기본 개역한글은 기존 경로 그대로) */
+  async function loadBook(id, trans) {
+    const tr = (trans === 'bsb' || trans === 'kjv' || trans === 'orig') ? trans : 'kr';
+    const key = tr === 'kr' ? id : `${tr}/${id}`;
+    if (bookCache[key]) return bookCache[key];
+    const res = await fetch(tr === 'kr' ? `data/bible/${id}.json` : `data/bible/${tr}/${id}.json`);
     if (!res.ok) throw new Error('본문을 불러오지 못했습니다');
     const j = await res.json();
-    bookCache[id] = j;
+    bookCache[key] = j;
     return j;
+  }
+
+  /* ── 성경 번역본 목록 (2026-12-23 · smd-v2.7.36) ──
+     개역한글(기본) · 개역개정(대한성서공회 공식 링크) · 현대영어(BSB) · KJV · 원어(WLC 히브리어 / BYZ 헬라어) */
+  const TRANS_MODES = ['kr', 'niv', 'bsb', 'kjv', 'orig'];
+  function isTransMode(m) { return m === 'bsb' || m === 'kjv' || m === 'orig'; }
+  /* BSB 낭독(배리 헤이스, CC0) — GitHub 릴리스 MP3 스트리밍 주소. 4GB라 앱에 넣지 않고 스트리밍만 합니다. */
+  let BSB_AUDIO_MAP = null, bsbMapPromise = null;
+  function ensureBsbMap() {
+    if (BSB_AUDIO_MAP) return Promise.resolve(BSB_AUDIO_MAP);
+    if (!bsbMapPromise) {
+      bsbMapPromise = fetch('data/bsb_audio_map.json')
+        .then(r => r.ok ? r.json() : null)
+        .then(j => { BSB_AUDIO_MAP = j; return j; })
+        .catch(() => null);
+    }
+    return bsbMapPromise;
+  }
+  function bsbAudioUrl(b, c) {
+    const m = BSB_AUDIO_MAP && BSB_AUDIO_MAP.books && BSB_AUDIO_MAP.books[b];
+    c = +c;
+    if (!m || !(c >= 1 && c <= m.chapters)) return '';
+    const rel = m.release || (m.num <= 39 ? 'bsb-hays-ot-v1' : 'bsb-hays-nt-v1');
+    return `https://github.com/cubancorona/bibletext-audio/releases/download/${rel}/BSB_${String(m.num).padStart(2, '0')}_${m.abbr3}_${String(c).padStart(3, '0')}_H.mp3`;
   }
   function refLabel(b, c, v) {
     const bk = BMAP[b];
@@ -783,6 +811,7 @@
     if (S.lastRead.b !== b || S.lastRead.c !== c) { S.lastRead = { b, c }; save(); }
     const token = ++renderToken;
     const mode = S.trans || 'kr';
+    const trMode = isTransMode(mode) ? mode : 'kr';
 
     view.innerHTML = readerShell(book, c, mode) + `<div id="readerBody"></div><div id="ttsHost"></div>`;
     document.body.classList.remove('with-tts');
@@ -790,7 +819,8 @@
     body.innerHTML = `<div class="empty">본문을 불러오는 중입니다…</div>`;
     let data;
     try {
-      data = await loadBook(b);
+      if (mode === 'bsb') await ensureBsbMap();
+      data = await loadBook(b, trMode);
     } catch (err) {
       body.innerHTML = `<div class="card"><b>본문을 불러오지 못했습니다.</b><p style="font-size:.85rem;color:var(--ink-2)">인터넷 연결을 확인한 뒤 다시 시도해 주세요.</p></div>`;
       return;
@@ -800,12 +830,15 @@
     const cm = CMT[b + '.' + c];
     let html = '';
     if (mode === 'kr') html = readerKr(b, c, verses, cm);
+    else if (isTransMode(mode)) html = readerTrans(b, c, data, verses, mode);
     else if (mode === 'easy') html = readerEasy(b, c, cm);
     else if (mode === 'note') html = readerNote(b, c, cm);
     else html = readerNiv(b, c);
-    const hasText = mode === 'kr' && verses.length > 0;
-    body.innerHTML = html + (hasText ? readPillHtml(b, c) : '') + chapterNav(b, c);
-    if (mode === 'kr' && verses.length) mountTts(b, c, verses); else unmountTts();
+    const hasText = (mode === 'kr' || isTransMode(mode)) && verses.length > 0;
+    body.innerHTML = html + (hasText ? readPillHtml(b, c) : '') + chapterNav(b, c, mode);
+    if (mode === 'kr' && verses.length) mountTts(b, c, verses, false);
+    else if (mode === 'bsb' && verses.length && bsbAudioUrl(b, c)) mountTts(b, c, verses, true);
+    else unmountTts();
     /* 이 장을 읽기 시작 — 12초 머물기·끝까지 스크롤·다음 장 이동·오디오 완청으로 통계에 잡힙니다 */
     startReadSession(b, c, hasText);
     const target = Number(route.q.get("v")); if(target>0){const row=body.querySelector(`[data-v="${target}"]`);if(row){row.style.outline="2px solid var(--sage)";row.scrollIntoView({block:"center"});}}
@@ -821,11 +854,16 @@
           <button class="icon-btn" type="button" data-act="pick-chapter" aria-label="장 선택" title="장 선택">☰</button>
           <button class="icon-btn" type="button" data-act="toggle-bm-ch" aria-label="현재 장 북마크" title="현재 장 북마크">☆</button>
         </div>
-        <div class="seg" role="tablist">
+        <div class="seg trans-seg" role="tablist" aria-label="성경 번역본">
           <button role="tab" aria-selected="${mode === 'kr'}" type="button" data-act="trans" data-mode="kr">개역한글</button>
+          <button role="tab" aria-selected="${mode === 'niv'}" type="button" data-act="trans" data-mode="niv">개역개정</button>
+          <button role="tab" aria-selected="${mode === 'bsb'}" type="button" data-act="trans" data-mode="bsb">현대영어</button>
+          <button role="tab" aria-selected="${mode === 'kjv'}" type="button" data-act="trans" data-mode="kjv">KJV</button>
+          <button role="tab" aria-selected="${mode === 'orig'}" type="button" data-act="trans" data-mode="orig">원어</button>
+        </div>
+        <div class="seg seg-sub" role="tablist" aria-label="해설">
           <button role="tab" aria-selected="${mode === 'easy'}" type="button" data-act="trans" data-mode="easy">쉬운 풀이</button>
           <button role="tab" aria-selected="${mode === 'note'}" type="button" data-act="trans" data-mode="note">주석</button>
-          <button role="tab" aria-selected="${mode === 'niv'}" type="button" data-act="trans" data-mode="niv">개역개정(공식 링크)</button>
         </div>
       </div>`;
   }
@@ -911,6 +949,44 @@
       </div>`;
   }
 
+  /* 현대영어(BSB) · KJV · 원어(WLC 히브리어 / BYZ 헬라어) 본문 렌더링 (2026-12-23 · smd-v2.7.36) */
+  function readerTrans(b, c, data, verses, mode) {
+    const trans = data.translation || (mode === 'bsb' ? 'bsb' : mode === 'kjv' ? 'kjv' : 'wlc');
+    const isHeb = trans === 'wlc';
+    const isGrk = trans === 'byz';
+    const rtl = isHeb || data.dir === 'rtl';
+    const lang = isHeb ? 'he' : isGrk ? 'gr' : 'en';
+    const title = (isHeb && data.titles && data.titles[String(c)]) ? data.titles[String(c)] : '';
+    const rows = verses.map((t, i) => {
+      const v = i + 1;
+      if (!t) return `
+        <div class="vrow trow vempty" data-v="${v}">
+          <span class="vn">${v}</span>
+          <span class="vt">(이 번역본에는 없는 절입니다)</span>
+        </div>`;
+      return `
+        <div class="vrow trow${rtl ? ' rtl' : ''}" data-v="${v}">
+          <span class="vn">${v}</span>
+          <span class="vt${isGrk ? ' grc' : ''}" lang="${lang}"${rtl ? ' dir="rtl"' : ''}>${esc(t)}</span>
+        </div>`;
+    }).join('');
+    const label = mode === 'bsb' ? '현대영어 · Berean Standard Bible (BSB)'
+      : mode === 'kjv' ? 'KJV · King James Version 1769'
+      : isHeb ? '원어 · 히브리어 (WLC)'
+      : '원어 · 헬라어 (BYZ)';
+    const foot = mode === 'bsb'
+      ? 'Berean Standard Bible (BSB) · Public Domain (2023-04-30) · BereanBible.com · 낭독: Barry Hays (CC0)'
+      : mode === 'kjv'
+      ? 'King James Version (1769) · Public Domain (영국 외 지역)'
+      : isHeb
+      ? '원어(구약) Westminster Leningrad Codex · Public Domain · Open Scriptures Hebrew Bible 경유'
+      : '원어(신약) Byzantine Majority Text (Robinson–Pierpont 2018) · Public Domain · byztxt 경유';
+    return `
+      ${title ? `<div class="vtitle" dir="rtl" lang="he">${esc(title)}</div>` : ''}
+      <div class="verses${rtl ? ' rtl-verses' : ''}">${rows}</div>
+      <p class="reader-hint reader-attr">${esc(BMAP[b] ? BMAP[b].name : '')} ${c}장 · ${esc(label)}<br>${esc(foot)}${isHeb || isGrk ? '<br>절 정렬: Copenhagen Alliance versification-specification (CC BY-SA 4.0) 기반 canon 좌표' : ''}${mode === 'bsb' ? '<br>듣기: 화면 아래 ▶ 버튼으로 BSB 낭독을 들을 수 있습니다' : ''}</p>`;
+  }
+
   function readerNiv(b, c) {
     const book = BMAP[b];
     return `
@@ -938,12 +1014,15 @@
       </div>`;
   }
 
-  function chapterNav(b, c) {
+  function chapterNav(b, c, mode) {
     const book = BMAP[b];
     const prevC = c > 1 ? c - 1 : null;
     const nextC = c < book.chapters ? c + 1 : null;
     const prevBook = prevC ? null : (book.order > 1 ? BOOKS[book.order - 2] : null);
     const nextBook = nextC ? null : (book.order < BOOKS.length ? BOOKS[book.order] : null);
+    const hint = (mode === 'bsb' || mode === 'kjv' || mode === 'orig')
+      ? `성경 번역본 · 현대영어(BSB) · KJV · 원어는 모두 퍼블릭 도메인 본문입니다. 절 정렬은 canon 좌표(개역한글 절 번호)를 따릅니다.`
+      : `${esc(book.name)} ${c}장 · 성경전서 개역한글판 © 대한성서공회 1961 · 형광펜과 메모는 이 기기에 저장됩니다`;
     return `
       <div class="chapter-nav">
         ${prevC ? `<button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${b}/${prevC}">‹ ${prevC}장</button>`
@@ -951,7 +1030,7 @@
         ${nextC ? `<button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${b}/${nextC}">${nextC}장 ›</button>`
         : nextBook ? `<button class="btn btn-sm" type="button" data-act="go" data-go="#/bible/${nextBook.id}/1">${esc(nextBook.short)} 1장 ›</button>` : '<span></span>'}
       </div>
-      <div class="reader-hint">${esc(book.name)} ${c}장 · 성경전서 개역한글판 © 대한성서공회 1961 · 형광펜과 메모는 이 기기에 저장됩니다</div>`;
+      <div class="reader-hint">${hint}</div>`;
   }
 
   /* 책/장 선택 */
@@ -1862,6 +1941,12 @@
           <ul class="pointlist" style="margin-top:8px">
             <li>성경 본문: <b>성경전서 개역한글판 © 대한성서공회 1961</b> — 대한성서공회가 저작재산권 보호기간(50년) 만료로 저작권료 없이 사용할 수 있다고 안내하는 본문입니다. 저작인격권(성명표시권·동일성유지권)을 지켜 역본 이름과 출처를 그대로 밝히고, 본문을 고치지 않았습니다. (문의: 대한성서공회 www.bskorea.or.kr)</li>
             <li><b>개역개정</b>은 대한성서공회의 저작권 본문이므로 전문을 담지 않고, 공식 성경플랫폼·갓피플성경으로 연결합니다.</li>
+            <li><b>현대영어 · Berean Standard Bible (BSB)</b> — Public Domain (2023-04-30 퍼블릭 도메인 헌정). The Holy Bible, Berean Standard Bible, BSB is produced in cooperation with Bible Hub, Discovery Bible, unfoldingWord, Bible Aquifer, OpenBible.com, and the Berean Bible Translation Committee. BereanBible.com</li>
+            <li><b>KJV · King James Version (1769)</b> — Public Domain (영국 외 지역; 영국 내 Crown copyright)</li>
+            <li><b>원어(구약) · Westminster Leningrad Codex</b> — Public Domain · Open Scriptures Hebrew Bible 경유</li>
+            <li><b>원어(신약) · Byzantine Majority Text (Robinson–Pierpont 2018)</b> — Public Domain (Unlicense) · byztxt 경유</li>
+            <li><b>BSB 낭독</b> — Barry Hays · Public Domain (CC0) · openbible.com · cubancorona/bibletext-audio 릴리스에서 스트리밍(파일은 앱에 담지 않음)</li>
+            <li>절 정렬: Copenhagen Alliance versification-specification (CC BY-SA 4.0) 기반 canon 좌표</li>
             <li>쉬운 풀이와 주석, 오늘의 말씀 해설은 빛든말씀이 직접 정리한 글이며 교단의 공식 해석이 아닙니다.</li>
             <li>믿음의 선배 어록은 성경 본문과 남긴 저작·기록에서 확인되는 문장만 실었고, 출처를 함께 밝혔습니다.</li>
           </ul>
@@ -2213,7 +2298,7 @@
     rate: 1, autoNext: true, follow: true,
     baseSec: 0, verseStart: 0, ticker: null, watchdog: null, token: 0, autostart: false, warned: false,
     engine: 'auto', audio: null, chunkList: [], chunkI: 0, proxyTried: false, warnShown: false, audioFail: '',
-    drama: false, dur: 0, pendingSeek: 0, pendingRatio: 0, lastPosSave: 0, dramaWarnShown: false
+    drama: false, bsb: false, dur: 0, pendingSeek: 0, pendingRatio: 0, lastPosSave: 0, dramaWarnShown: false
   };
   /* 장 전체를 한 파일로 읽어 주는 "낭독 오디오" 책:
      - 잠언 1~31장: 일레븐랩스 드라마바이블 MP3 (assets/audio/proverbs/pro_XX.mp3)
@@ -2241,7 +2326,7 @@
     if (b === 'pro') return d.dir + d.prefix + pad(c) + '.mp3?v=2';
     return d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=3';
   }
-  function dramaPosKey(b) { const d = dramaBook(b); return d ? d.posKey : 'smd.proPos.v1'; }
+  function dramaPosKey(b) { if (TTS.bsb) return 'smd.bsbPos.v1.' + b; const d = dramaBook(b); return d ? d.posKey : 'smd.proPos.v1'; }
   function dramaPosLoad(b) {
     try { const m = JSON.parse(localStorage.getItem(dramaPosKey(b)) || '{}'); return (m && typeof m === 'object') ? m : {}; }
     catch (e) { return {}; }
@@ -2302,12 +2387,13 @@
       <audio id="ttsAudio" preload="auto" playsinline style="display:none"></audio>
     </div>`;
   }
-  function mountTts(b, c, verses) {
+  function mountTts(b, c, verses, bsb) {
     const autostart = TTS.autostart;
     ttsStop(true);
     TTS.audio = null;   /* 새 바의 <audio id="ttsAudio">를 다시 잡도록 */
     TTS.b = b; TTS.c = c; TTS.verses = verses; TTS.idx = 0; TTS.baseSec = 0; TTS.playing = false;
-    TTS.drama = !!dramaAudioUrl(b, c);
+    TTS.bsb = !!bsb;    /* 현대영어(BSB) 낭독 — 같은 재생 바를 쓰고 음원만 GitHub 스트리밍 */
+    TTS.drama = TTS.bsb ? !!bsbAudioUrl(b, c) : !!dramaAudioUrl(b, c);
     TTS.dur = 0; TTS.pendingSeek = 0; TTS.pendingRatio = 0; TTS.lastPosSave = 0; TTS.dramaWarnShown = false;
     TTS.autostart = autostart;
     const host = ttsHost();
@@ -2347,7 +2433,7 @@
     const host = ttsHost();
     if (host) host.innerHTML = '';
     document.body.classList.remove('with-tts');
-    TTS.b = null; TTS.verses = []; TTS.drama = false; TTS.audio = null; TTS.dur = 0;
+    TTS.b = null; TTS.verses = []; TTS.drama = false; TTS.bsb = false; TTS.audio = null; TTS.dur = 0;
   }
   function ttsToggle() {
     if (!TTS.verses.length) return;
@@ -2485,7 +2571,7 @@
   }
   function ttsDramaInit() {
     const a = ttsAudioEl();
-    const url = dramaAudioUrl(TTS.b, TTS.c);
+    const url = TTS.bsb ? bsbAudioUrl(TTS.b, TTS.c) : dramaAudioUrl(TTS.b, TTS.c);
     if (!url) return;
     const saved = +dramaPosLoad(TTS.b)[TTS.c] || 0;
     TTS.dur = 0;
@@ -2520,7 +2606,8 @@
     ttsApplyRate(a);
     let pr = null;
     try { pr = a.play(); } catch (e) { if (token === TTS.token && TTS.playing) ttsDramaFail(); return; }
-    ttsBgmStart();
+    /* BSB 낭독은 배리 헤이스 순수 낭독이라 TTS_BGM(잔잔한 연주 4곡)을 겹치지 않게 둡니다. */
+    if (!TTS.bsb) ttsBgmStart();
     if (pr && pr.catch) pr.catch(e => {
       if (token !== TTS.token || !TTS.playing) return;
       if (e && e.name === 'NotAllowedError') { ttsDramaPauseUi(); toast('재생(▶)을 한 번 눌러 이어서 들을 수 있습니다', 3200); return; }
@@ -2861,13 +2948,13 @@
       <div class="sheet-grab"></div>
       <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
       <h2>음원 설정</h2>
-      <p class="sub">${esc(BMAP[TTS.b] ? BMAP[TTS.b].name : '')} ${TTS.c || ''}장 · ${isDrama ? esc((dramaBook(TTS.b) || {}).modeLabel || '드라마바이블 오디오') : TTS.verses.length + '절'}</p>
+      <p class="sub">${esc(BMAP[TTS.b] ? BMAP[TTS.b].name : '')} ${TTS.c || ''}장 · ${isDrama ? esc(TTS.bsb ? 'BSB 낭독 오디오' : ((dramaBook(TTS.b) || {}).modeLabel || '드라마바이블 오디오')) : TTS.verses.length + '절'}</p>
       <div class="set-block">
         <b>읽는 빠르기</b>
         <div class="set-row">
           ${speeds.map(s => `<button class="set-chip ${Math.abs(TTS.rate - s) < 0.01 ? 'on' : ''}" type="button" data-act="tts-rate" data-rate="${s}">${s.toFixed(1)}배</button>`).join('')}
         </div>
-        <p class="set-note">배속은 낭독 목소리에만 적용되고, 배경 연주 4곡은 배속과 상관없이 원래 속도 그대로 흐릅니다.</p>
+        <p class="set-note">${TTS.bsb ? '배속은 낭독 목소리에만 적용됩니다.' : '배속은 낭독 목소리에만 적용되고, 배경 연주 4곡은 배속과 상관없이 원래 속도 그대로 흐릅니다.'}</p>
       </div>
       <div class="set-block">
         <b>이어 읽기</b>
@@ -2878,7 +2965,7 @@
       </div>
       <div class="set-block">
         <b>읽어 주는 방식</b>
-        <p class="set-note">${isDrama ? (TTS.b === 'psa' ? '시편은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>시편 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'gen' ? '창세기는 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>창세기 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'mat' ? '마태복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>마태복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'mrk' ? '마가복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>마가복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'luk' ? '누가복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>누가복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'jhn' ? '요한복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>요한복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : '잠언은 일레븐랩스 성우들이 역마다 목소리를 달리해 읽은 <b>드라마바이블 오디오</b>로 들려 드립니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.') : (nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.') + ' 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요. 음성은 구글의 한국어 음성을 이용하며, 성경 본문 글자만 전송됩니다.'}</p>
+        <p class="set-note">${isDrama ? (TTS.bsb ? '현대영어 성경(Berean Standard Bible, BSB)은 배리 헤이스(Barry Hays)의 낭독(Public Domain / CC0)으로 들려 드립니다. 듣던 곳까지 기억해 두었다가 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'psa' ? '시편은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>시편 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'gen' ? '창세기는 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>창세기 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'mat' ? '마태복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>마태복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'mrk' ? '마가복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>마가복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'luk' ? '누가복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>누가복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'jhn' ? '요한복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>요한복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : '잠언은 일레븐랩스 성우들이 역마다 목소리를 달리해 읽은 <b>드라마바이블 오디오</b>로 들려 드립니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.') : (nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.') + ' 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요. 음성은 구글의 한국어 음성을 이용하며, 성경 본문 글자만 전송됩니다.'}</p>
       </div>
       <div class="today-actions">
         <button class="btn btn-primary" type="button" data-act="tts-toggle">${TTS.playing ? '일시정지' : '지금 듣기'}</button>
