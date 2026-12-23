@@ -4975,7 +4975,40 @@
   };
   setTopH();
   window.addEventListener('resize', setTopH);
+  /* 서비스워커 자동 업데이트 — 2026-12-23 · smd-v2.7.42
+     앱을 열 때와 앞으로 돌아올 때(visibilitychange) 새 버전을 확인하고,
+     새 서비스워커가 활성화(controllerchange)되면 한 번만 자동 새로고침합니다. */
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    const hadController = !!navigator.serviceWorker.controller;   /* 첫 설치(제어 없음) 때는 자동 새로고침 안 함 */
+    let reloading = false;
+    let lastCheck = 0;
+    let regP = null;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || reloading) return;
+      try {
+        const last = +(sessionStorage.getItem('smd.sw.reloaded') || 0);
+        if (Date.now() - last < 10000) return;                    /* 10초 안 재발동은 무시 → 새로고침 루프 방지 */
+        sessionStorage.setItem('smd.sw.reloaded', String(Date.now()));
+      } catch (e) {}
+      reloading = true;
+      location.reload();
+    });
+    const swUpdate = force => {
+      if (!regP) return;
+      const now = Date.now();
+      if (!force && now - lastCheck < 60000) return;              /* 1분 안에는 다시 확인하지 않음(과도한 폴링 금지) */
+      lastCheck = now;
+      regP.then(reg => {
+        if (!reg) return;
+        try { reg.update().catch(() => {}); } catch (e) {}
+      }).catch(() => {});
+    };
+    window.addEventListener('load', () => {
+      regP = navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => null);
+      swUpdate(true);
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') swUpdate(false);
+    });
   }
 })();

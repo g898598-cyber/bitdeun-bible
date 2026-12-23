@@ -1,5 +1,5 @@
-/* 빛든말씀 서비스워커 — 셸은 캐시 우선, 성경 본문은 최신 우선(백그라운드 갱신) */
-const VERSION = 'smd-v2.7.41';
+/* 빛든말씀 서비스워커 — 화면·스크립트·스타일은 최신 우선(no-store), 무거운 자산은 캐시 우선 + 백그라운드 갱신 */
+const VERSION = 'smd-v2.7.42';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -16,7 +16,7 @@ const SHELL_FILES = [
   './assets/js/card.js?v=26',
   './assets/js/news.js?v=12'
   ,'./assets/js/extra.js?v=8',
-  './assets/js/app.js?v=68',
+  './assets/js/app.js?v=69',
   './assets/js/library-classic1.js?v=4',
   './assets/js/library-classic2.js?v=3',
   './assets/js/library-devotion.js?v=3',
@@ -341,9 +341,22 @@ self.addEventListener('install', event => {
 
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
+    /* 이전 버전 빛든말씀 캐시는 전부 삭제 (SHELL·DATA 말고, 같은 주소의 다른 앱 캐시는 건드리지 않음) */
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith('smd-') && !k.startsWith(VERSION)).map(k => caches.delete(k)));
+    const oldKeys = keys.filter(k => k.startsWith('smd-') && k !== SHELL && k !== DATA);
+    await Promise.all(oldKeys.map(k => caches.delete(k)));
     await self.clients.claim();
+    /* 이전 버전에서 올라온 경우: 이미 열려 있던 화면(옛 버전을 띄워 둔 창)도 새 버전으로 자동 전환.
+       첫 설치(oldKeys 없음)에는 새로고침하지 않습니다.
+       (navigate() 결과를 기다리면 활성화가 끝나지 않아 이동이 막히므로 호출만 하고 기다리지 않음) */
+    if (oldKeys.length) {
+      try {
+        const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+        for (const c of wins) {
+          try { c.navigate(c.url).catch(() => {}); } catch (e) { /* 개별 실패는 무시 */ }
+        }
+      } catch (e) { /* 화면 전환 실패는 무시 */ }
+    }
   })());
 });
 
@@ -354,6 +367,8 @@ self.addEventListener('fetch', event => {
   if (url.origin !== location.origin) return;
   // 배경음악 파일은 Range 요청을 쓰므로 캐시를 거치지 않고 그대로 보냅니다
   if (url.pathname.includes('/assets/audio/')) return;
+  // Range 요청(오디오 탐색·R2 스트리밍)은 캐시를 거치지 않고 그대로 보냅니다
+  if (req.headers.has('range')) return;
 
   // 성경 음성(TTS) 중계: 구글 음성은 다른 사이트 주소(Referer)가 붙으면 거절하므로,
   // 서비스워커가 Referer 없이 받아 그대로 오디오로 돌려줍니다.
@@ -384,22 +399,30 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // 화면 이동: 네트워크 우선, 실패하면 캐시된 index
-  if (req.mode === 'navigate') {
+  // 화면 이동(navigate) · index.html · .js · .css: 네트워크 우선(cache: 'no-store' → HTTP 캐시도 무시),
+  // 실패(오프라인)할 때만 캐시 폴백. 성공 응답은 새 캐시에 저장합니다.
+  const isNavigate = req.mode === 'navigate';
+  const isAppCode = isNavigate || /\.(?:js|css)$/i.test(url.pathname) || /\/index\.html$/i.test(url.pathname);
+  if (isAppCode) {
     event.respondWith((async () => {
+      const cache = await caches.open(SHELL);
       try {
-        const res = await fetch(req);
-        const cache = await caches.open(SHELL);
-        cache.put('./index.html', res.clone());
+        const res = await fetch(req, { cache: 'no-store' });
+        if (res && res.ok) {
+          try { await cache.put(isNavigate ? './index.html' : req, res.clone()); } catch (e) { /* 저장 실패는 무시 */ }
+        }
         return res;
       } catch (e) {
-        return (await caches.match('./index.html')) || (await caches.match('./')) || Response.error();
+        const hit = isNavigate
+          ? (await cache.match('./index.html')) || (await cache.match('./')) || (await caches.match(req))
+          : await cache.match(req);
+        return hit || new Response('', { status: isNavigate ? 503 : 504 });
       }
     })());
     return;
   }
 
-  // 그 밖의 동일 출처 자원: 캐시 우선 + 갱신
+  // 그 밖의 동일 출처 자원(폰트 woff2·이미지·성경 JSON 등): 캐시 우선 + 백그라운드 갱신
   event.respondWith((async () => {
     const cached = await caches.match(req);
     if (cached) {
