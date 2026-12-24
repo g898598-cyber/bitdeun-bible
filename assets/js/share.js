@@ -1,5 +1,5 @@
 /* ─────────────────────────────────────────────────────────────
-   공유 카드 공용 모듈 (2026-12-24) — 빛든말씀 · 삼둥3합 · 삼둥올백 '같은 결'
+   공유 카드 공용 모듈 (2026-12-24 · v3) — 빛든말씀 · 삼둥3합 · 삼둥올백 '같은 결'
    · [카카오톡으로 보내기] → 이미지 + 문구 + [버튼] 이 있는 카카오톡 피드 카드
      버튼(말씀카드 만들기 · 레시피 보러가기 · 공부하러 가기)을 누르면 앱의 해당 화면이 바로 열립니다.
    · [사진으로 보내기] → 휴대폰 OS 공유창(카톡·문자·인스타·메일)에 사진 파일로 보내기
@@ -7,11 +7,19 @@
    카카오디벨로퍼스 앱 '빛든강 3대 앱'(ID 1708826) · JavaScript 키(공개용 클라이언트 키)
    · Web 도메인 https://g898598-cyber.github.io 등록(2026-12-24) — 세 앱이 같은 키 하나를 씁니다.
    사용: BDShare.open({ title, sub, accent, card:{title,description,link,buttonTitle,imageUrl}, getFile, ... })
+   ── v3 (2026-12-24) ──
+   ① [카카오톡으로 보내기] 버튼을 카카오톡 공식 노란색(#FEE500 · 글자 #191919 · 말풍선 SVG)으로 개편.
+   ② Android WebView(Capacitor 앱)에서 카톡 공유를 누르면 카카오톡이 아니라 엉뚱한 앱(제로페이)이 열리던 버그 수정 —
+      WebView 안에서는 SDK 의 intent:// 대신 카카오톡이 직접 받는 kakaolink://send?… 스킴으로 보낸다(아래 주석).
    ───────────────────────────────────────────────────────────── */
 (function () {
   var KAKAO_JS_KEY = '5b03585d5c1bb37b7a7ab53d1195fc7f';
   var SDK_URL = 'https://t1.kakaocdn.net/kakao_js_sdk/2.7.8/kakao.min.js';
   var sdkPromise = null;
+  /* 카카오톡 말풍선(공식 로고 실루엣) — 버튼 안 아이콘 */
+  var KAKAO_BUBBLE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3.2C6.9 3.2 2.8 6.44 2.8 10.44c0 2.44 1.6 4.59 4.09 5.94-.17.64-.64 2.36-.74 2.73-.12.45.17.44.36.32.15-.1 2.36-1.6 3.32-2.25.69.1 1.4.16 2.17.16 5.1 0 9.2-3.24 9.2-6.9S17.1 3.2 12 3.2z"/></svg>';
+  /* 공유하기(점 3개 연결) — 앱의 [공유하기] 버튼이 같이 쓰는 아이콘 */
+  var SHARE_ICON_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.35 10.7l7.3-4.4M8.35 13.3l7.3 4.4"/></svg>';
 
   function loadSdk() {
     if (window.Kakao && window.Kakao.Share) return Promise.resolve(window.Kakao);
@@ -37,12 +45,75 @@
     });
   }
 
+  /* ── Android WebView(Capacitor)에서 카카오톡 공유가 엉뚱한 앱(제로페이 등)으로 열리던 문제 (2026-12-24)
+     · 카카오 JS SDK 2.7.8 은 Android WebView 에서 top.location.href = 'intent://send?…;scheme=kakaolink;…;end;' 를 실행한다.
+     · 그런데 Capacitor 6 의 Bridge.launchIntent(Uri) 는 intent:// URI 를 Intent.parseUri 로 해석하지 않고
+       new Intent(ACTION_VIEW, Uri.parse("intent://…")) 를 그대로 startActivity 한다.
+       → 안드로이드는 이 URI 의 scheme 인 'intent' 를 처리한다고 등록된 다른 앱(대표님 폰에서는 제로페이)을 연다.
+       (Capacitor 소스: @capacitor/android Bridge.java launchIntent — host 가 앱 도메인이 아니면 ACTION_VIEW 로 startActivity)
+     · 그래서 WebView 안에서는 SDK 대신 카카오톡이 직접 받는 'kakaolink://send?…' 스킴으로 보낸다.
+       Capacitor 가 scheme=kakaolink 인 ACTION_VIEW 를 그대로 넘기고 → 안드로이드가 카카오톡을 연다.
+     · 질의문자열(appkey·appver·linkver·extras·template_json·template_args·template_id)은 SDK 와 같은 값으로 만든다
+       (SDK 와 똑같이 kapi.kakao.com/v2/api/kakaolink/talk/template/default 로 검증/변환한 template_msg 를 쓴다). */
+  function isAndroidWebView() {
+    var ua = navigator.userAgent || '';
+    if (!/Android/i.test(ua)) return false;
+    if (/KAKAOTALK/i.test(ua)) return false;      /* 카톡 인앱 브라우저는 SDK 기본 경로 그대로 */
+    return /;\s*wv\)/i.test(ua) || !!window.Capacitor || typeof window.SMDNative !== 'undefined' || typeof window.AndroidTTS !== 'undefined';
+  }
+  function kaHeader() {
+    var n = window.navigator || {};
+    var lang = n.userLanguage || n.language || 'ko';
+    var dev = String(n.platform || 'Linux aarch64').replace(/ /g, '_');
+    return ['sdk/2.7.8', 'os/javascript', 'sdk_type/javascript', 'lang/' + lang, 'device/' + dev,
+      'origin/' + encodeURIComponent(location.origin), 'app_key/' + KAKAO_JS_KEY].join(' ');
+  }
+  function kakaolinkQuery(sdk) {
+    var o = {
+      appkey: KAKAO_JS_KEY, appver: '1.0', linkver: '4.0',
+      extras: { KA: kaHeader() },
+      template_json: sdk.template_msg,
+      template_args: sdk.template_args,
+      template_id: sdk.template_id
+    };
+    return Object.keys(o).map(function (k) {
+      var v = o[k];
+      if (v === undefined || v === null) return '';
+      var s = (typeof v === 'object') ? JSON.stringify(v) : String(v);
+      return encodeURIComponent(k) + '=' + encodeURIComponent(s);
+    }).filter(Boolean).join('&');
+  }
+  /* WebView 전용 — kakaolink://send?… 로 카카오톡 공유 열기(intent:// 우회). 카카오톡을 열면 true */
+  function kakaoLinkWebView(c, imageUrl) {
+    var L = { web_url: c.link, mobile_web_url: c.link };
+    var tpl = {
+      object_type: 'feed',
+      content: {
+        title: String(c.title || '').slice(0, 100),
+        description: String(c.description || '').slice(0, 200),
+        image_url: imageUrl,
+        link: L
+      },
+      buttons: [{ title: String(c.buttonTitle || '앱 열기').slice(0, 14), link: L }]
+    };
+    var url = 'https://kapi.kakao.com/v2/api/kakaolink/talk/template/default?link_ver=4.0&template_object=' + encodeURIComponent(JSON.stringify(tpl));
+    return fetch(url, {
+      method: 'GET', cache: 'no-store',
+      headers: { 'Authorization': 'KakaoAK ' + KAKAO_JS_KEY, 'KA': kaHeader() }
+    }).then(function (r) { return r.json(); }).then(function (v) {
+      if (!v || !v.template_msg) return false;
+      location.href = 'kakaolink://send?' + kakaolinkQuery(v);
+      return true;
+    }).catch(function () { return false; });
+  }
+
   /* 카카오톡 피드 카드 보내기 — 성공적으로 카카오톡 공유창을 열면 true */
   function kakaoCard(c) {
     return initKakao().then(function (K) {
       var link = c.link;
       var L = { mobileWebUrl: link, webUrl: link };
       function send(imageUrl) {
+        if (isAndroidWebView()) return kakaoLinkWebView(c, imageUrl);
         var tpl = {
           objectType: 'feed',
           content: {
@@ -51,7 +122,8 @@
             imageUrl: imageUrl,
             link: L
           },
-          buttons: [{ title: String(c.buttonTitle || '앱 열기').slice(0, 14), link: L }]
+          buttons: [{ title: String(c.buttonTitle || '앱 열기').slice(0, 14), link: L }],
+          installTalk: true
         };
         K.Share.sendDefault(tpl);
         return true;
@@ -95,11 +167,15 @@
     '.bds-head h2{margin:0;font-size:1.06rem;font-weight:800;letter-spacing:-.02em;color:inherit}',
     '.bds-x{flex:0 0 auto;width:34px;height:34px;border:0;border-radius:50%;background:#f3f0eb;color:#6b645c;font-size:1rem;line-height:1;cursor:pointer}',
     '.bds-sub{margin:4px 2px 12px;font-size:.8rem;color:#7a736b;line-height:1.5}',
-    '.bds-main{display:flex;align-items:center;gap:12px;width:100%;padding:15px 14px;border:0;border-radius:16px;color:#fff;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 16px rgba(0,0,0,.12)}',
-    '.bds-main .bds-ic{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:1.25rem}',
+    /* 카카오톡 공식 노란색(#FEE500) · 글자 #191919 · 말풍선 SVG */
+    '.bds-main{display:flex;align-items:center;gap:11px;width:100%;padding:14px 15px;border:0;border-radius:16px;background:#FEE500;color:#191919;text-align:left;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;box-shadow:0 6px 16px rgba(0,0,0,.12);transition:background .12s}',
+    '.bds-main:hover{background:#F5DC00}',
+    '.bds-main:active{background:#EBD300;transform:translateY(1px)}',
+    '.bds-main .bds-ic{flex:0 0 auto;width:34px;height:34px;display:flex;align-items:center;justify-content:center}',
+    '.bds-main .bds-ic svg{display:block;width:31px;height:31px;fill:#191919;color:#191919}',
     '.bds-tx{display:flex;flex-direction:column;gap:3px;min-width:0}',
-    '.bds-tx b{font-size:1rem;font-weight:800;letter-spacing:-.01em}',
-    '.bds-tx i{font-style:normal;font-size:.74rem;line-height:1.45;opacity:.92;word-break:keep-all}',
+    '.bds-tx b{font-size:1rem;font-weight:800;letter-spacing:-.01em;color:#191919}',
+    '.bds-tx i{font-style:normal;font-size:.74rem;line-height:1.45;color:rgba(25,25,25,.78);word-break:keep-all}',
     '.bds-list{display:flex;flex-direction:column;gap:8px;margin-top:12px}',
     '.bds-opt{display:flex;align-items:center;gap:11px;width:100%;padding:12px 13px;border:1px solid #ece8e2;border-radius:14px;background:#fcfbf9;text-align:left;font-family:inherit;color:#1c1917;cursor:pointer;text-decoration:none;box-sizing:border-box;-webkit-tap-highlight-color:transparent}',
     '.bds-opt .bds-ic{flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:#f3efe8;display:flex;align-items:center;justify-content:center;font-size:1.02rem}',
@@ -196,7 +272,6 @@
   function open(o) {
     injectCss();
     if (cur) { var keep = cur; cur = null; try { keep.el.parentNode.removeChild(keep.el); } catch (e) {} document.body.style.overflow = keep.prevOverflow || ''; }
-    var accent = o.accent || '#2B5CE6';
     var btn = (o.card && o.card.buttonTitle) || '앱 열기';
     var hasFile = typeof o.getFile === 'function';
     var photoLabel = o.photoLabel || '사진으로 보내기';
@@ -218,8 +293,8 @@
         '<div class="bds-head"><h2>' + esc(o.title || '공유하기') + '</h2>' +
           '<button type="button" class="bds-x" data-bds="close" aria-label="닫기">✕</button></div>' +
         (o.sub ? '<p class="bds-sub">' + esc(o.sub) + '</p>' : '') +
-        '<button type="button" class="bds-main" data-bds="kakao" style="background:' + accent + '">' +
-          '<span class="bds-ic" aria-hidden="true">💬</span>' +
+        '<button type="button" class="bds-main" data-bds="kakao">' +
+          '<span class="bds-ic" aria-hidden="true">' + KAKAO_BUBBLE_SVG + '</span>' +
           '<span class="bds-tx"><b>카카오톡으로 보내기</b><i>사진·문구와 [' + esc(btn) + '] 버튼이 담긴 카톡 카드로 보내요</i></span>' +
         '</button>' +
         '<div class="bds-list">' +
@@ -320,6 +395,9 @@
     open: open,
     close: close,
     preload: function () { try { initKakao(); } catch (e) {} },
-    isOpen: function () { return !!cur; }
+    isOpen: function () { return !!cur; },
+    isAndroidWebView: isAndroidWebView,
+    iconKakao: KAKAO_BUBBLE_SVG,
+    iconShare: SHARE_ICON_SVG
   };
 })();

@@ -1881,7 +1881,7 @@
           </div>
           <div class="today-actions">
             <button class="btn btn-primary btn-sm" type="submit">댓글 남기기</button>
-            <button class="btn btn-sm" type="button" data-act="share-post" data-id="${esc(p.id)}">공유</button>
+            <button class="btn btn-sm" type="button" data-act="share-post" data-id="${esc(p.id)}"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.35 10.7l7.3-4.4M8.35 13.3l7.3 4.4"/></svg>공유하기</button>
           </div>
         </form>
         ${p.sample ? `<div class="notice" style="margin-top:12px">이 글은 앱을 처음 열었을 때 쓸쓸하지 않도록 준비한 <b>예시 글</b>입니다. 실제 사용자가 쓴 글이 아닙니다.</div>`
@@ -2413,7 +2413,7 @@
       </div>
       <div class="today-actions" style="margin-top:10px">
         <button class="btn btn-sm" type="button" data-act="card-random">다른 말씀</button>
-        <button class="btn btn-sm" type="button" data-act="card-share">공유하기</button>
+        <button class="btn btn-sm" type="button" data-act="card-share"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.35 10.7l7.3-4.4M8.35 13.3l7.3 4.4"/></svg>공유하기</button>
       </div>
       <div class="today-actions">
         <button class="btn btn-primary btn-block" type="button" data-act="card-save">이미지로 저장</button>
