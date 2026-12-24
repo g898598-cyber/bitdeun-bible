@@ -4243,89 +4243,69 @@
     downloadCard(dataUrl, name);
   }
 
-  /* 2026-12-23 · 말씀카드 [공유하기] — 3단계
-     ① navigator.share({ files:[미리 만든 PNG] })  ← 누르는 즉시(await 없이) 불러 OS 공유창(카톡·문자·인스타·메일)
-     ② 파일 공유가 안 되면 navigator.share({ title, text, url }) 로 OS 공유창이라도 띄운다
-     ③ navigator.share 자체가 없는 인앱 브라우저(카톡 등)·구형 WebView → 공유하기 바텀시트
-     사용자가 공유창을 닫은 경우(AbortError)는 아무 안내도 하지 않는다. */
-  function shareCard() {
-    // 0) 안드로이드 앱(웹뷰 브리지): 네이티브 공유 시트
-    if (window.SMDNative && typeof window.SMDNative.shareImage === 'function') {
-      try {
-        const cv = $('#cardCanvas');
-        const dataUrl = cv ? cv.toDataURL('image/png') : '';
-        if (dataUrl && window.SMDNative.shareImage(dataUrl.split(',')[1] || '', cardShareText())) return;
-      } catch (e) { /* 아래 브라우저 공유로 */ }
-    }
-    const title = `빛든말씀 말씀카드 · ${cardRefLabel()}`;
-    const text = cardClipboardText();
-    const url = cardShareLink();
-    if (navigator.share) {
-      // ② 텍스트+링크 공유 → 이것도 안 되면 ③ 시트
-      const textShare = () => {
-        try {
-          const r = navigator.share({ title, text, url });
-          if (r && r.catch) r.catch(err => { if (!(err && err.name === 'AbortError')) openCardShareSheet(); });
-          return;
-        } catch (e) { if (e && e.name === 'AbortError') return; }
-        openCardShareSheet();
-      };
-      // ① 파일 공유 — 미리 만든 File로 지연 없이 호출
-      const file = currentCardFile();
-      let canFile = false;
-      try { canFile = !!(file && (!navigator.canShare || navigator.canShare({ files: [file] }))); } catch (e) { canFile = false; }
-      if (canFile) {
-        try {
-          const r = navigator.share({ files: [file], title, text });
-          if (r && r.catch) r.catch(err => {
-            if (err && err.name === 'AbortError') return;
-            textShare();
-          });
-          return;
-        } catch (e) { if (e && e.name === 'AbortError') return; }
-      }
-      textShare();
-      return;
-    }
-    // ③ 인앱 브라우저 등 navigator.share 없음 → 공유하기 바텀시트
-    openCardShareSheet();
-  }
+  /* 2026-12-24 · 말씀카드 [공유하기] — 3대 앱 공용 공유 시트(BDShare, assets/js/share.js)
+     · 카카오톡으로 보내기: 말씀카드 사진 + 문구 + [말씀카드 만들기] 버튼이 있는 카톡 피드 카드
+       → 버튼을 누르면 이 말씀카드 화면이 앱으로 바로 열린다.
+     · 사진으로 보내기: OS 공유창(안드로이드 앱은 SMDNative.shareImage)
+     · 링크 복사 · 이미지 저장 · 이미지 클립보드 복사 · 문자 앱으로 보내기 */
+  function shareCard() { openCardShareSheet(); }
 
-  function isKakaoInApp() {
-    try { return /KAKAOTALK/i.test(navigator.userAgent || ''); } catch (e) { return false; }
-  }
-
-  /* 공유하기 바텀시트 — 인앱 브라우저에서도 외부로 보낼 길을 한 화면에 모아 준다 */
   function openCardShareSheet() {
-    const optStyle = 'display:flex;align-items:center;gap:11px;width:100%;padding:12px 13px;border:1px solid var(--line-2);border-radius:14px;background:#FFFDF8;text-align:left;font-family:inherit;color:var(--ink);cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent';
-    const icStyle = 'flex:0 0 auto;width:36px;height:36px;border-radius:50%;background:var(--gold-soft);display:flex;align-items:center;justify-content:center;font-size:1.02rem';
-    const txStyle = 'display:flex;flex-direction:column;gap:2px;min-width:0';
-    const bStyle = 'font-size:.9rem;font-weight:800;letter-spacing:-.01em';
-    const iStyle = 'font-style:normal;font-size:.7rem;color:var(--ink-3);line-height:1.4';
-    const opt = (emoji, label, sub, act) => `
-      <button type="button" data-act="${act}" style="${optStyle}">
-        <span aria-hidden="true" style="${icStyle}">${emoji}</span>
-        <span style="${txStyle}"><b style="${bStyle}">${label}</b><i style="${iStyle}">${sub}</i></span>
-      </button>`;
     const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
     const smsHref = 'sms:' + (isIOS ? '&' : '?') + 'body=' + encodeURIComponent(cardClipboardText());
-    openSheet(`
-      <div class="sheet-grab"></div>
-      <button class="sheet-close" type="button" data-sheet-close aria-label="닫기">✕</button>
-      <h2>말씀카드 공유하기</h2>
-      <p class="sub">${esc(cardRefLabel())} · 개역한글 — 보내는 방법을 골라 주세요</p>
-      ${isKakaoInApp() ? `<div style="margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#FFF6E3;border:1px solid #F3DFB7;font-size:.76rem;line-height:1.6;color:#6B4A15">💡 카톡 앱 안에서는 이미지 직접 공유가 제한돼요 — 오른쪽 위 <b>⋮</b> → <b>다른 브라우저로 열기</b>를 누르시면 카카오톡·문자·인스타·메일로 사진을 바로 보낼 수 있어요.</div>` : ''}
-      <div style="display:flex;flex-direction:column;gap:8px">
-        ${opt('💬', '카카오톡 / 문자 / SNS 공유', '말씀 문구와 링크를 복사해 드려요 — 붙여넣어 보내세요', 'card-share-sns')}
-        ${opt('🔗', '말씀 문구+링크 복사', '카카오톡·SNS 대화창에 붙여넣어 보내세요', 'card-copy-text')}
-        ${opt('💾', '이미지 파일 저장', '사진첩·다운로드에 말씀카드 PNG로 저장해요', 'card-save')}
-        ${opt('📋', '이미지 클립보드 복사', '카톡 대화창에 사진으로 붙여넣어 보내세요', 'card-copy-image')}
-      </div>
-      <a href="${esc(smsHref)}" style="${optStyle}margin-top:8px">
-        <span aria-hidden="true" style="${icStyle}">📱</span>
-        <span style="${txStyle}"><b style="${bStyle}">문자 앱으로 보내기</b><i style="${iStyle}">문자 내용을 미리 채워 드려요</i></span>
-      </a>
-      <p style="margin:10px 2px 0;font-size:.7rem;color:var(--ink-3);line-height:1.55">크롬·사파리에서는 [공유하기]를 누르면 카카오톡·문자·인스타·메일 공유창이 바로 열려요. 이 창에서는 위 버튼으로 보내 주세요.</p>`);
+    const verseText = (cardVerses || []).map(v => v.t).join(' ');
+    const imgName = `빛든말씀-${todayKey()}.png`;
+    window.BDShare.open({
+      title: '말씀카드 공유하기',
+      sub: `${cardRefLabel()} · 개역한글 — 보내는 방법을 골라 주세요`,
+      accent: '#8C5B12',
+      link: cardShareLink(),
+      card: {
+        title: `빛든말씀 말씀카드 · ${cardRefLabel()}`,
+        description: verseText.slice(0, 120),
+        link: cardShareLink(),
+        buttonTitle: '말씀카드 만들기',
+        imageUrl: `${APP_URL}assets/images/og-share.png?v=20261222`
+      },
+      getFile: () => Promise.resolve(currentCardFile()),
+      saveName: imgName,
+      onSave: (file) => {
+        if (!(window.SMDNative && typeof window.SMDNative.saveImage === 'function')) return false;
+        try {
+          const fr = new FileReader();
+          fr.onload = () => {
+            try {
+              const ok = window.SMDNative.saveImage(String(fr.result || '').split(',')[1] || '', imgName);
+              toast(ok ? '카드를 사진첩에 저장했습니다' : '저장하지 못했습니다');
+            } catch (e) { toast('저장하지 못했습니다'); }
+          };
+          fr.readAsDataURL(file);
+          return true;
+        } catch (e) { return false; }
+      },
+      onPhoto: () => {
+        if (window.SMDNative && typeof window.SMDNative.shareImage === 'function') {
+          try {
+            const cv = $('#cardCanvas');
+            const dataUrl = cv ? cv.toDataURL('image/png') : '';
+            if (dataUrl && window.SMDNative.shareImage(dataUrl.split(',')[1] || '', cardShareText())) return true;
+          } catch (e) { /* 아래 브라우저 공유로 */ }
+        }
+        return false;
+      },
+      photoTitle: `빛든말씀 말씀카드 · ${cardRefLabel()}`,
+      photoText: cardClipboardText(),
+      extras: [
+        { emoji: '📋', label: '이미지 클립보드 복사', sub: '카톡 대화창에 사진으로 붙여넣어 보내세요', onClick: () => {
+          const cv = $('#cardCanvas');
+          let dataUrl = '';
+          try { dataUrl = cv ? cv.toDataURL('image/png') : ''; } catch (e) { dataUrl = ''; }
+          copyImageToClipboard(dataUrl).then(ok => toast(ok ? '말씀카드 이미지를 복사했어요! 카카오톡·SNS에 붙여넣어 보내 보세요.' : '이 브라우저에서는 이미지 복사가 막혀 있어요 · [이미지 저장]을 눌러 주세요.', 2800));
+        } },
+        { emoji: '📱', label: '문자 앱으로 보내기', sub: '문자 내용을 미리 채워 드려요', onClick: () => { location.href = smsHref; } }
+      ],
+      toast: toast
+    });
   }
 
   /* 시트 [카카오톡 / 문자 / SNS 공유] — 문구+링크를 복사하고 안내를 띄운다 (시트는 열어 둔다) */
