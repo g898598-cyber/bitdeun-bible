@@ -61,7 +61,8 @@
           if (!file) return send(c.imageUrl);
           /* 사진만 카카오에 올려 카드 그림으로 쓴다(PDF 등 다른 파일은 기본 공유 이미지로) */
           if (String(file.type || '').indexOf('image/') !== 0) return send(c.imageUrl);
-          return K.Share.uploadImage({ file: file }).then(function (res) {
+          /* 2.7.x SDK: file 은 배열로 넘겨야 실제로 올라간다(단일 File 이면 빈 FormData → kapi 400 'there is nothing to upload') */
+          return K.Share.uploadImage({ file: [file] }).then(function (res) {
             var url = res && res.infos && res.infos.original && res.infos.original.url;
             return send(url || c.imageUrl);
           });
