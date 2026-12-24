@@ -4057,6 +4057,7 @@
         const p = communityPosts().find(x => String(x.id) === String(d.id));
         if (p) shareText(`${p.title}\n\n${p.body}\n\n— 빛든말씀 은혜나눔\n${APP_URL}#/share/${p.board}`, {
           title: p.title,
+          link: `${APP_URL}#/share/${p.board}`,
           okMsg: '은혜나눔 내용이 복사되었어요! 붙여넣기로 공유해 보세요.'
         });
         break;
@@ -4195,6 +4196,29 @@
   function shareText(text, opts = {}) {
     const title = opts.title || '빛든말씀';
     const okMsg = opts.okMsg || '내용이 복사되었어요! 붙여넣기로 공유해 보세요.';
+    /* 2026-12-24 · 은혜나눔 글 공유도 말씀카드와 같은 공용 공유 시트(BDShare)로 — 카톡 피드 카드([빛든말씀 열기] 버튼) */
+    if (window.BDShare) {
+      const link = opts.link || APP_URL;
+      window.BDShare.open({
+        title: '공유하기',
+        sub: title,
+        accent: '#8C5B12',
+        link: link,
+        card: {
+          title: title,
+          description: text.replace(/\s+/g, ' ').slice(0, 120),
+          link: link,
+          buttonTitle: opts.buttonTitle || '빛든말씀 열기',
+          imageUrl: `${APP_URL}assets/images/og-share.png?v=20261222`
+        },
+        photoLabel: '문구·링크 보내기',
+        photoSub: '휴대폰 공유창(카톡·문자·SNS)으로 보내요',
+        photoTitle: title,
+        photoText: text,
+        toast: toast
+      });
+      return;
+    }
     const fallback = () => copyText(text).then(ok => {
       if (ok) toast(okMsg, 2800);
       else openShareCopySheet(text, okMsg);   // 클립보드까지 막힌 WebView의 마지막 안내
