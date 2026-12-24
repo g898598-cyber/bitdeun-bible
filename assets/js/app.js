@@ -3138,7 +3138,41 @@
       if (dur > 1) navigator.mediaSession.setPositionState({ duration: dur, position: Math.min(Math.max(0, pos), dur), playbackRate: Math.min(2, Math.max(0.5, TTS.rate || 1)) });
     } catch (e) {}
   }
+  /* 2026-12-24 · smd-v2.7.52 — Android 포그라운드 미디어 서비스(window.AndroidMediaService) 연결.
+     앱 안에서만 있는 브리지라 그냥 호출하면 브라우저에서는 ReferenceError 가 나므로
+     window.AndroidMediaService 를 확인한 뒤에만 부릅니다 (웹에서는 아무 일도 없음). */
+  let smdNativeOn = false, smdNativePaused = false;
+  function smdNativeSync(state) {
+    const n = (typeof window !== 'undefined') ? window.AndroidMediaService : null;
+    if (!n || !TTS.b || !TTS.c) return;
+    try {
+      const title = ttsMediaTitle(TTS.b, TTS.c);
+      const bk = BMAP[TTS.b];
+      const sub = (bk ? bk.name : '') + (TTS.drama ? (TTS.bsb ? ' 현대영어 낭독' : ' 낭독') : ' 음성 읽기');
+      if (state === 'playing') {
+        if (!smdNativeOn) { n.start(title, sub); smdNativeOn = true; }
+        else if (smdNativePaused) { n.resume(); }
+        else { n.update(title, sub); }
+        smdNativePaused = false;
+      } else if (state === 'paused') {
+        if (smdNativeOn && !smdNativePaused) { n.pause(); smdNativePaused = true; }
+      } else if (state === 'none') {
+        if (smdNativeOn) { n.stop(); }
+        smdNativeOn = false; smdNativePaused = false;
+      }
+    } catch (e) {}
+  }
+  /* 알림·잠금화면 버튼을 누르면 Android 서비스가 이 함수를 불러 줍니다 */
+  window.__smdMediaAction = function (act) {
+    try {
+      if (act === 'play') { if (!TTS.playing && (TTS.drama || TTS.verses.length)) ttsStart(); }
+      else if (act === 'pause' || act === 'stop') { if (TTS.playing) ttsStop(); }
+      else if (act === 'nexttrack') { if (TTS.drama || TTS.verses.length) ttsNext(); }
+      else if (act === 'previoustrack') { if (TTS.drama || TTS.verses.length) ttsPrev(); }
+    } catch (e) {}
+  };
   function ttsMediaSessionSync(state) {
+    if (state) smdNativeSync(state);
     if (!ttsMediaOk()) return;
     try {
       ttsMediaBind();
@@ -3161,6 +3195,7 @@
     } catch (e) {}
   }
   function ttsMediaSessionClear() {
+    smdNativeSync('none');
     if (!ttsMediaOk()) return;
     try {
       navigator.mediaSession.metadata = null;
