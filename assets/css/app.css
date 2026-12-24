@@ -1985,3 +1985,30 @@ body.lib-reading .topbar{background:#FFFFFF}
   .rcal-bn-t{font-size:.86rem}
   .rcal-bn-sub{font-size:.68rem}
 }
+
+/* 통독 화면 전용 — 다른 화면의 버튼 및 디자인을 변경하지 않습니다. */
+.plan-reading-card .pr-head {display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.plan-reading-card .pr-head h2{margin:0}
+.plan-reading-card .pr-head strong{font-size:.79rem;color:var(--ink-2);font-weight:800}
+.plan-reading-card .pr-order{display:flex;gap:8px;margin:12px 0}
+.plan-reading-card .pr-order .chip{flex:1;font-size:1rem;min-height:45px;margin:0}
+.plan-reading-card .pr-sequence{text-align:center;color:var(--ink-2);font-size:.78rem;margin:0 0 10px;overflow-wrap:anywhere}
+.plan-reading-card .pr-next{border:1px solid var(--line);border-radius:12px;background:#faf8f3;display:flex;align-items:center;gap:8px;padding:10px;min-width:0}
+.plan-reading-card .pr-next>div{flex:1;min-width:0}
+.plan-reading-card .pr-next small,.plan-reading-card .pr-next b{display:block;line-height:1.35}
+.plan-reading-card .pr-next small{font-size:.75rem;color:var(--ink-2)}
+.plan-reading-card .pr-next b{font-size:1.08rem;overflow-wrap:anywhere}
+.plan-reading-card .pr-continue{background:#416647;color:white;border-color:#416647;white-space:nowrap;min-height:44px;font-weight:800;padding:9px 10px}
+.pr-rank .pr-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.pr-rank .pr-row:last-child{border-bottom:0;padding-bottom:0}
+.pr-rank .pr-row-head,.pr-rank .pr-row-meta{display:flex;justify-content:space-between;gap:5px;align-items:center}
+.pr-rank .pr-row-head b{font-size:1rem;overflow-wrap:anywhere}
+.pr-rank .pr-row-head strong{font-size:.97rem;color:#416647;white-space:nowrap}
+.pr-rank .pr-row-info .progress{margin:5px 0;height:9px;background:#e9e6df}
+.pr-rank .pr-row-info .progress i{background:#bf963d}
+.pr-rank .pr-row-meta{font-size:.75rem;color:var(--ink-2)}
+.pr-rank .pr-row-meta span:last-child{text-align:right}
+.pr-rank .pr-book-link{min-height:44px;white-space:nowrap;color:#815811;padding:8px 12px;font-weight:800}
+.pr-rank .pr-empty,.pr-note{font-size:.82rem;color:var(--ink-2);line-height:1.55}
+.pr-prayer{margin-top:10px}
+@media(max-width:350px){.pr-rank .pr-row{gap:7px}.pr-rank .pr-book-link{padding:8px}.plan-reading-card .pr-continue{padding:8px}}

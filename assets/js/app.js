@@ -1284,45 +1284,71 @@
     `;
   }
 
+  /* 통독 화면 전용: 66권 누적 읽음 기록(S.read)은 그대로 유지합니다. */
+  function planReadingOrder() {
+    return S.plan.order === 'nt-first' ? 'nt-first' : 'ot-first';
+  }
+  function planReadingBooks(order) {
+    const old = BOOKS.filter(book => book.testament !== 'new');
+    const nt = BOOKS.filter(book => book.testament === 'new');
+    return order === 'nt-first' ? nt.concat(old) : old.concat(nt);
+  }
+  function planReadingSummary(order) {
+    const books = planReadingBooks(order);
+    let total = 0, done = 0, next = null;
+    const rows = books.map(book => {
+      let read = 0, unread = null;
+      for (let c = 1; c <= book.chapters; c++) {
+        total++;
+        if (isRead(book.id, c)) { read++; done++; }
+        else {
+          if (unread === null) unread = c;
+          if (next === null) next = { b: book.id, c };
+        }
+      }
+      return { b: book.id, name: book.name, total: book.chapters, read, unread,
+        pct: Math.round(read / book.chapters * 1000) / 10 };
+    });
+    const rank = new Map(BOOKS.map((book, i) => [book.id, i]));
+    const top = rows.filter(row => row.read > 0)
+      .sort((a, b) => b.read - a.read || rank.get(a.b) - rank.get(b.b)).slice(0, 3);
+    return { total, done, pct: total ? Math.round(done / total * 1000) / 10 : 0, next, top };
+  }
   function planRead() {
-    const plan = planProgress();
-    const days = planDays(S.plan.type);
-    const di = planDayIndex();
-    const todayCh = days[di] || [];
-    const readCount = todayCh.filter(x => isRead(x.b, x.c)).length;
+    const order = planReadingOrder();
+    const summary = planReadingSummary(order);
+    const route = summary.next;
+    const nextName = route ? `${esc(BMAP[route.b].name)} ${route.c}${route.b === 'psa' ? '편' : '장'}` : '성경 1독 완료!';
+    const sequence = order === 'nt-first' ? '마태복음 → 요한계시록 → 창세기 → 말라기' : '창세기 → 말라기 → 마태복음 → 요한계시록';
     return `
-      <div class="card plan-card">
-        <h2>${PLAN_LIST[S.plan.type].name}</h2>
-        <p class="sub">${PLAN_LIST[S.plan.type].desc}</p>
-        <div class="chips" style="margin-bottom:10px">
-          ${Object.keys(PLAN_LIST).map(k => `<button class="chip ${k === S.plan.type ? 'on' : ''}" type="button" data-act="plan-type" data-type="${k}">${PLAN_LIST[k].name}</button>`).join('')}
+      <div class="card plan-card plan-reading-card">
+        <div class="pr-head"><h2>성경 1독</h2><strong>누적 ${summary.done.toLocaleString('ko-KR')} / ${summary.total.toLocaleString('ko-KR')}장 · ${summary.pct}%</strong></div>
+        <p class="sub">원하는 순서로 성경 전체를 읽어 보세요.</p>
+        <div class="pr-order" aria-label="성경 읽는 순서">
+          <button class="chip ${order === 'ot-first' ? 'on' : ''}" type="button" data-act="plan-order" data-order="ot-first" aria-pressed="${order === 'ot-first'}">구약부터</button>
+          <button class="chip ${order === 'nt-first' ? 'on' : ''}" type="button" data-act="plan-order" data-order="nt-first" aria-pressed="${order === 'nt-first'}">신약부터</button>
         </div>
-        <div class="progress"><i style="width:${plan.pct}%"></i></div>
-        <div class="progress-meta"><span>전체 ${plan.done} / ${plan.total}장</span><span>${plan.pct}%</span></div>
-        <div class="daybox">
-          <div class="dhead">
-            <b>${di + 1}일째 · 오늘의 분량</b>
-            <small>${readCount}/${todayCh.length}장 완료</small>
-          </div>
-          ${todayCh.map(x => `
-            <div class="chk ${isRead(x.b, x.c) ? 'done' : ''}" data-act="read-toggle" data-b="${x.b}" data-c="${x.c}" role="button" tabindex="0">
-              <span class="box">✓</span>
-              <span class="t">${esc(BMAP[x.b].name)} ${x.c}장</span>
-              <button class="go" type="button" data-act="go" data-go="#/bible/${x.b}/${x.c}">읽기 ›</button>
-            </div>`).join('')}
-        </div>
-        <div class="today-actions">
-          <button class="btn btn-sm" type="button" data-act="plan-start">오늘부터 다시 시작</button>
-          <button class="btn btn-sm" type="button" data-act="go" data-go="#/prayer">오늘 기도하기</button>
+        <p class="pr-sequence">${sequence}</p>
+        <div class="pr-next">
+          <div><small>${route ? '다음 읽을 장' : '66권을 모두 읽었어요'}</small><b>${nextName}</b></div>
+          ${route ? `<button class="btn pr-continue" type="button" data-act="go" data-go="#/bible/${route.b}/${route.c}">이어 읽기 ›</button>` : ''}
         </div>
       </div>
-      <div class="card">
-        <b style="font-size:.9rem">통독 안내</b>
-        <p class="stat-line" style="margin:6px 0 0">
-          체크한 장은 이 기기에 저장됩니다. 하루 분량을 놓쳐도 괜찮아요. 오늘 분량부터 다시 이어가면 됩니다.
-          성경은 모두 66권 1,189장이며, 개역한글 본문을 앱 안에서 바로 읽을 수 있습니다.
-        </p>
-      </div>`;
+      <div class="card plan-card pr-rank">
+        <h2>가장 많이 읽은 성경 3권</h2>
+        <p class="sub">읽은 장이 자동으로 누적됩니다.</p>
+        ${summary.top.length ? summary.top.map((row, i) => `
+          <div class="pr-row">
+            <div class="pr-row-info">
+              <div class="pr-row-head"><b>${i + 1}. ${esc(row.name)}</b><strong>${row.pct}%</strong></div>
+              <div class="progress" role="progressbar" aria-label="${esc(row.name)} 읽은 진도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${row.pct}"><i style="width:${row.pct}%"></i></div>
+              <div class="pr-row-meta"><span>${row.read} / ${row.total}장</span><span>${row.unread === null ? '완독' : `다음 ${row.unread}${row.b === 'psa' ? '편' : '장'}`}</span></div>
+            </div>
+            <button class="btn pr-book-link" type="button" data-act="go" data-go="#/bible/${row.b}/${row.unread || 1}">${row.unread === null ? '다시 읽기 ›' : '읽기 ›'}</button>
+          </div>`).join('') : '<p class="pr-empty">성경을 읽기 시작하면 읽은 기록이 여기에 표시됩니다.</p>'}
+      </div>
+      <p class="pr-note">읽은 기록은 날짜와 상관없이 저장됩니다. 별도 체크가 필요 없습니다.</p>
+      <button class="btn btn-block pr-prayer" type="button" data-act="go" data-go="#/prayer">오늘 기도하기</button>`;
   }
 
   /* ── 기도 · 신앙 달력 (2026-12-23 기도 달력 → 신앙 달력) ── */
@@ -4261,6 +4287,11 @@
           const row = $(`.vrow[data-v="${d.v}"]`);
           if (row) { row.scrollIntoView({ block: 'center' }); row.style.background = '#F9EEDC'; setTimeout(() => row.style.background = '', 1600); }
         }, 420);
+        break;
+      }
+      case 'plan-order': {
+        if (d.order !== 'ot-first' && d.order !== 'nt-first') break;
+        S.plan.order = d.order; saveNow(); render();
         break;
       }
       case 'plan-type': S.plan.type = d.type; S.plan.start = todayKey(); save(); render(); toast('통독 계획을 바꾸었습니다'); break;
