@@ -2012,3 +2012,24 @@ body.lib-reading .topbar{background:#FFFFFF}
 .pr-rank .pr-empty,.pr-note{font-size:.82rem;color:var(--ink-2);line-height:1.55}
 .pr-prayer{margin-top:10px}
 @media(max-width:350px){.pr-rank .pr-row{gap:7px}.pr-rank .pr-book-link{padding:8px}.plan-reading-card .pr-continue{padding:8px}}
+
+/* 성경 읽기 화면 번역·해설 7버튼 — 한 줄, 버튼별 색상, 다른 UI는 유지 */
+.reader-top .seg.trans-seg.reader-seven {
+  display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:3px; padding:5px 10px 2px;
+  overflow:visible; align-items:stretch;
+}
+.reader-top .seg.trans-seg.reader-seven button {
+  display:flex; flex-direction:column; justify-content:center; align-items:center; min-width:0; width:100%; min-height:44px; height:auto;
+  padding:4px 0; border:1px solid var(--rt-border); border-radius:5px; background:var(--rt-bg); color:var(--rt-color);
+  box-shadow:none; font-family:inherit; font-size:clamp(11px,3.28vw,14px); font-weight:800; line-height:1.15; white-space:nowrap;
+}
+.reader-top .reader-seven button[data-mode="kr"] {--rt-color:#82550e;--rt-border:#dcc48f;--rt-bg:#fffaf0}
+.reader-top .reader-seven button[data-mode="niv"] {--rt-color:#286044;--rt-border:#a9c4b2;--rt-bg:#f3faf5}
+.reader-top .reader-seven button[data-mode="bsb"] {--rt-color:#245e93;--rt-border:#aec6dd;--rt-bg:#f3f8ff}
+.reader-top .reader-seven button[data-mode="kjv"] {--rt-color:#664286;--rt-border:#c7b4d8;--rt-bg:#f9f5ff}
+.reader-top .reader-seven button[data-mode="orig"] {--rt-color:#594b3b;--rt-border:#cabeb1;--rt-bg:#faf8f4}
+.reader-top .reader-seven button[data-mode="easy"] {--rt-color:#a64a1b;--rt-border:#deb59e;--rt-bg:#fff7f1}
+.reader-top .reader-seven button[data-mode="note"] {--rt-color:#28656b;--rt-border:#a5c6c7;--rt-bg:#f2fbfa}
+.reader-top .seg.trans-seg.reader-seven button[aria-selected="true"] {border-color:var(--rt-color);box-shadow:inset 0 0 0 1px var(--rt-color);background:var(--rt-bg);color:var(--rt-color)}
+.reader-top .seg.trans-seg.reader-seven button:focus-visible {outline:2px solid var(--rt-color);outline-offset:1px}
+@media(max-width:340px){.reader-top .seg.trans-seg.reader-seven{gap:2px;padding-left:5px;padding-right:5px}}

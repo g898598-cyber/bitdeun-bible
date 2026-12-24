@@ -950,16 +950,14 @@
           <button class="icon-btn" type="button" data-act="pick-chapter" aria-label="장 선택" title="장 선택">☰</button>
           <button class="icon-btn" type="button" data-act="toggle-bm-ch" aria-label="현재 장 북마크" title="현재 장 북마크">☆</button>
         </div>
-        <div class="seg trans-seg" role="tablist" aria-label="성경 번역본">
-          <button role="tab" aria-selected="${mode === 'kr'}" type="button" data-act="trans" data-mode="kr">개역한글</button>
-          <button role="tab" aria-selected="${mode === 'niv'}" type="button" data-act="trans" data-mode="niv">개역개정</button>
-          <button role="tab" aria-selected="${mode === 'bsb'}" type="button" data-act="trans" data-mode="bsb">현대영어</button>
-          <button role="tab" aria-selected="${mode === 'kjv'}" type="button" data-act="trans" data-mode="kjv">KJV</button>
-          <button role="tab" aria-selected="${mode === 'orig'}" type="button" data-act="trans" data-mode="orig">원어</button>
-        </div>
-        <div class="seg seg-sub" role="tablist" aria-label="해설">
-          <button role="tab" aria-selected="${mode === 'easy'}" type="button" data-act="trans" data-mode="easy">쉬운 풀이</button>
-          <button role="tab" aria-selected="${mode === 'note'}" type="button" data-act="trans" data-mode="note">주석</button>
+        <div class="seg trans-seg reader-seven" role="tablist" aria-label="성경 번역본과 해설">
+          <button role="tab" aria-label="개역한글" aria-selected="${mode === 'kr'}" type="button" data-act="trans" data-mode="kr"><span>개역</span><span>한글</span></button>
+          <button role="tab" aria-label="개역개정" aria-selected="${mode === 'niv'}" type="button" data-act="trans" data-mode="niv"><span>개역</span><span>개정</span></button>
+          <button role="tab" aria-label="현대영어" aria-selected="${mode === 'bsb'}" type="button" data-act="trans" data-mode="bsb"><span>현대</span><span>영어</span></button>
+          <button role="tab" aria-label="KJV" aria-selected="${mode === 'kjv'}" type="button" data-act="trans" data-mode="kjv"><span>KJV</span></button>
+          <button role="tab" aria-label="원어" aria-selected="${mode === 'orig'}" type="button" data-act="trans" data-mode="orig"><span>원어</span></button>
+          <button role="tab" aria-label="쉬운 풀이" aria-selected="${mode === 'easy'}" type="button" data-act="trans" data-mode="easy"><span>쉬운</span><span>풀이</span></button>
+          <button role="tab" aria-label="주석" aria-selected="${mode === 'note'}" type="button" data-act="trans" data-mode="note"><span>주석</span></button>
         </div>
       </div>`;
   }
