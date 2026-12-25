@@ -2603,7 +2603,7 @@
     return `${pad(m)}:${pad(s)}`;
   }
   function ttsElapsed() {
-    if (TTS.drama) { const a = TTS.audio; return (a && isFinite(a.currentTime)) ? a.currentTime : 0; }
+    if (TTS.drama) return ttsCurTime();
     if (!TTS.playing) return TTS.baseSec;
     const est = ttsEstimate(TTS.verses[TTS.idx] || '');
     const a = TTS.audio;
@@ -2635,6 +2635,7 @@
   function ttsSyncNow() {
     const n = $('#ttsNow'); if (!n) return;
     if (TTS.guard && TTS.guard.waiting && TTS.playing) { n.textContent = '낭독 연결 중…'; return; }
+    if (ttsNativeMode() && TTSN.state === 'preparing' && TTS.playing) { n.textContent = '낭독 연결 중…'; return; }
     if (TTS.drama) n.textContent = ttsDramaNowText();
     else n.textContent = !ttsReaderMatches() ? `${BMAP[TTS.b]?.name || ''} ${TTS.c}장 ${TTS.idx + 1}절` : `${TTS.idx + 1} / ${TTS.verses.length}절`;
   }
@@ -2703,7 +2704,9 @@
       ttsPreloadNextDrama();
       if (TTS.playing && TTS.drama && !TTS.bsb) ttsBgmStart();
       if (TTS.playing) ttsTick(true);
-    } else if (TTS.drama) ttsDramaInit();
+    } else if (TTS.drama) {
+      if (ttsNativeMode()) ttsNativePrepare(); else ttsDramaInit();
+    }
     ttsMediaSessionSync((adopted || samePlaying) && TTS.playing ? 'playing' : 'paused');
     const range = $('#ttsRange');
     if (range) {
@@ -2775,6 +2778,13 @@
     if (!TTS._focusStop) TTS.focusPaused = false;
     TTS._focusStop = false;
     if (TTS.drama) ttsDramaSavePos();
+    /* 2026-12-26 · vc21 네이티브 큐 — 일시정지는 큐를 유지한 채 잠시 멈고(이어듣기), 완전 정지는 큐를 비우고 내립니다 */
+    if (ttsNativeMode() && TTSN.active) {
+      try {
+        if (silent) { TTSN.active = false; TTSN.state = 'stopped'; window.AndroidMediaService.stopQueue(); }
+        else { TTSN.state = 'paused'; window.AndroidMediaService.pauseQueue(); }
+      } catch (e) {}
+    }
     TTS.playing = false;
     TTS.token++;
     TTS.chunkList = []; TTS.chunkI = 0;
@@ -2931,12 +2941,14 @@
   /* 2026-12-25 · [#89969] ② AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK — 짧은 안내·알림 때는 잠깐 볼륨만 낮춥니다 */
   function ttsDuck(on) {
     TTS.ducked = !!on;
+    if (ttsNativeMode()) return;   /* vc21 네이티브 큐는 서비스가 MediaPlayer 볼륨으로 직접 낮춥니다 */
     const a = TTS.audio || document.getElementById('ttsAudio');
     if (a) { try { a.volume = on ? 0.25 : 1; } catch (e) {} }
     TTS_BGM.vol = on ? 0.012 : 0.04;
     if (TTS_BGM.el) { try { TTS_BGM.el.volume = TTS_BGM.vol; } catch (e) {} }
   }
   function ttsPreloadNextDrama() {
+    if (ttsNativeMode()) return;   /* vc21 네이티브 큐는 서비스가 MediaPlayer 로 다음 장을 미리 받아 둡니다 */
     if (!TTS.drama || TTS.bsb || !TTS.b || !TTS.c) return;
     const nx = ttsDramaNextTarget(TTS.b, TTS.c, false);
     if (!nx) return;
@@ -3056,6 +3068,8 @@
     ttsMediaSessionSync(TTS.playing ? 'playing' : 'paused');
   }
   function ttsDramaPlay() {
+    /* 2026-12-26 · vc21 — Android 앱에서는 네이티브 MediaPlayer 큐가 직접 재생 (화면 꺼짐 무관) */
+    if (ttsNativeMode()) { ttsNativePlay(); return; }
     const a = ttsAudioEl();
     if (!a.getAttribute('src') || a.error) ttsDramaInit();
     const token = ++TTS.token;
@@ -3090,9 +3104,10 @@
   function ttsDramaSavePos() {
     if (!TTS.drama || !TTS.c) return;
     const a = TTS.audio;
-    if (!a || !isFinite(a.currentTime) || a.currentTime <= 0) return;
-    const d = TTS.dur || (isFinite(a.duration) ? a.duration : 0);
-    if (!d || a.currentTime < d - 2) dramaPosSave(TTS.b, TTS.c, a.currentTime);
+    const cur = ttsNativeMode() ? (TTSN.pos || 0) : (a && isFinite(a.currentTime) ? a.currentTime : 0);
+    if (!cur || cur <= 0) return;
+    const d = ttsNativeMode() ? (TTSN.dur || TTS.dur || 0) : (TTS.dur || (isFinite(a.duration) ? a.duration : 0));
+    if (!d || cur < d - 2) dramaPosSave(TTS.b, TTS.c, cur);
     else dramaPosClear(TTS.b, TTS.c);
   }
   function ttsDramaFail(reason) {
@@ -3232,6 +3247,16 @@
     else toast('이 장을 다 들었습니다');
   }
   function ttsDramaSeek(p) {
+    if (ttsNativeMode() && TTSN.active) {
+      const total = TTSN.dur || TTS.dur || 0;
+      if (total > 0) {
+        const t = Math.max(0, Math.min(total - 0.2, p * total));
+        TTSN.pos = t;
+        try { window.AndroidMediaService.seekQueue(t); } catch (e) {}
+      }
+      ttsUpdateUi();
+      return;
+    }
     const a = ttsAudioEl();
     const total = TTS.dur || (isFinite(a.duration) ? a.duration : 0);
     if (total > 0) {
@@ -3243,6 +3268,11 @@
     }
   }
   function ttsDramaSetRate() {
+    if (ttsNativeMode()) {
+      if (TTSN.active) { try { window.AndroidMediaService.setQueueRate(Math.min(2, Math.max(0.5, TTS.rate || 1))); } catch (e) {} }
+      ttsUpdateUi();
+      return;
+    }
     ttsApplyRate(TTS.audio);
     ttsMediaPositionState();
     ttsUpdateUi();
@@ -3250,6 +3280,7 @@
   function ttsDramaStep(dir) {
     const bk = BMAP[TTS.b];
     if (!bk) return;
+    if (ttsNativeMode() && TTSN.active) { ttsNativeStep(dir); return; }
     const nc = TTS.c + dir;
     if (nc < 1) {
       const a = TTS.audio;
@@ -3274,6 +3305,277 @@
     }
     if (TTS.playing) TTS.autostart = true;
     go(`#/bible/${TTS.b}/${nc}`);
+  }
+  /* ── 2026-12-26 · smd-v2.7.59 (Android 1.2.0 vc21) — 네이티브 낭독 재생 큐 ──
+     화면이 꺼져도 다음 장·다음 권으로 끊김 없이 넘어가도록, 안드로이드 앱(vc21+)에서는
+     낭독 MP3(창세기·시편·잠언·4복음서)를 WebView <audio> 대신 MediaPlaybackService 의
+     MediaPlayer 가 직접 재생합니다. 웹은 큐(장 목록·URL·시작 위치·배속)를 넘기고, queueState() 를 읽어
+     화면(플레이바·절 하이라이트·본문)을 맞춥니다. 구버전 앱(vc20 이하)·일반 브라우저에는
+     playQueue 가 없으므로 예전 <audio> 경로를 그대로 씁니다. */
+  const TTSN = { active: false, idx: 0, pos: 0, dur: 0, count: 0, state: 'idle', items: [] };
+  function nativeNarrOk() {
+    const n = (typeof window !== 'undefined') ? window.AndroidMediaService : null;
+    return !!(n && typeof n.playQueue === 'function');
+  }
+  function ttsNativeMode() { return !!(TTS.drama && !TTS.bsb && nativeNarrOk()); }
+  function ttsNativeState() {
+    try {
+      const n = window.AndroidMediaService;
+      if (!n || typeof n.queueState !== 'function') return null;
+      const s = n.queueState();
+      return typeof s === 'string' ? JSON.parse(s) : (s || null);
+    } catch (e) { return null; }
+  }
+  /* 지금 장부터 '낭독 MP3 가 이어지는' 장·권 목록 — 같은 책 다음 장들, 이어서 정경 순서상 MP3 낭독이 있는 다음 권
+     (시편 150 → 잠언 1, 마태 28 → 마가 16 → 누가 24 → 요한 21). MP3 낭독이 없는 권을 만나면 멈춥니다. */
+  function ttsNativeQueue(b, c) {
+    const items = [];
+    let started = false;
+    const list = (typeof BOOKS !== 'undefined' && BOOKS) ? BOOKS : Object.keys(BMAP || {}).map(id => BMAP[id]);
+    for (let i = 0; i < list.length; i++) {
+      const bk = list[i];
+      if (!started) { if (bk.id !== b) continue; started = true; }
+      const d = DRAMA_BOOKS[bk.id];
+      if (!d) break;
+      const from = (bk.id === b) ? Math.max(1, +c || 1) : 1;
+      for (let ch = from; ch <= d.max; ch++) {
+        const url = dramaAudioUrl(bk.id, ch);
+        if (!url) break;
+        items.push({ b: bk.id, c: ch, t: `${d.label} ${ch}장 · 빛든말씀`, s: `${d.label} 낭독`, u: url });
+      }
+    }
+    return items;
+  }
+  /* 네이티브 모드에서 낭독 화면을 준비(재생 전) — 저장된 이어듣기 위치만 잡아 둡니다 */
+  function ttsNativePrepare() {
+    TTSN.active = false; TTSN.idx = 0; TTSN.pos = 0; TTSN.dur = 0; TTSN.count = 0; TTSN.state = 'idle'; TTSN.items = [];
+    TTS.dur = 0;
+    const saved = (TTS.b && TTS.c) ? (+dramaPosLoad(TTS.b)[TTS.c] || 0) : 0;
+    TTS.pendingSeek = saved > 3 ? saved : 0;
+    TTS.pendingRatio = 0;
+    TTS.dramaWarnShown = false;
+    ttsDramaErrEl(false);
+    ttsMediaSessionSync(TTS.playing ? 'playing' : 'paused');
+  }
+  function ttsNativeStart(b, c, posSec) {
+    const n = (typeof window !== 'undefined') ? window.AndroidMediaService : null;
+    if (!n || typeof n.playQueue !== 'function') return false;
+    const bb = b || TTS.b, cc = c || TTS.c;
+    const items = ttsNativeQueue(bb, cc);
+    if (!items.length) return false;
+    TTSN.active = true; TTSN.items = items; TTSN.idx = 0; TTSN.count = items.length;
+    TTSN.state = 'playing'; TTSN.pos = Math.max(0, posSec || 0); TTSN.dur = 0;
+    /* 네이티브 큐가 소리를 내므로 예전 포그라운드 브리지 상태는 초기화 */
+    smdNativeOn = false; smdNativePaused = false;
+    TTS.guard = null;
+    const payload = {
+      items: items, idx: 0,
+      posMs: Math.max(0, Math.round((posSec || 0) * 1000)),
+      rate: Math.min(2, Math.max(0.5, TTS.rate || 1)),
+      autoNext: TTS.autoNext !== false,
+      bgm: true,
+      bgmVol: TTS.ducked ? 0.012 : 0.04,
+      bgmItems: TTS_BGM.tracks
+    };
+    try { n.playQueue(JSON.stringify(payload)); } catch (e) { TTSN.active = false; return false; }
+    return true;
+  }
+  function ttsNativePlay() {
+    const n = window.AndroidMediaService;
+    if (!n) return;
+    TTS.guard = null;
+    if (TTSN.active && (TTSN.state === 'paused' || TTSN.state === 'playing' || TTSN.state === 'preparing')) {
+      TTSN.state = 'playing';
+      try { n.resumeQueue(); } catch (e) {}
+      return;
+    }
+    const pos = TTS.pendingSeek || 0;
+    TTS.pendingSeek = 0; TTS.pendingRatio = 0;
+    if (!ttsNativeStart(TTS.b, TTS.c, pos)) ttsDramaFail();
+  }
+  function ttsNativeUiPlaying(on) {
+    if (on) {
+      TTS.playing = true;
+      TTS.pauseExternal = false; TTS.focusPaused = false; TTS._focusStop = false;
+      const bar = $('#ttsBar'); if (bar) bar.classList.add('playing');
+      const play = $('#ttsPlay'); if (play) { play.textContent = '❚❚'; play.setAttribute('aria-label', '일시정지'); }
+      ttsSyncLayout(); ttsSyncNow(); ttsChromeSync();
+      ttsTick(true);
+    } else {
+      TTS.playing = false;
+      if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
+      try { if (TTS.drama) ttsDramaSavePos(); } catch (e) {}
+      const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
+      const play = $('#ttsPlay'); if (play) { play.textContent = '▶'; play.setAttribute('aria-label', '재생'); }
+      ttsUpdateUi(); ttsSyncLayout(); ttsSyncNow();
+    }
+  }
+  /* 네이티브에서 장이 바뀜(자동 다음 장·알림 다음/이전) — 웹의 책·장·본문을 따라 옮깁니다 */
+  function ttsNativeAdoptTrack(s) {
+    const ob = TTS.b, oc = TTS.c;
+    const wasFollowing = ttsReaderMatches(ob, oc);
+    TTS.b = s.b; TTS.c = s.c; TTS.idx = 0; TTS.baseSec = 0;
+    TTS.curVerse = -1; TTS.verseW = null; TTS.verseTotalW = 0;
+    TTS.dur = (s.durMs > 0 ? s.durMs / 1000 : 0);
+    TTS.verses = ttsVerseCached(s.b, s.c) || [];
+    TTSN.idx = s.idx;
+    const bk = BMAP[s.b] || {};
+    if (!TTS.verses.length) {
+      loadBook(s.b, TTS.bsb ? 'bsb' : 'kr').then(d => {
+        if (TTS.b !== s.b || TTS.c !== s.c) return;
+        TTS.verses = (d.chapters[(s.c || 1) - 1] || []);
+        TTS.verseW = null; TTS.verseTotalW = 0;
+        ttsDramaSyncHighlight(true); ttsSyncNow();
+      }).catch(() => {});
+    }
+    if (wasFollowing) go(`#/bible/${s.b}/${s.c}`);
+    else { ttsSyncLayout(); ttsSyncNow(); }
+    ttsDramaSyncHighlight(true);
+    ttsChromeSync();
+    toast(`${bk.name || ''} ${s.c}장으로 이어서 듣습니다`);
+  }
+  /* 네이티브 상태 스냅숏을 읽어 웹 화면 상태를 맞춥니다 (화면이 꺼졌다 켜진 뒤에도 여기서 따라잡음) */
+  function ttsNativeReconcile(pre) {
+    if (!nativeNarrOk()) return;
+    const s = pre || ttsNativeState();
+    if (!s) return;
+    if (!s.active) {
+      if (TTSN.active) {
+        TTSN.active = false;
+        TTSN.state = 'stopped';
+        if (TTS.playing) ttsNativeUiPlaying(false);
+      }
+      return;
+    }
+    TTSN.active = true;
+    if (s.count) TTSN.count = s.count;
+    if (typeof s.durMs === 'number' && s.durMs > 0) { TTSN.dur = s.durMs / 1000; TTS.dur = TTSN.dur; }
+    if (typeof s.posMs === 'number' && s.posMs >= 0) TTSN.pos = s.posMs / 1000;
+    if (s.state) TTSN.state = s.state;
+    if (s.b && s.c && (TTS.b !== s.b || TTS.c !== s.c)) ttsNativeAdoptTrack(s);
+    else if (typeof s.idx === 'number' && s.idx >= 0) TTSN.idx = s.idx;
+    if (TTSN.state === 'playing' && !TTS.playing) ttsNativeUiPlaying(true);
+    else if (TTSN.state !== 'playing' && TTSN.state !== 'preparing' && TTS.playing) ttsNativeUiPlaying(false);
+  }
+  /* ttsTick(260ms) 안에서 호출 — 네이티브 큐 상태를 읽어 위치·트랙을 맞춥니다 */
+  function ttsNativePoll() {
+    const s = ttsNativeState();
+    if (!s) return;
+    if (!s.active) { ttsNativeReconcile(s); return; }
+    if ((typeof s.idx === 'number' && s.idx !== TTSN.idx) || (s.b && (TTS.b !== s.b || TTS.c !== s.c)) || (s.state && s.state !== TTSN.state)) {
+      ttsNativeReconcile(s);
+      return;
+    }
+    if (typeof s.posMs === 'number' && s.posMs >= 0) TTSN.pos = s.posMs / 1000;
+    if (typeof s.durMs === 'number' && s.durMs > 0) { TTSN.dur = s.durMs / 1000; TTS.dur = TTSN.dur; }
+    if (typeof s.idx === 'number' && s.idx >= 0) TTSN.idx = s.idx;
+    if (s.count) TTSN.count = s.count;
+  }
+  /* 네이티브 큐의 마지막 장이 끝났을 때 — 같은 책 다음 장은 큐에 이미 있으므로 '다음 권 1장'만 처리합니다 */
+  function ttsNativeQueueEnded() {
+    const wasFollowing = ttsReaderMatches(TTS.b, TTS.c);
+    TTSN.active = false; TTSN.state = 'ended'; TTSN.pos = 0;
+    if (!TTS.playing) return;
+    const bk = BMAP[TTS.b];
+    const nbook = TTS.autoNext ? ttsNextBookTarget(TTS.b) : null;
+    if (nbook) {
+      const nbk = BMAP[nbook.b];
+      const endMsg = `${bk ? bk.name : ''} ${TTS.c}장까지 다 들었습니다`;
+      const nurl = dramaAudioUrl(nbook.b, 1);
+      if (nurl) {
+        /* 다음 권에도 낭독 MP3 가 있으면(보통은 큐에 이미 포함) 그 권 1장부터 새 큐로 */
+        TTS.b = nbook.b; TTS.c = 1; TTS.adopt = null;
+        if (ttsNativeStart(nbook.b, 1, 0)) {
+          TTS.autostart = false;
+          ttsNativeUiPlaying(true);
+          if (wasFollowing) go(`#/bible/${nbook.b}/1`); else { ttsSyncLayout(); ttsSyncNow(); }
+          toast(`${endMsg} · ${nbk.name} 1장으로 이어서 듣습니다`);
+          return;
+        }
+      }
+      /* 다음 권은 장 전체 MP3 보관본이 없는 책 → 본문을 불러온 뒤 절 단위 음성으로 이어 읽기 */
+      ttsDramaContinueNextBook(nbook.b, 1, wasFollowing);
+      toast(`${endMsg} · ${nbk.name} 1장으로 이어서 듣습니다`);
+      return;
+    }
+    TTS.playing = false;
+    TTS.token++;
+    if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
+    ttsRetryClear();
+    const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
+    ttsUpdateUi();
+    ttsMediaSessionSync('paused');
+    ttsBgmStop();
+    ttsSyncLayout(); ttsSyncNow();
+    if (TTS.autoNext) toast(`${bk ? bk.name : ''} ${TTS.c || ''}장까지 — 성경 끝까지 다 들었습니다`);
+    else toast('이 장을 다 읽었습니다');
+  }
+  /* 알림 [다음]/[이전] 등 네이티브에서 장이 바뀌거나 끝났을 때 — 서비스가 window.__smdNativeEvent 로 알려 줍니다 */
+  window.__smdNativeEvent = function (raw) {
+    let e; try { e = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (err) { return; }
+    if (!e || typeof e !== 'object') return;
+    try {
+      if (e.type === 'ended') {
+        if (e.b && e.c) { dramaPosClear(e.b, e.c); recordRead(e.b, e.c); }
+      } else if (e.type === 'sync') {
+        ttsNativeReconcile();
+      } else if (e.type === 'queueEnded') {
+        ttsNativeQueueEnded();
+      } else if (e.type === 'error') {
+        if (ttsNativeMode() && TTS.playing) {
+          TTSN.active = false; TTSN.state = 'error';
+          TTS.playing = false;
+          if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
+          const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
+          ttsUpdateUi();
+          ttsDramaErrEl(true);
+          ttsSyncLayout(); ttsSyncNow();
+          toast('오디오를 불러오지 못했습니다 · 연결을 확인해 주세요', 4200);
+        }
+      }
+    } catch (err) {}
+  };
+  /* 현재 재생 위치(초) · 전체 길이(초) — 네이티브 큐 모드와 웹 <audio> 모드를 함께 다룹니다 */
+  function ttsCurTime() {
+    if (ttsNativeMode()) return TTSN.pos || 0;
+    const a = TTS.audio;
+    return (a && isFinite(a.currentTime)) ? a.currentTime : 0;
+  }
+  function ttsCurDur() {
+    if (ttsNativeMode()) return TTSN.dur || TTS.dur || 0;
+    const a = TTS.audio;
+    return TTS.dur || (a && isFinite(a.duration) ? a.duration : 0);
+  }
+  /* 네이티브 모드에서 [이전 장]/[다음 장] — 큐 안에서는 서비스가 직접, 큐 밖이면 기존 다음 권/이전 장 로직 */
+  function ttsNativeStep(dir) {
+    const n = window.AndroidMediaService;
+    const bk = BMAP[TTS.b];
+    if (!n || !bk) return;
+    if (dir > 0) {
+      if (TTSN.idx < TTSN.count - 1) { try { n.nextTrack(); } catch (e) {} return; }
+      const nb = ttsNextBookTarget(TTS.b);
+      if (!nb) { toast(`${bk.name} 마지막 장입니다 · 성경 끝까지 다 들었습니다`); return; }
+      const follow = ttsReaderMatches();
+      TTSN.active = false;
+      try { n.stopQueue(); } catch (e) {}
+      ttsDramaContinueNextBook(nb.b, 1, follow);
+      return;
+    }
+    if (TTSN.idx > 0) { try { n.prevTrack(); } catch (e) {} return; }
+    if (TTS.c > 1) {
+      const nb = TTS.b, nc = TTS.c - 1;
+      const follow = ttsReaderMatches();
+      TTS.b = nb; TTS.c = nc; TTS.idx = 0; TTS.baseSec = 0; TTS.curVerse = -1; TTS.verseW = null; TTS.verseTotalW = 0;
+      TTS.verses = ttsVerseCached(nb, nc) || [];
+      if (!ttsNativeStart(nb, nc, 0)) return;
+      TTS.autostart = false;
+      if (follow) go(`#/bible/${nb}/${nc}`);
+      else { ttsSyncLayout(); ttsSyncNow(); }
+      toast(`${bk.name} ${nc}장으로 이어서 듣습니다`);
+      return;
+    }
+    try { n.seekQueue(0); } catch (e) {}
+    toast(`${bk.name} 1장 처음부터 다시 듣습니다`);
   }
   /* ── 실제 소리 ──
      카카오톡 인앱·모바일 웹뷰에서는 speechSynthesis가 무음인 경우가 많다.
@@ -3350,6 +3652,7 @@
   function smdNativeSync(state) {
     const n = (typeof window !== 'undefined') ? window.AndroidMediaService : null;
     if (!n) return;
+    if (ttsNativeMode()) return;   /* vc21: 네이티브 재생 큐 서비스가 알림·세션·포커스를 직접 관리 */
     if (state === 'none') {
       try { if (smdNativeOn) n.stop(); } catch (e) {}
       smdNativeOn = false; smdNativePaused = false; return;
@@ -3404,6 +3707,7 @@
   };
   function ttsMediaSessionSync(state) {
     if (state) smdNativeSync(state);
+    if (ttsNativeMode()) return;   /* vc21: 잠금화면·알림은 네이티브 MediaSession·MediaStyle 이 담당 (웹 중복 등록 방지) */
     if (!ttsMediaOk()) return;
     try {
       ttsMediaBind();
@@ -3705,10 +4009,9 @@
   }
   function ttsDramaSyncHighlight(force) {
     if (!TTS.drama) return;
-    const a = TTS.audio;
-    const total = TTS.dur || (a && isFinite(a.duration) ? a.duration : 0);
+    const total = ttsCurDur();
     if (!total) return;
-    const el = (a && isFinite(a.currentTime)) ? a.currentTime : 0;
+    const el = ttsCurTime();
     /* 재생을 누르기 전(0초 부터)에는 절을 칠하지 않음 — 그냥 본문을 읽을 때 화면이 흔들리지 않게 */
     if (!TTS.playing && TTS.curVerse < 0 && el < 1.5) return;
     const i = ttsDramaVerseIdx(el / total);
@@ -3742,11 +4045,10 @@
       if (!TTS.playing) return;
       if (TTS.drama) {
         // ended is handled by the media element, not the UI timer (which may be throttled in background).
-        ttsNarrationObserve();
+        if (ttsNativeMode()) ttsNativePoll(); else ttsNarrationObserve();
         if (!TTS.playing) return;
-        const a2 = TTS.audio;
-        const total = TTS.dur || (a2 && isFinite(a2.duration) ? a2.duration : 0);
-        const el = (a2 && isFinite(a2.currentTime)) ? a2.currentTime : 0;
+        const total = ttsCurDur();
+        const el = ttsCurTime();
         ttsDramaSyncHighlight();   /* 지금 읽는 절 표시 (2026-12-23 v2.7.41) */
         const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal');
         if (e1) e1.textContent = fmtTime(el);
@@ -3775,9 +4077,8 @@
   }
   function ttsUpdateUi() {
     if (TTS.drama) {
-      const a = TTS.audio;
-      const total = TTS.dur || (a && isFinite(a.duration) ? a.duration : 0);
-      const cur = (a && isFinite(a.currentTime)) ? a.currentTime : 0;
+      const total = ttsCurDur();
+      const cur = ttsCurTime();
       ttsDramaSyncHighlight();
       const e1 = $('#ttsElapsed'), r1 = $('#ttsRange'), t1 = $('#ttsTotal'), n1 = $('#ttsNow');
       if (e1) e1.textContent = fmtTime(cur);
@@ -4573,7 +4874,7 @@
       case 'tts-settings': openTtsSettings(); break;
       case 'tts-test': ttsTest(); break;
       case 'tts-rate': { TTS.rate = +d.rate; S.ttsRate = TTS.rate; save(); if (TTS.drama) ttsDramaSetRate(); else { ttsUpdateUi(); if (TTS.playing) ttsSpeak(); } openTtsSettings(); toast(d.rate + '배속'); break; }
-      case 'tts-auto': TTS.autoNext = !TTS.autoNext; S.ttsAuto = TTS.autoNext; save(); openTtsSettings(); break;
+      case 'tts-auto': TTS.autoNext = !TTS.autoNext; S.ttsAuto = TTS.autoNext; save(); if (ttsNativeMode() && TTSN.active) { try { window.AndroidMediaService.setQueueAutoNext(TTS.autoNext); } catch (e) {} } openTtsSettings(); break;
       case 'tts-follow': TTS.follow = !TTS.follow; S.ttsFollow = TTS.follow; save(); openTtsSettings(); if (TTS.follow) ttsHighlight(TTS.idx); break;
       case 'cal-prev': { const c = calMonth(); c.m -= 1; if (c.m < 0) { c.m = 11; c.y -= 1; } render(); break; }
       case 'cal-next': { const c = calMonth(); c.m += 1; if (c.m > 11) { c.m = 0; c.y += 1; } render(); break; }

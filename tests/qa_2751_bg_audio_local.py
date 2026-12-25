@@ -305,7 +305,7 @@ with sync_playwright() as pw:
     ctx.close()
     fail_plan.clear()
 
-    # ══════════════════ D. 마지막 장(시편 150장) — 다음 장 없음 → 정지 ══════════════════
+    # ══════════════════ D. 시편 150장(권 끝) — 다음 권 잠언 1장(낭독 MP3)으로 자동 이어 듣기 (2026-12-25 [#89969] ④) ══════════════════
     ctx, page = new_page(b, "D")
     page.goto(BASE + "#/bible/psa/150", wait_until="networkidle")
     page.wait_for_timeout(400)
@@ -314,12 +314,12 @@ with sync_playwright() as pw:
     page.click("#ttsPlay")
     page.wait_for_function("() => { const a = document.getElementById('ttsAudio'); return a && !a.paused && a.currentTime > 0.05; }", timeout=10000)
     hide(page)
-    page.wait_for_function("() => { const a = document.getElementById('ttsAudio'); return a && a.ended; }", timeout=12000)
+    page.wait_for_function("() => { const a = document.getElementById('ttsAudio'); return a && String(a.src).indexOf('pro_01') >= 0 && !a.paused; }", timeout=12000)
     page.wait_for_timeout(500)
     sd = state(page)
-    ok(sd["hash"] == "#/bible/psa/150" and sd["paused"] == True and sd["playBtn"] == "▶" and sd["msState"] == "paused" and "마지막 장" in sd["toast"],
-       "D 시편 150장 끝 → 다음 장 없이 정지 + 안내: hash=%s ▶=%s playbackState=%s toast=%r" %
-       (sd["hash"], sd["playBtn"], sd["msState"], sd["toast"][:30]))
+    ok(sd["hash"] == "#/bible/pro/1" and sd["paused"] == False and "잠언 1장으로 이어서" in sd["toast"],
+       "D 시편 150장 끝 → 다음 권 잠언 1장으로 자동 이어 듣기: hash=%s paused=%s toast=%r" %
+       (sd["hash"], sd["paused"], sd["toast"][:40]))
     ctx.close()
 
     # ══════════════════ E. 절 단위 음성(룻기 1→2장) — 캐시된 다음 장으로 동기 이어 읽기 ══════════════════
