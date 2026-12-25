@@ -2540,7 +2540,10 @@
     ducked: false,    /* 2026-12-25 — AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK 으로 잠깐 볼륨을 낮춘 상태 */
     pauseExternal: false,  /* 2026-12-25 — 포커스 상실 등 기기가 멈춘 경우(사용자 정지가 아님) 표시 */
     focusPaused: false,    /* 2026-12-25 — 일시적 포커스 상실로 멈춤 → focusgain(GAIN) 때만 자동 재개. 사용자 정지·재생 시작에서 해제 */
-    _focusStop: false
+    _focusStop: false,
+    /* 2026-12-26 · smd-v2.7.60 — 첫 탭 뒤 낭독 파일을 불러오는 중(아직 소리가 나기 전) 표시.
+       이 동안 다시 누른 탭은 '일시정지'가 아니라 계속 불러오기로 봅니다. */
+    starting: false, startAt: 0
   };
   /* 장 전체를 한 파일로 읽어 주는 "낭독 오디오" 책:
      - 잠언 1~31장: 일레븐랩스 드라마바이블 MP3 (assets/audio/proverbs/pro_XX.mp3)
@@ -2634,6 +2637,10 @@
   }
   function ttsSyncNow() {
     const n = $('#ttsNow'); if (!n) return;
+    /* 2026-12-26 · smd-v2.7.60 — 첫 탭 직후 소리가 나기 전까지는 바로 '불러오는 중'을 보여 줍니다(탭이 씹힌 것처럼 보이지 않게) */
+    const loading = !!(TTS.playing && TTS.starting);
+    const bar0 = $('#ttsBar'); if (bar0) bar0.classList.toggle('tts-loading', loading);
+    if (loading) { n.textContent = '낭독 불러오는 중…'; return; }
     if (TTS.guard && TTS.guard.waiting && TTS.playing) { n.textContent = '낭독 연결 중…'; return; }
     if (ttsNativeMode() && TTSN.state === 'preparing' && TTS.playing) { n.textContent = '낭독 연결 중…'; return; }
     if (TTS.drama) n.textContent = ttsDramaNowText();
@@ -2684,7 +2691,7 @@
     } else {
       TTS.adopt = null;
       ttsStop(true);
-      TTS.b = b; TTS.c = c; TTS.verses = verses; TTS.idx = 0; TTS.baseSec = 0; TTS.playing = false;
+      TTS.b = b; TTS.c = c; TTS.verses = verses; TTS.idx = 0; TTS.baseSec = 0; TTS.playing = false; TTS.starting = false;
       TTS.bsb = !!bsb;    /* 현대영어(BSB) 낭독 — 같은 재생 바를 쓰고 음원만 GitHub 스트리밍 */
       TTS.drama = TTS.bsb ? !!bsbAudioUrl(b, c) : !!dramaAudioUrl(b, c);
       TTS.dur = 0; TTS.pendingSeek = 0; TTS.pendingRatio = 0; TTS.lastPosSave = 0; TTS.dramaWarnShown = false;
@@ -2748,13 +2755,22 @@
     ttsChromeSync();
     ttsMediaSessionClear();
   }
+  function ttsStartingNow() { return !!(TTS.playing && TTS.starting); }
   function ttsToggle() {
     if (!TTS.verses.length) return;
-    if (TTS.playing) ttsStop(false, true); else ttsStart();
+    if (TTS.playing) {
+      /* 2026-12-26 · smd-v2.7.60 — 첫 탭 뒤 낭독 파일을 불러오는 동안(아직 소리가 나기 전)에 다시 누른 탭은
+         일시정지가 아니라 '계속 불러오기'로 봅니다. 예전에는 1번째 탭이 불러오기 시작 → 2번째 탭이 pause 로 켜지고
+         → 3번째 탭에야 소리가 나서 "플레이 버튼 세 번째에 먹힌다"로 보였습니다. */
+      if (ttsStartingNow() && (Date.now() - TTS.startAt) < 8000) { ttsSyncNow(); return; }
+      ttsStop(false, true);
+    } else ttsStart();
   }
   function ttsStart() {
     bgmPause('tts');
     TTS.playing = true;
+    TTS.starting = !!TTS.drama;   /* 소리가 실제로 시작되면(tick/observe) 해제 */
+    TTS.startAt = TTS.starting ? Date.now() : 0;
     TTS.pauseExternal = false;
     TTS.focusPaused = false;
     TTS._focusStop = false;
@@ -2786,6 +2802,7 @@
       } catch (e) {}
     }
     TTS.playing = false;
+    TTS.starting = false;
     TTS.token++;
     TTS.chunkList = []; TTS.chunkI = 0;
     if (TTS.watchdog) { clearTimeout(TTS.watchdog); TTS.watchdog = null; }
@@ -3000,6 +3017,7 @@
       g.pos = pos; g.last = now;
       const changed = !g.started || g.waiting || g.recovering;
       g.started = true; g.waiting = false; g.recovering = false;
+      TTS.starting = false;   /* 실제 소리가 나기 시작 — '불러오는 중' 해제 */
       if (TTS.retryTimer) { clearTimeout(TTS.retryTimer); TTS.retryTimer = null; }
       if (now - g.heardAt > 1000) TTS.retryN = 0;
       if (changed) {
@@ -3036,6 +3054,12 @@
     a.onerror = () => { if (TTS.drama && TTS.audio === a) ttsDramaFail(); };
     a.onplaying = () => {
       if (!TTS.drama || TTS.audio !== a || !TTS.playing) return;
+      /* 2026-12-26 · smd-v2.7.60 — 실제 재생이 시작된 순간: '불러오는 중' 해제 + 가드 started 표시 */
+      TTS.starting = false;
+      if (TTS.guard && TTS.guard.token === TTS.token) {
+        TTS.guard.started = true; TTS.guard.waiting = false;
+        TTS.guard.pos = a.currentTime || 0; TTS.guard.last = Date.now();
+      }
       ttsApplyRate(a);
       ttsDramaErrEl(false);
       ttsMediaSessionSync('playing');
@@ -3091,6 +3115,7 @@
   }
   function ttsDramaPauseUi() {
     TTS.playing = false;
+    TTS.starting = false;
     TTS.token++;
     if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
     ttsRetryClear();
@@ -3137,6 +3162,7 @@
     }
     const wasPlaying = TTS.playing;
     TTS.playing = false;
+    TTS.starting = false;
     TTS.token++;
     ttsSilence();
     if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
@@ -3159,7 +3185,7 @@
     TTS.b = b; TTS.c = c;
     TTS.dur = 0; TTS.pendingSeek = 0; TTS.pendingRatio = 0; TTS.lastPosSave = Date.now();
     TTS.curVerse = -1; TTS.verseW = null; TTS.verseTotalW = 0;
-    TTS.dramaWarnShown = false; TTS.drama = true; TTS.playing = true; TTS.retryN = 0;
+    TTS.dramaWarnShown = false; TTS.drama = true; TTS.playing = true; TTS.starting = false; TTS.retryN = 0;
     TTS.token++;
     const token = TTS.token;
     try {
@@ -3312,7 +3338,7 @@
      MediaPlayer 가 직접 재생합니다. 웹은 큐(장 목록·URL·시작 위치·배속)를 넘기고, queueState() 를 읽어
      화면(플레이바·절 하이라이트·본문)을 맞춥니다. 구버전 앱(vc20 이하)·일반 브라우저에는
      playQueue 가 없으므로 예전 <audio> 경로를 그대로 씁니다. */
-  const TTSN = { active: false, idx: 0, pos: 0, dur: 0, count: 0, state: 'idle', items: [] };
+  const TTSN = { active: false, idx: 0, pos: 0, dur: 0, count: 0, state: 'idle', items: [], startedAt: 0, cmdAt: 0 };
   function nativeNarrOk() {
     const n = (typeof window !== 'undefined') ? window.AndroidMediaService : null;
     return !!(n && typeof n.playQueue === 'function');
@@ -3364,7 +3390,9 @@
     const items = ttsNativeQueue(bb, cc);
     if (!items.length) return false;
     TTSN.active = true; TTSN.items = items; TTSN.idx = 0; TTSN.count = items.length;
-    TTSN.state = 'playing'; TTSN.pos = Math.max(0, posSec || 0); TTSN.dur = 0;
+    /* 2026-12-26 · smd-v2.7.60 — 첫 탭 즉시 '준비 중' 상태로 두고(소리가 나기 전), 서비스 스냅숏이 "준비 중"으로 따라오게 합니다 */
+    TTSN.state = 'preparing'; TTSN.pos = Math.max(0, posSec || 0); TTSN.dur = 0;
+    TTSN.startedAt = Date.now(); TTSN.cmdAt = TTSN.startedAt;
     /* 네이티브 큐가 소리를 내므로 예전 포그라운드 브리지 상태는 초기화 */
     smdNativeOn = false; smdNativePaused = false;
     TTS.guard = null;
@@ -3385,7 +3413,8 @@
     if (!n) return;
     TTS.guard = null;
     if (TTSN.active && (TTSN.state === 'paused' || TTSN.state === 'playing' || TTSN.state === 'preparing')) {
-      TTSN.state = 'playing';
+      TTSN.state = 'preparing';
+      TTSN.cmdAt = Date.now();
       try { n.resumeQueue(); } catch (e) {}
       return;
     }
@@ -3396,6 +3425,7 @@
   function ttsNativeUiPlaying(on) {
     if (on) {
       TTS.playing = true;
+      TTS.starting = false;
       TTS.pauseExternal = false; TTS.focusPaused = false; TTS._focusStop = false;
       const bar = $('#ttsBar'); if (bar) bar.classList.add('playing');
       const play = $('#ttsPlay'); if (play) { play.textContent = '❚❚'; play.setAttribute('aria-label', '일시정지'); }
@@ -3403,6 +3433,7 @@
       ttsTick(true);
     } else {
       TTS.playing = false;
+      TTS.starting = false;
       if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
       try { if (TTS.drama) ttsDramaSavePos(); } catch (e) {}
       const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
@@ -3439,10 +3470,15 @@
     if (!nativeNarrOk()) return;
     const s = pre || ttsNativeState();
     if (!s) return;
+    /* 2026-12-26 · smd-v2.7.60 — playQueue/resumeQueue 를 보낸 직후에는 서비스가 그 명령을 처리하기 전의
+       이전 스냅숏(active:false·paused)이 잠깐 읽힐 수 있습니다. 그 사이에 재생 UI 를 멈춤으로 되돌리지 않습니다. */
+    const stale = (Date.now() - (TTSN.cmdAt || 0)) < 1500;
     if (!s.active) {
+      if (stale && TTSN.active) return;
       if (TTSN.active) {
         TTSN.active = false;
         TTSN.state = 'stopped';
+        TTS.starting = false;
         if (TTS.playing) ttsNativeUiPlaying(false);
       }
       return;
@@ -3451,7 +3487,10 @@
     if (s.count) TTSN.count = s.count;
     if (typeof s.durMs === 'number' && s.durMs > 0) { TTSN.dur = s.durMs / 1000; TTS.dur = TTSN.dur; }
     if (typeof s.posMs === 'number' && s.posMs >= 0) TTSN.pos = s.posMs / 1000;
-    if (s.state) TTSN.state = s.state;
+    const st = s.state || TTSN.state;
+    if (stale && st !== 'playing' && st !== 'preparing') return;   /* 방금 보낸 재생 명령이 아직 반영되지 않은 늦은 스냅숏 */
+    TTSN.state = st;
+    if (TTSN.state === 'playing') TTS.starting = false;
     if (s.b && s.c && (TTS.b !== s.b || TTS.c !== s.c)) ttsNativeAdoptTrack(s);
     else if (typeof s.idx === 'number' && s.idx >= 0) TTSN.idx = s.idx;
     if (TTSN.state === 'playing' && !TTS.playing) ttsNativeUiPlaying(true);
@@ -3474,7 +3513,7 @@
   /* 네이티브 큐의 마지막 장이 끝났을 때 — 같은 책 다음 장은 큐에 이미 있으므로 '다음 권 1장'만 처리합니다 */
   function ttsNativeQueueEnded() {
     const wasFollowing = ttsReaderMatches(TTS.b, TTS.c);
-    TTSN.active = false; TTSN.state = 'ended'; TTSN.pos = 0;
+    TTSN.active = false; TTSN.state = 'ended'; TTSN.pos = 0; TTS.starting = false;
     if (!TTS.playing) return;
     const bk = BMAP[TTS.b];
     const nbook = TTS.autoNext ? ttsNextBookTarget(TTS.b) : null;

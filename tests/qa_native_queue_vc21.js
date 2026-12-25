@@ -160,6 +160,7 @@ const nativeEvent = o => c.window.__smdNativeEvent(JSON.stringify(o));
   route = '#/bible/mat/1';
   run("mountTts('mat',1,['마 1:1'],false); ttsStart()");
   check(t.playing === true && narr.state === 'playing', 'starts Matthew 1');
+  now += 2000;   /* 2026-12-26 smd-v2.7.60 — 첫 탭 직후 1.5초 유예(늦은 스냅숏 무시)가 지난 뒤 */
   narr.state = 'paused';
   nativeEvent({ type: 'sync' });
   check(t.playing === false, 'native pause (notification / focus loss) is mirrored: web shows paused');
