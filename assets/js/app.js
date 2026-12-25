@@ -2536,7 +2536,11 @@
     drama: false, bsb: false, dur: 0, pendingSeek: 0, pendingRatio: 0, lastPosSave: 0, dramaWarnShown: false,
     curVerse: -1, verseW: null, verseTotalW: 0,
     /* 2026-12-24 · smd-v2.7.51 백그라운드·화면 꺼짐 이어듣기 — 다음 장 인계(adopt)·미리 받기(pre)·일시 오류 재시도 */
-    adopt: null, pre: null, retryN: 0, retryTimer: null, guard: null
+    adopt: null, pre: null, retryN: 0, retryTimer: null, guard: null,
+    ducked: false,    /* 2026-12-25 — AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK 으로 잠깐 볼륨을 낮춘 상태 */
+    pauseExternal: false,  /* 2026-12-25 — 포커스 상실 등 기기가 멈춘 경우(사용자 정지가 아님) 표시 */
+    focusPaused: false,    /* 2026-12-25 — 일시적 포커스 상실로 멈춤 → focusgain(GAIN) 때만 자동 재개. 사용자 정지·재생 시작에서 해제 */
+    _focusStop: false
   };
   /* 장 전체를 한 파일로 읽어 주는 "낭독 오디오" 책:
      - 잠언 1~31장: 일레븐랩스 드라마바이블 MP3 (assets/audio/proverbs/pro_XX.mp3)
@@ -2748,6 +2752,9 @@
   function ttsStart() {
     bgmPause('tts');
     TTS.playing = true;
+    TTS.pauseExternal = false;
+    TTS.focusPaused = false;
+    TTS._focusStop = false;
     TTS.warnShown = false;
     TTS.retryN = 0;
     ttsChromeSync();
@@ -2764,6 +2771,9 @@
     ttsSpeak();
   }
   function ttsStop(silent, interrupted = false) {
+    /* 2026-12-25 · [#89969] ② — 일시적 포커스 상실로 멈춘 경우가 아니면 focusPaused 해제(사용자 정지 뒤에는 재개 금지) */
+    if (!TTS._focusStop) TTS.focusPaused = false;
+    TTS._focusStop = false;
     if (TTS.drama) ttsDramaSavePos();
     TTS.playing = false;
     TTS.token++;
@@ -2908,6 +2918,24 @@
     const url = bsb ? bsbAudioUrl(b, nc) : dramaAudioUrl(b, nc);
     return url ? { b, c: nc, url } : null;
   }
+  /* 2026-12-25 · 대표님 확정 오디오 영구 지침 [#89969] ④ —
+     이 권의 마지막 장이 끝나면 정경 순서(BOOKS)의 다음 권 1장으로 자동으로 넘어갑니다
+     (창세기 50장 → 출애굽기 1장 → … → 요한계시록 22장, 끝권을 다 들었을 때만 안내하고 끝냄).
+     다음 권에 장 전체 MP3 낭독이 없으면 절 단위 음성으로 이어 읽습니다. */
+  function ttsNextBookTarget(b) {
+    const i = BOOKS.findIndex(x => x.id === b);
+    if (i < 0 || i >= BOOKS.length - 1) return null;
+    const nb = BOOKS[i + 1].id;
+    return BMAP[nb] ? { b: nb, c: 1 } : null;
+  }
+  /* 2026-12-25 · [#89969] ② AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK — 짧은 안내·알림 때는 잠깐 볼륨만 낮춥니다 */
+  function ttsDuck(on) {
+    TTS.ducked = !!on;
+    const a = TTS.audio || document.getElementById('ttsAudio');
+    if (a) { try { a.volume = on ? 0.25 : 1; } catch (e) {} }
+    TTS_BGM.vol = on ? 0.012 : 0.04;
+    if (TTS_BGM.el) { try { TTS_BGM.el.volume = TTS_BGM.vol; } catch (e) {} }
+  }
   function ttsPreloadNextDrama() {
     if (!TTS.drama || TTS.bsb || !TTS.b || !TTS.c) return;
     const nx = ttsDramaNextTarget(TTS.b, TTS.c, false);
@@ -2954,7 +2982,7 @@
     if (a.error && !g.recovering && !TTS.retryTimer) { g.recovering = true; ttsDramaFail('error'); return; }
     // A real pause after playing may be audio-focus loss (phone call, another player).
     // Never fight an external pause by restarting automatically.
-    if (g.started && a.paused && !g.recovering && !TTS.retryTimer) { ttsStop(false, true); return; }
+    if (g.started && a.paused && !g.recovering && !TTS.retryTimer) { TTS.pauseExternal = true; TTS._focusStop = true; TTS.focusPaused = true; ttsStop(false, true); return; }
     if (!a.paused && !a.muted && a.volume !== 0 && pos > g.pos + 0.035) {
       if (!g.heardAt) g.heardAt = now;
       g.pos = pos; g.last = now;
@@ -3166,6 +3194,29 @@
       toast(`${bk.name} ${nx.c}장으로 이어서 듣습니다`);
       return;
     }
+    /* ★ 2026-12-25 · [#89969] ④ — 권의 끝: 자동으로 다음 권 1장으로 (끝권 요한계시록 22장이면 여기서 끝냄) */
+    const nbook = TTS.autoNext ? ttsNextBookTarget(TTS.b) : null;
+    if (nbook) {
+      const follow = ttsReaderMatches();
+      const nbk = BMAP[nbook.b];
+      const endMsg = `${bk.name} ${TTS.c}장까지 다 들었습니다`;
+      const nurl = TTS.bsb ? bsbAudioUrl(nbook.b, 1) : dramaAudioUrl(nbook.b, 1);
+      if (nurl) {
+        /* 다음 권에 장 전체 MP3 낭독이 있으면 같은 <audio> 로 ended 안에서 바로 시작 */
+        TTS.adopt = follow ? { b: nbook.b, c: 1, drama: true } : null;
+        const nv = ttsVerseCached(nbook.b, 1);
+        if (nv) TTS.verses = nv;
+        ttsDramaStartNext(nbook.b, 1, nurl);
+        TTS.autostart = false;
+        if (follow) go(`#/bible/${nbook.b}/1`); else { ttsSyncLayout(); ttsSyncNow(); }
+        toast(`${endMsg} · ${nbk.name} 1장으로 이어서 듣습니다`);
+        return;
+      }
+      /* 다음 권은 장 전체 MP3가 없는 책 → 본문을 불러온 뒤 절 단위 음성으로 이어 읽기 */
+      ttsDramaContinueNextBook(nbook.b, 1, follow);
+      toast(`${endMsg} · ${nbk.name} 1장으로 이어서 듣습니다`);
+      return;
+    }
     TTS.playing = false;
     TTS.token++;
     if (TTS.ticker) { clearInterval(TTS.ticker); TTS.ticker = null; }
@@ -3177,7 +3228,7 @@
     /* 다음 장으로 이어 들을 때는 배경음악을 멈추지 않아 곡이 끊기거나 되감기지 않습니다. */
     ttsBgmStop();
     ttsSyncLayout(); ttsSyncNow();
-    if (TTS.autoNext) toast(`${bk ? bk.name : ''} 마지막 장까지 다 들었습니다`);
+    if (TTS.autoNext) toast(`${bk ? bk.name : ''} ${TTS.c || ''}장까지 — 성경 끝까지 다 들었습니다`);
     else toast('이 장을 다 들었습니다');
   }
   function ttsDramaSeek(p) {
@@ -3207,7 +3258,15 @@
       toast(`${bk.name} 1장 처음부터 다시 듣습니다`);
       return;
     }
-    if (nc > bk.chapters) { toast(`${bk.name} 마지막 장입니다`); return; }
+    if (nc > bk.chapters) {
+      /* 2026-12-25 · [#89969] ④ — 이 권의 마지막 장에서 [다음 장]을 누르면 다음 권 1장으로 */
+      const nb = ttsNextBookTarget(TTS.b);
+      if (!nb) { toast(`${bk.name} 마지막 장입니다 · 성경 끝까지 다 들었습니다`); return; }
+      if (TTS.playing && !ttsReaderMatches()) { ttsDramaContinueNextBook(nb.b, 1, false); return; }
+      if (TTS.playing) TTS.autostart = true;
+      go(`#/bible/${nb.b}/1`);
+      return;
+    }
     if (TTS.playing && !ttsReaderMatches()) {
       const url = TTS.bsb ? bsbAudioUrl(TTS.b,nc) : dramaAudioUrl(TTS.b,nc);
       if (url) { ttsDramaSavePos(); const verses = ttsVerseCached(TTS.b,nc); if (verses) TTS.verses = verses; ttsDramaStartNext(TTS.b,nc,url); ttsSyncLayout(); ttsSyncNow(); return; }
@@ -3306,7 +3365,14 @@
         else { n.update(title, sub); }
         smdNativePaused = false;
       } else if (state === 'paused') {
-        if (smdNativeOn && !smdNativePaused) { n.pause(); smdNativePaused = true; }
+        if (smdNativeOn && !smdNativePaused) {
+          /* 2026-12-25 · [#89969] ② — 포커스 상실 등 기기가 멈춘 경우는 pauseExternal() → Android 가
+             '사용자가 직접 멈춘 것'으로 보지 않아, 전화가 끊긴 뒤(GAIN)에만 이어서 재생합니다 */
+          if (TTS.pauseExternal && typeof n.pauseExternal === 'function') { try { n.pauseExternal(); } catch (e) {} }
+          else { n.pause(); }
+          smdNativePaused = true;
+        }
+        TTS.pauseExternal = false;
       } else if (state === 'none') {
         if (smdNativeOn) { n.stop(); }
         smdNativeOn = false; smdNativePaused = false;
@@ -3316,8 +3382,22 @@
   /* 알림·잠금화면 버튼을 누르면 Android 서비스가 이 함수를 불러 줍니다 */
   window.__smdMediaAction = function (act) {
     try {
-      if (act === 'play') { if (!TTS.playing && (TTS.drama || TTS.verses.length)) ttsStart(); }
-      else if (act === 'pause' || act === 'stop' || act === 'focusloss') { if (TTS.playing) ttsStop(false, true); if (act === 'stop') smdNativeSync('none'); }
+      if (act === 'play') {
+        if (!TTS.playing && (TTS.drama || TTS.verses.length)) ttsStart();
+      }
+      else if (act === 'focusgain') {
+        /* [#89969] ② — 전화 통화 등 일시적 포커스 상실 뒤 GAIN 으로 돌아왔을 때만 Android 가 보냅니다.
+           사용자가 직접 멈춘 경우(focusPaused=false)·AUDIOFOCUS_LOSS 뒤에는 재생하지 않습니다 */
+        if (!TTS.playing && TTS.focusPaused && (TTS.drama || TTS.verses.length)) ttsStart();
+      }
+      else if (act === 'pause' || act === 'stop' || act === 'focusloss') {
+        if (act === 'focusloss') { TTS.pauseExternal = true; TTS._focusStop = true; TTS.focusPaused = true; }   /* Android 가 보낸 포커스 상실 — 사용자 정지가 아님 */
+        else { TTS.focusPaused = false; }   /* 알림창·잠금화면에서 사용자가 직접 멈춤 */
+        if (TTS.playing) ttsStop(false, true);
+        if (act === 'stop') smdNativeSync('none');
+      }
+      else if (act === 'duck') ttsDuck(true);
+      else if (act === 'unduck') ttsDuck(false);
       else if (act === 'nexttrack') { if (TTS.drama || TTS.verses.length) ttsNext(); }
       else if (act === 'previoustrack') { if (TTS.drama || TTS.verses.length) ttsPrev(); }
     } catch (e) {}
@@ -3522,6 +3602,37 @@
       else { TTS.drama = false; TTS.b = b; TTS.c = c; TTS.idx = 0; TTS.baseSec = 0; ttsSpeak(); ttsMediaSessionSync('playing'); }
       TTS.adopt = null; ttsSyncLayout(); ttsSyncNow();
     } catch (e) { if (TTS.playing && TTS.token === token) { ttsStop(); toast('다음 장을 불러오지 못했습니다. 다시 재생해 주세요.'); } }
+  }
+  /* 다음 권 1장으로 자동 이동 (2026-12-25 · [#89969] ④) — 장 전체 MP3 낭독이 있으면 같은 <audio> 로,
+     없으면 본문을 불러와 절 단위 음성으로 이어 읽습니다. 화면(라우트)은 뒤따라 갑니다. */
+  async function ttsDramaContinueNextBook(nb, nc, follow) {
+    const token = ++TTS.token;
+    const tr = TTS.bsb ? 'bsb' : 'kr';
+    try {
+      const data = await loadBook(nb, tr);
+      if (!TTS.playing || TTS.token !== token) return;
+      const verses = data.chapters[nc - 1] || [];
+      if (!verses.length) throw new Error('empty chapter');
+      TTS.verses = verses;
+      const url = TTS.bsb ? bsbAudioUrl(nb, nc) : dramaAudioUrl(nb, nc);
+      if (url) {
+        TTS.adopt = follow ? { b: nb, c: nc, drama: true } : null;
+        ttsDramaStartNext(nb, nc, url);
+        TTS.autostart = false;
+        if (follow) go(`#/bible/${nb}/${nc}`); else { ttsSyncLayout(); ttsSyncNow(); }
+        return;
+      }
+      /* 다음 권은 장 전체 MP3가 없는 책 → 절 단위 음성으로 이어 읽기 */
+      TTS.drama = false; TTS.b = nb; TTS.c = nc; TTS.idx = 0; TTS.baseSec = 0; TTS.verseStart = Date.now();
+      TTS.dur = 0; TTS.pendingSeek = 0; TTS.pendingRatio = 0; TTS.curVerse = -1; TTS.verseW = null; TTS.verseTotalW = 0;
+      TTS.playing = true; TTS.retryN = 0;
+      TTS.adopt = follow ? { b: nb, c: nc, drama: false } : null;
+      ttsSpeak();
+      ttsMediaSessionSync('playing');
+      if (follow) go(`#/bible/${nb}/${nc}`); else { TTS.adopt = null; ttsSyncLayout(); ttsSyncNow(); }
+    } catch (e) {
+      if (TTS.playing && TTS.token === token) { ttsStop(); toast('다음 권을 불러오지 못했습니다. 다시 재생해 주세요.'); }
+    }
   }
   /* 절 단위 음성(구글 TTS) 낭독 — 캐시된 다음 장 본문으로 같은 <audio> 를 끊김 없이 이어 듣기 (2026-12-24 · smd-v2.7.51) */
   function ttsVerseCached(b, c) {
