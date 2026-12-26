@@ -4,7 +4,7 @@
 window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   {
     id: "lib-taylor",
-    cover: "assets/images/library/cover/lib-taylor.jpg?v=2",
+    cover: "assets/images/library/cover/lib-taylor.jpg?v=3",
     cat: "biography",
     title: "하나님의 길을 뚫은 사람",
     subtitle: "허드슨 테일러",
@@ -114,7 +114,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   },
   {
     id: "lib-carey",
-    cover: "assets/images/library/cover/lib-carey.jpg?v=2",
+    cover: "assets/images/library/cover/lib-carey.jpg?v=3",
     cat: "biography",
     title: "열방의 씨앗을 심은 구두 수선공",
     subtitle: "윌리엄 캐리",
@@ -224,7 +224,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   },
   {
     id: "lib-luther",
-    cover: "assets/images/library/cover/lib-luther.jpg?v=2",
+    cover: "assets/images/library/cover/lib-luther.jpg?v=3",
     cat: "biography",
     title: "오직 성경으로",
     subtitle: "마르틴 루터",

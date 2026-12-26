@@ -4,7 +4,7 @@
 window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   {
     id: "lib-confessions",
-    cover: "assets/images/library/cover/lib-confessions.jpg?v=2",
+    cover: "assets/images/library/cover/lib-confessions.jpg?v=3",
     cat: "testimony",
     title: "고백록",
     author: "아우구스티누스",
@@ -129,7 +129,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   },
   {
     id: "lib-muller",
-    cover: "assets/images/library/cover/lib-muller.jpg?v=2",
+    cover: "assets/images/library/cover/lib-muller.jpg?v=3",
     cat: "testimony",
     title: "응답받은 5만 번의 기도",
     author: "조지 뮬러",

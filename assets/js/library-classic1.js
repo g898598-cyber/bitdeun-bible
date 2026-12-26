@@ -4,7 +4,7 @@
 window.SMD_LIBRARY = [
   {
     id: "lib-pilgrim",
-    cover: "assets/images/library/cover/lib-pilgrim.jpg?v=2",
+    cover: "assets/images/library/cover/lib-pilgrim.jpg?v=3",
     cat: "classic",
     title: "천로역정",
     author: "존 번연",
@@ -128,7 +128,7 @@ window.SMD_LIBRARY = [
   },
   {
     id: "lib-kempis",
-    cover: "assets/images/library/cover/lib-kempis.jpg?v=2",
+    cover: "assets/images/library/cover/lib-kempis.jpg?v=3",
     cat: "classic",
     title: "그리스도를 본받아",
     author: "토마스 아 켐피스",

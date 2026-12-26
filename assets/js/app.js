@@ -5727,9 +5727,9 @@
     seed: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 43V23"/><path d="M24 27.5c0-7 4.4-11.8 11.8-12.6.6 7.6-4 12.6-11.8 12.6Z" fill="currentColor" fill-opacity=".14"/><path d="M24 33c0-6.4-4-11-11.2-11.8-.6 6.8 3.8 11.8 11.2 11.8Z" fill="currentColor" fill-opacity=".14"/><path d="M11 43h26"/></svg>',
     bible: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5c5.4-2.2 11-2 16 1.5 5-3.5 10.6-3.7 16-1.5V36c-5.4-2.2-11-2-16 1.5C19 34 13.4 33.8 8 36V14.5Z"/><path d="M24 16v21.5"/><path d="M12.6 19.5c3-.9 6.1-.8 9 .4M12.6 24.4c3-.9 6.1-.8 9 .4M12.6 29.3c3-.9 6.1-.8 9 .4M26.4 19.9c2.9-1.2 6-1.3 9-.4M26.4 24.8c2.9-1.2 6-1.3 9-.4M26.4 29.7c2.9-1.2 6-1.3 9-.4"/><path d="M24 4l1.6 4L30 9.6l-4.4 1.6L24 15.2l-1.6-4L18 9.6l4.4-1.6L24 4Z" fill="currentColor" stroke="none"/></svg>'
   };
-  /* ── 도서관 21권 그림책 표지 (2026-12-26 풀블리드 리디자인) ──
-     대표 삽화 1장이 2:3으로 꽉 찬 800×1200 표지 위에, 제목·부제·시리즈 문구는
-     앱 폰트(BitdeunJua)로 얹습니다. 아치 액자·가죽 책등·베이지 텍스트 표지는 사용하지 않습니다. */
+  /* ── 도서관 21권 그림책 표지 (2026-12-26 금박 아치 양장 표지) ──
+     표지 이미지(800×1200) 안에 금박 제목·저자가 이미 조판되어 있어, 앱이 이미지 위에
+     제목·부제·시리즈 문구를 다시 얹지 않습니다(libCoverHtml 는 이미지만 그림). */
   const LIB_COVER_TEXT = {
     'lib-pilgrim':     { sub: '존 번연', foot: '빛든말씀 고전' },
     'lib-kempis':      { sub: '토마스 아 케피스', foot: '빛든말씀 고전' },
@@ -5760,16 +5760,11 @@
   }
   function libCoverHtml(b) {
     if (b.cover) {
-      const ct = LIB_COVER_TEXT[b.id] || {};
-      const sub = ct.sub !== undefined ? ct.sub : (b.subtitle || '');
-      const foot = ct.foot || '빛든말씀 도서관';
-      const w = libTitleWeight(b.title);
-      const sz = w <= 4.5 ? 's1' : (w <= 6.5 ? 's2' : (w <= 9 ? 's3' : (w <= 12 ? 's4' : 's5')));
+      /* 2026-12-26 금박 아치 양장 표지: 제목·저자가 표지 이미지 안에 이미 조판되어 있어
+         이미지 위에 CSS(BitdeunJua) 제목·부제·시리즈 문구를 겹쳐 얹지 않습니다(중복 텍스트 0).
+         표지 이미지만 단독으로 그립니다. */
       return `<span class="pbc">
         <img class="pbc-img" src="${esc(b.cover)}" alt="${esc(b.title)} 표지" loading="lazy" decoding="async">
-        <span class="pbc-shade" aria-hidden="true"></span>
-        <span class="pbc-tt"><b class="pbc-t ${sz}">${esc(b.title)}</b>${sub ? `<em class="pbc-sub">${esc(sub)}</em>` : ''}</span>
-        <span class="pbc-foot" aria-hidden="true">${esc(foot)}</span>
       </span>`;
     }
     const c = libCatOf(b.cat);

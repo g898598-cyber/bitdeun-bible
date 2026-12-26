@@ -4,7 +4,7 @@
 window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   {
     id: "lib-spurgeon",
-    cover: "assets/images/library/cover/lib-spurgeon.jpg?v=2",
+    cover: "assets/images/library/cover/lib-spurgeon.jpg?v=3",
     cat: "bible",
     title: "말씀과 기도의 보석",
     author: "찰스 스펄전",
@@ -121,7 +121,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   },
   {
     id: "lib-moody",
-    cover: "assets/images/library/cover/lib-moody.jpg?v=2",
+    cover: "assets/images/library/cover/lib-moody.jpg?v=3",
     cat: "bible",
     title: "마음의 문을 여는 묵상",
     author: "D.L. 무디",
@@ -230,7 +230,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   },
   {
     id: "lib-torrey",
-    cover: "assets/images/library/cover/lib-torrey.jpg?v=2",
+    cover: "assets/images/library/cover/lib-torrey.jpg?v=3",
     cat: "bible",
     title: "성령님이 이루시는 일",
     author: "R.A. 토레이",
