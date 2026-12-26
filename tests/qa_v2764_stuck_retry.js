@@ -85,4 +85,13 @@ function check(b, m) { assert(b, m); console.log('PASS ' + m); }
   check(s.log.filter(x => x[0] === 'resumeQueue').length === 0 && s.playCalls() === 1, '④ 스냅숏이 바뀌는 동안은 재시도 0회');
 }
 
+/* ── ⑤ drama(장 전체 낭독 MP3) 는 본문 절 목록(verses)이 비어도 ▶ 로 시작돼야 함 ── */
+{
+  const s = nativeSandbox();
+  s.run("mountTts('psa',23,['시 23:1'],false)");
+  s.t.verses = [];   /* 다른 화면에서 다음 장을 이어 받았거나 새로고침 직후처럼 절 목록이 비었음 */
+  s.run('ttsToggle()');
+  check(s.playCalls() === 1 && s.t.playing === true, '⑤ drama · verses 가 비어도 ▶ 탭으로 재생 시작 (playQueue 1회)');
+}
+
 console.log('ALL PASS (smd-v2.7.64 — vc22 markPending preparing 무응답 복구)');
