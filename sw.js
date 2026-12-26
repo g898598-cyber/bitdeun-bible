@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 화면·스크립트·스타일은 최신 우선(no-store), 무거운 자산은 캐시 우선 + 백그라운드 갱신 */
-const VERSION = 'smd-v2.7.68';
+const VERSION = 'smd-v2.7.69';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -17,7 +17,7 @@ const SHELL_FILES = [
   './assets/js/news.js?v=13'
   ,'./assets/js/extra.js?v=8',
   './assets/js/share.js?v=3',
-  './assets/js/app.js?v=92',
+  './assets/js/app.js?v=93',
   './assets/js/library-classic1.js?v=6',
   './assets/js/library-classic2.js?v=5',
   './assets/js/library-devotion.js?v=5',
@@ -356,7 +356,22 @@ self.addEventListener('activate', event => {
       try {
         const wins = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
         for (const c of wins) {
-          try { c.navigate(c.url).catch(() => {}); } catch (e) { /* 개별 실패는 무시 */ }
+          try {
+            /* 2026-12-27 · smd-v2.7.69 — 지금 소리를 듣고 있는 창(성경 낭독·도서관 오디오북)이면 곧바로 새로고침하지 않습니다.
+               그 창은 듣기를 멈추면 페이지가 스스로 새 버전으로 옮겨 갑니다. (재생 도중 reload 로 소리가 끊기지 않게) */
+            let busy = false;
+            try {
+              busy = await new Promise(res => {
+                let done = false;
+                const fin = v => { if (!done) { done = true; res(v); } };
+                const mc = new MessageChannel();
+                mc.port1.onmessage = e => fin(!!(e.data && e.data.playing));
+                c.postMessage({ type: 'smd-sw-busy?' }, [mc.port2]);
+                setTimeout(() => fin(false), 300);
+              });
+            } catch (e) { busy = false; }
+            if (!busy) c.navigate(c.url).catch(() => {});
+          } catch (e) { /* 개별 실패는 무시 */ }
         }
       } catch (e) { /* 화면 전환 실패는 무시 */ }
     }

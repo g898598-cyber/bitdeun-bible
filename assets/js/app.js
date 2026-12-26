@@ -3722,7 +3722,8 @@
     ttsMediaSeekTo(a.currentTime + delta);
   }
   function ttsMediaBind() {
-    if (!ttsMediaOk() || ttsMediaBound) return;
+    /* 2026-12-27 · smd-v2.7.69 — 도서관 오디오북이 같은 mediaSession 핸들러를 쓰므로, 성경 재생 때 다시 이어 붙입니다 */
+    if (!ttsMediaOk()) return;
     ttsMediaBound = true;
     const set = (act, fn) => { try { navigator.mediaSession.setActionHandler(act, fn); } catch (e) {} };
     set('play', () => { if (!TTS.playing && (TTS.drama || TTS.verses.length)) ttsStart(); });
@@ -3818,6 +3819,7 @@
   };
   function ttsMediaSessionSync(state) {
     if (state) smdNativeSync(state);
+    if (!TTS.playing && typeof LIB_AUDIO !== 'undefined' && LIB_AUDIO.b) return;   /* 2026-12-27 · smd-v2.7.69 — 도서관 오디오북 세션이 떠 있으면 그 카드를 그대로 둡니다 */
     if (ttsNativeMode()) return;   /* vc21: 잠금화면·알림은 네이티브 MediaSession·MediaStyle 이 담당 (웹 중복 등록 방지) */
     if (!ttsMediaOk()) return;
     try {
@@ -3844,6 +3846,7 @@
   function ttsMediaSessionClear() {
     smdNativeSync('none');
     if (!ttsMediaOk()) return;
+    if (typeof LIB_AUDIO !== 'undefined' && LIB_AUDIO.b) return;   /* 2026-12-27 · smd-v2.7.69 — 도서관 오디오북 카드가 떠 있으면 지우지 않습니다 */
     try {
       navigator.mediaSession.metadata = null;
       navigator.mediaSession.playbackState = 'none';
@@ -5118,6 +5121,9 @@
         if (!b) { toast('책을 연 뒤에 눌러 주세요', 2200); break; }
         let p0 = 0;
         if (rr.p[2] === 'read') { const pg = parseInt(rr.q.get('p'), 10); if (pg >= 1) p0 = Math.min(b.pages.length - 1, pg - 1); }
+        /* 2026-12-27 · smd-v2.7.69 — 1탭이면 곧바로 삽화(읽기) 페이지로 들어가 그 자리에서 바로 읽어 줍니다(도서관 전 권 공통).
+           화면 전환(go→render)과 play() 를 같은 탭 안에서 동기로 마쳐야 자동재생 차단에 걸리지 않습니다. */
+        if (rr.p[2] !== 'read') go(`#/library/${b.id}/read?p=${p0 + 1}`);
         libAudioStart(b, p0);
         break;
       }
@@ -6081,10 +6087,78 @@
       a.preload = 'auto';
       a.setAttribute('playsinline', '');
       a.style.display = 'none';
+      /* 2026-12-27 · smd-v2.7.69 — 알림창·잠금화면 미디어 카드(삼성 상단 미디어 플레이어) 진행바 */
+      a.addEventListener('loadedmetadata', () => { if (LIB_AUDIO.b) libAudioMediaPos(); });
+      a.addEventListener('timeupdate', () => { if (LIB_AUDIO.playing) libAudioMediaPos(); });
       document.body.appendChild(a);
     }
     LIB_AUDIO.el = a;
     return a;
+  }
+  /* ── 도서관 오디오북 Media Session (2026-12-27 · smd-v2.7.69) ────────────
+     성경 낭독과 같은 방식으로 navigator.mediaSession 에 제목·글(표지)·진행바·이전/다음·일시정지를 등록합니다.
+     → 잠금화면·알림창의 미디어 카드에서도 도서관 오디오북을 보이고 조작할 수 있습니다. */
+  let libMediaBound = false;
+  function libAudioMediaBind() {
+    if (!ttsMediaOk()) return;
+    /* 성경 재생이 같은 핸들러를 가져갔을 수 있으므로 부를 때마다 도서관 핸들러로 다시 붙입니다 */
+    libMediaBound = true;
+    const set = (act, fn) => { try { navigator.mediaSession.setActionHandler(act, fn); } catch (e) {} };
+    set('play', () => { if (LIB_AUDIO.b && !LIB_AUDIO.playing) libAudioToggle(); });
+    set('pause', () => { if (LIB_AUDIO.b && LIB_AUDIO.playing) libAudioToggle(); });
+    set('stop', () => { if (LIB_AUDIO.b) libAudioStop(); });
+    set('previoustrack', () => { if (LIB_AUDIO.b) libAudioPage(-1); });
+    set('nexttrack', () => { if (LIB_AUDIO.b) libAudioPage(1); });
+    set('seekbackward', e => libAudioMediaSeekBy(-((e && e.seekOffset) || 10)));
+    set('seekforward', e => libAudioMediaSeekBy((e && e.seekOffset) || 10));
+    set('seekto', e => { if (e && typeof e.seekTime === 'number') libAudioMediaSeek(e.seekTime); });
+  }
+  function libAudioMediaPos() {
+    if (!ttsMediaOk() || !LIB_AUDIO.b) return;
+    try {
+      const el = LIB_AUDIO.el || document.getElementById('libAudio');
+      const dur = el && isFinite(el.duration) ? el.duration : 0;
+      const pos = el && isFinite(el.currentTime) ? el.currentTime : 0;
+      if (dur > 0.2) navigator.mediaSession.setPositionState({ duration: dur, position: Math.min(Math.max(0, pos), dur), playbackRate: 1 });
+    } catch (e) {}
+  }
+  function libAudioMediaSeek(t) {
+    const el = LIB_AUDIO.el || document.getElementById('libAudio');
+    if (!el || !isFinite(t)) return;
+    const dur = isFinite(el.duration) ? el.duration : 0;
+    if (!(dur > 0)) return;
+    try { el.currentTime = Math.max(0, Math.min(dur - 0.2, t)); } catch (e) {}
+    libAudioMediaPos();
+  }
+  function libAudioMediaSeekBy(delta) {
+    const el = LIB_AUDIO.el || document.getElementById('libAudio');
+    if (!el || !isFinite(el.currentTime)) return;
+    libAudioMediaSeek(el.currentTime + delta);
+  }
+  function libAudioMediaSync(state) {
+    if (!ttsMediaOk() || !LIB_AUDIO.b) return;
+    try {
+      libAudioMediaBind();
+      const b = LIB_AUDIO.b;
+      const seg = LIB_AUDIO.segs[LIB_AUDIO.si] || { p: LIB_AUDIO.page };
+      const h = (b.pages[seg.p] && b.pages[seg.p].h) || '';
+      const title = `${b.title} · ${h}`;
+      const cur = navigator.mediaSession.metadata;
+      if (!cur || cur.title !== title) {
+        if (typeof MediaMetadata === 'function') {
+          const art = [];
+          if (b.cover) art.push({ src: b.cover, sizes: '800x1200', type: 'image/jpeg' });
+          art.push({ src: 'assets/images/icon-512.png', sizes: '512x512', type: 'image/png' });
+          navigator.mediaSession.metadata = new MediaMetadata({ title: title, artist: '빛든말씀', album: `도서관 · ${b.title}`, artwork: art });
+        }
+      }
+      if (state) navigator.mediaSession.playbackState = state;
+      libAudioMediaPos();
+    } catch (e) {}
+  }
+  function libAudioMediaClear() {
+    if (!ttsMediaOk()) return;
+    try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } catch (e) {}
   }
   function libAudioSegs(b, fromPage) {
     const out = [];
@@ -6129,6 +6203,9 @@
     const seg = a.segs[a.si];
     if (!seg) { libAudioStop(); return; }
     const el = libAudioEl();
+    /* 2026-12-27 · smd-v2.7.69 — 이 시도가 아직 최신인지 표시. 다음 조각·프록시 폴백으로 src 를 바꿀 때
+       앞선 play() 가 AbortError 로 거절돼도 "멈춤"으로 착각해 재생을 끄지 않게 합니다. */
+    const tk = a.segTk = (a.segTk || 0) + 1;
     a.proxyTried = false;
     el.referrerPolicy = 'no-referrer';
     try { el.removeAttribute('crossorigin'); } catch (e) {}
@@ -6136,7 +6213,7 @@
     el.src = ttsVoiceUrl(seg.text);
     try { el.playbackRate = 1; } catch (e) {}
     el.onended = () => {
-      if (!LIB_AUDIO.playing) return;
+      if (tk !== LIB_AUDIO.segTk || !LIB_AUDIO.playing) return;
       LIB_AUDIO.si++;
       const nx = LIB_AUDIO.segs[LIB_AUDIO.si];
       if (nx) LIB_AUDIO.page = nx.p;
@@ -6144,7 +6221,7 @@
       libAudioSegPlay();
     };
     el.onerror = () => {
-      if (!LIB_AUDIO.playing) return;
+      if (tk !== LIB_AUDIO.segTk || !LIB_AUDIO.playing) return;
       if (!a.proxyTried) {
         a.proxyTried = true;
         el.src = 'tts?q=' + encodeURIComponent(seg.text);
@@ -6157,11 +6234,13 @@
     };
     let pr = null;
     try { pr = el.play(); } catch (e) { a.playing = false; libAudioBarSync(); toast('재생을 시작하지 못했어요', 2600); return; }
-    if (pr && pr.catch) pr.catch(() => {
-      if (!LIB_AUDIO.playing) return;
+    if (pr && pr.catch) pr.catch((e) => {
+      if (tk !== LIB_AUDIO.segTk || !LIB_AUDIO.playing) return;
+      if (e && e.name === 'AbortError') return;   /* 다음 조각·폴백으로 src 가 바뀌며 생긴 정상 거절 — 재생은 계속됩니다 */
       a.playing = false; libAudioBarSync(); toast('재생(▶)을 한 번 눌러 이어서 들을 수 있습니다', 3000);
     });
     libAudioBarSync();
+    libAudioMediaSync('playing');
   }
   function libAudioStart(b, page) {
     const a = LIB_AUDIO;
@@ -6175,11 +6254,12 @@
   function libAudioToggle() {
     const a = LIB_AUDIO; if (!a.b) return;
     const el = libAudioEl();
-    if (a.playing) { a.playing = false; try { el.pause(); } catch (e) {} libAudioBarSync(); return; }
+    if (a.playing) { a.playing = false; try { el.pause(); } catch (e) {} libAudioBarSync(); libAudioMediaSync('paused'); return; }
     a.playing = true;
     if (el.src && el.currentTime > 0 && !el.ended) {
       try { const p = el.play(); if (p && p.catch) p.catch(() => { libAudioSegPlay(); }); } catch (e) { libAudioSegPlay(); }
       libAudioBarSync();
+      libAudioMediaSync('playing');
     } else libAudioSegPlay();
   }
   function libAudioPage(dir) {
@@ -6189,11 +6269,12 @@
     let idx = a.segs.findIndex(x => x.p >= np);
     if (idx < 0) idx = a.segs.length - 1;
     a.si = idx; a.page = np;
-    if (a.playing) libAudioSegPlay(); else libAudioBarSync();
+    if (a.playing) libAudioSegPlay(); else { libAudioBarSync(); libAudioMediaSync('paused'); }
   }
   function libAudioStop() {
     const a = LIB_AUDIO;
     a.playing = false;
+    a.segTk = (a.segTk || 0) + 1;   /* 대기 중인 조각 콜백 무효화 */
     try {
       const el = a.el || document.getElementById('libAudio');
       if (el) { el.onended = null; el.onerror = null; el.pause(); el.removeAttribute('src'); el.load(); }
@@ -6201,6 +6282,7 @@
     a.b = null; a.segs = []; a.si = 0;
     const bar = document.getElementById('laBar'); if (bar) bar.remove();
     document.body.classList.remove('with-la');
+    libAudioMediaClear();
   }
 
   /* 리더 안쪽 '차례' 시트 — 어느 쪽에서든 책 제목·차례를 열어 장을 바로 고릅니다. */
@@ -6337,9 +6419,11 @@
     let pendingAudioReload = false;
     let lastCheck = 0;
     let regP = null;
+    /* 2026-12-27 · smd-v2.7.69 — 듣는 중(성경 낭독·도서관 오디오북)에 새 버전이 와도 소리를 끊지 않습니다 */
+    const libListening = () => !!(TTS.playing || LIB_AUDIO.playing || document.hidden);
     const reloadUpdatedApp = () => {
       if (!hadController || reloading) return;
-      if (TTS.playing || document.hidden) { pendingAudioReload = true; return; }
+      if (libListening()) { pendingAudioReload = true; return; }
       pendingAudioReload = false;
       try {
         const last = +(sessionStorage.getItem('smd.sw.reloaded') || 0);
@@ -6350,9 +6434,17 @@
       location.reload();
     };
     navigator.serviceWorker.addEventListener('controllerchange', reloadUpdatedApp);
+    /* 새 서비스워커(sw.js)가 활성화될 때 "지금 소리를 듣는 중인가?" 를 묻습니다 — 듣는 중이면 그 창의 자동 새로고침을 잠시 미룹니다 */
+    navigator.serviceWorker.addEventListener('message', e => {
+      const d = e.data || {};
+      if (d.type !== 'smd-sw-busy?') return;
+      const busy = libListening();
+      if (busy) pendingAudioReload = true;
+      try { if (e.ports && e.ports[0]) e.ports[0].postMessage({ playing: busy }); } catch (err) {}
+    });
     // Do not interrupt a listening session, including when unlocking the phone.
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden && pendingAudioReload && !TTS.playing) reloadUpdatedApp();
+      if (!document.hidden && pendingAudioReload && !libListening()) reloadUpdatedApp();
     });
     const swUpdate = force => {
       if (!regP) return;
