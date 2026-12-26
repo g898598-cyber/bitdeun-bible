@@ -2546,8 +2546,8 @@
     starting: false, startAt: 0
   };
   /* 장 전체를 한 파일로 읽어 주는 "낭독 오디오" 책:
-     - 잠언 1~31장: 일레븐랩스 드라마바이블 MP3 (assets/audio/proverbs/pro_XX.mp3)
-       원본 파일은 192kbps 모노 → 64kbps 모노(44.1kHz)로 다시 압축해 가볍게 넣었습니다.
+     - 잠언 1~31장 (2026-12-26 교체): Charon 낭독 + 자작 BGM ‘Moonlit Chapel Bells’ 내장(파일 안에 함께 믹싱, BGM -40 LUFS)
+       44.1kHz 스테레오 128kbps · 음성 I≈-17 LUFS (assets/audio/proverbs/pro_XX.mp3)
      - 시편 1~150장·창세기 1~50장·마태복음 1~28장·마가복음 1~16장·누가복음 1~24장·요한복음 1~21장:
        현수(무료 TTS, rate -16%) 순수 낭독 — BGM은 별도 TTS_BGM 4곡 플레이어가 재생
        (assets/audio/{psalms,genesis,matthew,mark,luke,john}/…mp3)
@@ -2559,7 +2559,7 @@
      이 오디오 <audio> 들에만 referrerpolicy="origin" 을 주어 Worker 에 Referer 를 보냅니다. */
   const AUDIO_CDN = 'https://bitdeun-audio-proxy.g898598.workers.dev/';
   const DRAMA_BOOKS = {
-    pro: { dir: 'assets/audio/proverbs/', prefix: 'pro_', max: 31, posKey: 'smd.proPos.v1', label: '잠언', modeLabel: '드라마바이블 오디오' },
+    pro: { dir: 'assets/audio/proverbs/', prefix: 'pro_', max: 31, posKey: 'smd.proPos.v1', label: '잠언', modeLabel: '잠언 낭독 오디오' },
     psa: { dir: 'assets/audio/psalms/', prefix: 'psa_', max: 150, posKey: 'smd.psaPos.v1', label: '시편', modeLabel: '시편 낭독 오디오' },
     gen: { dir: 'assets/audio/genesis/', prefix: 'gen_', max: 50, posKey: 'smd.genPos.v1', label: '창세기', modeLabel: '창세기 낭독 오디오' },
     mat: { dir: 'assets/audio/matthew/', prefix: 'mat_', max: 28, posKey: 'smd.matPos.v1', label: '마태복음', modeLabel: '마태복음 낭독 오디오' },
@@ -2573,8 +2573,8 @@
     const d = dramaBook(b);
     c = +c;
     if (!d || !(c >= 1 && c <= d.max)) return '';
-    /* 2026-12-23 · 현수 순수 원음(+0%)·호흡 문장부호 재생성 → 브라우저 옛 캐시를 피하기 위해 v=4 (잠언은 그대로 v=2) */
-    if (b === 'pro') return AUDIO_CDN + d.dir + d.prefix + pad(c) + '.mp3?v=2';
+    /* 2026-12-26 · 잠언 31장은 Charon 낭독+BGM 내장본으로 교체 → 캐시 버스팅 v=3 (시편은 아직 v=4) */
+    if (b === 'pro') return AUDIO_CDN + d.dir + d.prefix + pad(c) + '.mp3?v=3';
     return AUDIO_CDN + d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=4';
   }
   function dramaPosKey(b) { if (TTS.bsb) return 'smd.bsbPos.v1.' + b; const d = dramaBook(b); return d ? d.posKey : 'smd.proPos.v1'; }
@@ -2895,8 +2895,12 @@
     try { a.load(); } catch (e) {}
     if (ttsNarrationReady()) { try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
   }
+  /* 2026-12-26 · smd-v2.7.67 — 잠언은 Charon 낭독 파일 안에 배경음(Moonlit Chapel Bells -40 LUFS)이 함께 들어 있어
+     별도 TTS_BGM(4곡) 플레이어를 겹치지 않습니다. (시편·다른 권·BSB·도서관은 기존 그대로) */
+  function ttsBgmBaked() { return TTS.b === 'pro'; }
   function ttsBgmStart() {
     if (!ttsNarrationReady()) return;
+    if (ttsBgmBaked()) return;
     const a = ttsBgmEl();
     a.volume = TTS_BGM.vol;
     ttsBgmSetRate1(a);   /* 낭독 배속을 바꿔도 곡은 1.0 고정 */
@@ -4234,7 +4238,7 @@
       </div>
       <div class="set-block">
         <b>읽어 주는 방식</b>
-        <p class="set-note">${isDrama ? (TTS.bsb ? '현대영어 성경(Berean Standard Bible, BSB)은 배리 헤이스(Barry Hays)의 낭독(Public Domain / CC0)으로 들려 드립니다. 듣던 곳까지 기억해 두었다가 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'psa' ? '시편은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>시편 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'gen' ? '창세기는 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>창세기 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'mat' ? '마태복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>마태복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'mrk' ? '마가복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>마가복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'luk' ? '누가복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>누가복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'jhn' ? '요한복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>요한복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : '잠언은 일레븐랩스 성우들이 역마다 목소리를 달리해 읽은 <b>드라마바이블 오디오</b>로 들려 드립니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.') : (nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.') + ' 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요. 음성은 구글의 한국어 음성을 이용하며, 성경 본문 글자만 전송됩니다.'}</p>
+        <p class="set-note">${isDrama ? (TTS.bsb ? '현대영어 성경(Berean Standard Bible, BSB)은 배리 헤이스(Barry Hays)의 낭독(Public Domain / CC0)으로 들려 드립니다. 듣던 곳까지 기억해 두었다가 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'psa' ? '시편은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>시편 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'gen' ? '창세기는 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>창세기 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'mat' ? '마태복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>마태복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'mrk' ? '마가복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>마가복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'luk' ? '누가복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>누가복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : TTS.b === 'jhn' ? '요한복음은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>요한복음 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.' : '잠언은 차분하고 잔잔한 남성 낭독에 은은한 연주가 어우러진 <b>잠언 낭독 오디오</b>로 들려 드립니다. 잠잘 때 듣기 좋도록 느긋하고 낮게 맞추었습니다. 듣던 곳까지 기억해 두었다가 다음에 이어서 들려 드립니다. 인터넷 연결이 필요합니다.') : (nativeOk ? '이 기기의 음성 엔진(안드로이드 TTS)과 한국어 음성 오디오로 읽어 줍니다.' : '한국어 음성 오디오로 읽어 줍니다. 카카오톡 안에서는 소리가 막힐 수 있으니, 그때는 Chrome에서 빛든말씀을 열어 주세요.') + ' 소리가 나지 않으면 아래 <b>소리 확인</b>을 눌러 보세요. 음성은 구글의 한국어 음성을 이용하며, 성경 본문 글자만 전송됩니다.'}</p>
       </div>
       <div class="today-actions">
         <button class="btn btn-primary" type="button" data-act="tts-toggle">${TTS.playing ? '일시정지' : '지금 듣기'}</button>
