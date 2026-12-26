@@ -2757,7 +2757,9 @@
   }
   function ttsStartingNow() { return !!(TTS.playing && TTS.starting); }
   function ttsToggle() {
-    if (!TTS.verses.length) return;
+    /* 2026-12-26 · smd-v2.7.64 — 낭독 오디오(drama) 재생은 본문 절 목록(TTS.verses)이 비어 있어도 시작돼야 합니다.
+       (다른 화면에서 네이티브가 다음 장을 이어 받았거나 새로고침 직후 verses 가 비었을 때 ▶ 를 눌러도 아무 일도 없었습니다) */
+    if (!TTS.verses.length && !TTS.drama) return;
     if (TTS.playing) {
       /* 2026-12-26 · smd-v2.7.60 — 첫 탭 뒤 낭독 파일을 불러오는 동안(아직 소리가 나기 전)에 다시 누른 탭은
          일시정지가 아니라 '계속 불러오기'로 봅니다. 예전에는 1번째 탭이 불러오기 시작 → 2번째 탭이 pause 로 켜지고
@@ -3342,13 +3344,13 @@
      MediaPlayer 가 직접 재생합니다. 웹은 큐(장 목록·URL·시작 위치·배속)를 넘기고, queueState() 를 읽어
      화면(플레이바·절 하이라이트·본문)을 맞춥니다. 구버전 앱(vc20 이하)·일반 브라우저에는
      playQueue 가 없으므로 예전 <audio> 경로를 그대로 씁니다. */
-  const TTSN = { active: false, idx: 0, pos: 0, dur: 0, count: 0, state: 'idle', items: [], startedAt: 0, cmdAt: 0, retryN: 0 };
+  const TTSN = { active: false, idx: 0, pos: 0, dur: 0, count: 0, state: 'idle', items: [], startedAt: 0, cmdAt: 0, retryN: 0, snapKey: '', snapAt: 0 };
   /* 2026-12-26 · smd-v2.7.61 — 첫 탭 재생 명령(playQueue/resumeQueue)을 보낸 뒤 서비스가 그 명령을 처리하기 전에는
      이전 스냅숏(active:false·paused)이 계속 읽힐 수 있습니다(vc21: 서비스 기동이 늦으면 1.5초를 넘김).
      소리가 나기 전까지는 이전 스냅숏으로 재생 UI 를 되돌리지 않고, 6초가 지나도 서비스가 반응하지 않으면
      명령이 전달되지 않은 것으로 보고 한 번 더 보냅니다. */
   const TTSN_CMD_GRACE = 6000;
-  const TTSN_CMD_RETRY_MAX = 1;
+  const TTSN_CMD_RETRY_MAX = 2;
   function nativeNarrOk() {
     const n = (typeof window !== 'undefined') ? window.AndroidMediaService : null;
     return !!(n && typeof n.playQueue === 'function');
@@ -3516,18 +3518,32 @@
     if (!TTS.playing || !TTSN.active) return;
     const pending = !!(TTSN.state === 'preparing' || TTS.starting);
     if (!pending) return;
-    if ((Date.now() - (TTSN.cmdAt || 0)) < TTSN_CMD_GRACE) return;
+    const now = Date.now();
+    if ((now - (TTSN.cmdAt || 0)) < TTSN_CMD_GRACE) return;
     const st = (s && s.state) || 'idle';
-    if (st === 'preparing' || st === 'playing') return;   /* 서비스는 명령을 받아 준비 중 */
+    if (st === 'playing') return;
+    /* 2026-12-26 · smd-v2.7.64 — vc22 markPending 은 playQueue 가 도착하는 즉시 스냅숏을 'preparing' 으로 채웁니다.
+       그래서 서비스가 명령을 실제로 처리하지 못해도 스냅숏이 'preparing' 인 채로 멈춰 있을 수 있는데,
+       예전 조건(st==='preparing' → return)에 걸려 영영 재시도하지 않았습니다.
+       명령 뒤 TTSN_CMD_GRACE 동안 스냅숏 내용이 한 번도 바뀌지 않으면 '서비스 무응답'으로 보고 다시 보냅니다. */
+    const frozen = (now - Math.max(TTSN.cmdAt || 0, TTSN.snapAt || 0)) >= TTSN_CMD_GRACE;
+    if (st === 'preparing' && !frozen) return;   /* 서비스가 계속 진행 중 → 기다림 */
     const tries = TTSN.retryN || 0;
-    if (tries >= TTSN_CMD_RETRY_MAX) return;
+    /* 스냅숏이 'preparing' 인 채로 멈춰 있으면(vc22 markPending 무응답) 한 번 더(2회) 보냄 */
+    const maxTries = (st === 'preparing' && frozen) ? 2 : 1;
+    if (tries >= maxTries) return;
     try {
-      if (s && s.active) {
-        TTSN.cmdAt = Date.now(); TTSN.retryN = tries + 1;
+      if (st === 'preparing' && frozen && s && s.active && tries >= 1) {
+        /* 두 번째도 그대로 'preparing' 무응답 → 큐를 비우고 처음부터 다시 보냄 */
+        TTSN.cmdAt = now; TTSN.retryN = tries + 1;
+        window.AndroidMediaService.stopQueue();
+        if (TTS.b && TTS.c && ttsNativeStart(TTS.b, TTS.c, TTSN.pos || 0)) { TTSN.retryN = tries + 1; TTSN.cmdAt = Date.now(); }
+      } else if (s && s.active) {
+        TTSN.cmdAt = now; TTSN.retryN = tries + 1;
         window.AndroidMediaService.resumeQueue();
       } else if (TTS.b && TTS.c) {
         const pos = TTSN.pos || 0;
-        if (ttsNativeStart(TTS.b, TTS.c, pos)) { TTSN.retryN = tries + 1; }
+        if (ttsNativeStart(TTS.b, TTS.c, pos)) { TTSN.retryN = tries + 1; TTSN.cmdAt = Date.now(); }
       }
     } catch (e) {}
   }
@@ -3535,6 +3551,8 @@
   function ttsNativePoll() {
     const s = ttsNativeState();
     if (!s) return;
+    const key = JSON.stringify(s);
+    if (key !== TTSN.snapKey) { TTSN.snapKey = key; TTSN.snapAt = Date.now(); }   /* v2.7.64 — 스냅숏 변화 시각(무응답 감지) */
     ttsNativeRetryIfStuck(s);
     if (!s.active) { ttsNativeReconcile(s); return; }
     if ((typeof s.idx === 'number' && s.idx !== TTSN.idx) || (s.b && (TTS.b !== s.b || TTS.c !== s.c)) || (s.state && s.state !== TTSN.state)) {
@@ -3761,7 +3779,20 @@
   window.__smdMediaAction = function (act) {
     try {
       if (act === 'play') {
-        if (!TTS.playing && (TTS.drama || TTS.verses.length)) ttsStart();
+        if (TTS.playing) return;
+        if (TTS.drama || TTS.verses.length) { ttsStart(); return; }
+        /* 2026-12-26 · smd-v2.7.64 — 웹뷰가 새로고침돼 재생 상태가 비어 있을 때 상단 미디어 카드의 ▶ 로 다시 재생 */
+        const s = ttsNativeState();
+        if (s && s.active && s.b && s.c && BMAP[s.b]) {
+          TTS.b = s.b; TTS.c = s.c; TTS.bsb = false;
+          TTS.drama = !!dramaAudioUrl(s.b, s.c);
+          TTS.verses = ttsVerseCached(s.b, s.c) || [];
+          ttsNativeReconcile(s);
+          if (!TTS.playing) ttsStart();
+          return;
+        }
+        /* 스냅숏에도 단서가 없으면 마지막으로 보던 성경(창세기 33장 등)을 다시 열어 재생을 준비합니다 */
+        if (S.lastRead && S.lastRead.b && BMAP[S.lastRead.b]) { TTS.autostart = true; go('#/bible/' + S.lastRead.b + '/' + (S.lastRead.c || 1)); }
       }
       else if (act === 'focusgain') {
         /* [#89969] ② — 전화 통화 등 일시적 포커스 상실 뒤 GAIN 으로 돌아왔을 때만 Android 가 보냅니다.
@@ -3795,7 +3826,8 @@
             navigator.mediaSession.metadata = new MediaMetadata({
               title: title,
               artist: '빛든말씀',
-              album: bk ? bk.name + (TTS.drama ? (TTS.bsb ? ' · 현대영어 낭독' : ' 낭독') : ' · 음성 읽기') : '빛든말씀'
+              album: bk ? bk.name + (TTS.drama ? (TTS.bsb ? ' · 현대영어 낭독' : ' 낭독') : ' · 음성 읽기') : '빛든말씀',
+              artwork: [{ src: 'assets/images/icon-512.png', sizes: '512x512', type: 'image/png' }]
             });
           }
         }
@@ -4806,6 +4838,9 @@
   /* 앱으로 돌아왔을 때 플레이어 표시(절 강조·진행바)를 지금 재생 위치에 맞춰 새로 그립니다 — 소리는 건드리지 않습니다 */
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
+    /* 2026-12-26 · smd-v2.7.64 — 화면이 꺼졌거나 다른 화면에 있는 동안 상단 미디어 카드에서 누른 ▶/⏸ 결과를
+       앱으로 돌아오는 이 순간 네이티브 스냅숏에서 먼저 읽어 화면(플레이바)을 맞춥니다. */
+    if (nativeNarrOk()) { try { ttsNativeReconcile(); } catch (e) {} }
     if (!TTS.playing || !TTS.drama) return;
     ttsUpdateUi();
     ttsTick(true);
