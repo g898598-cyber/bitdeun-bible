@@ -33,8 +33,10 @@
   --serif:"Noto Serif KR","Noto Serif CJK KR","Nanum Myeongjo","Batang",serif;
   --sans:"Pretendard Variable","Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,-apple-system,sans-serif;
   --tab-h:60px;
-  /* 2026-12-24 #88806·#88809 — 안드로이드 3버튼 내비게이션 바(≈48dp)에 하단 탭·낭독 바가 겹치지 않게 최소 56px 안전 여백 */
-  --safe-b:max(env(safe-area-inset-bottom,0px),56px);
+  /* 2026-12-26 — smd-v2.7.62: 12-24(68f97e0)에 넣었던 56px 고정 최소값 제거.
+     안드로이드 3버튼 내비게이션 바는 WebView 뷰포트 밖(아래)이라 0px, 제스처·홈 인디케이터(아이폰 홈바)만 실제 env 값만큼만 띄운다.
+     → 하단 탭 바·오디오 바가 화면 바닥에 빈 띠 없이 밀착. */
+  --safe-b:env(safe-area-inset-bottom,0px);
 }
 
 *{box-sizing:border-box}
@@ -684,7 +686,7 @@ html[data-fs="4"] .vrow .vt.grc{font-size:1.26rem}
   display:flex;align-items:stretch;justify-content:space-around;
   height:calc(var(--tab-h) + var(--safe-b));
   padding-bottom:var(--safe-b);
-  background:rgba(255,252,246,.96);backdrop-filter:blur(12px);
+  background:#FFFCF6;
   border-top:1px solid var(--line);
 }
 .tab{
@@ -1024,7 +1026,7 @@ a{color:var(--gold-dark)}
 .card{border-color:var(--line);box-shadow:var(--shadow-sm);border-radius:18px}
 
 /* 하단 탭 5개 */
-.tabbar{background:rgba(255,253,248,.98);border-top:1px solid var(--line-2);box-shadow:0 -4px 16px rgba(80,60,30,.06)}
+.tabbar{background:#FFFDF8;border-top:1px solid var(--line-2);box-shadow:0 -4px 16px rgba(80,60,30,.06)}
 .tab{font-size:.76rem;gap:3px;padding:7px 0 5px;color:#5E5A52}
 .tab .tab-ic{font-size:1.35rem;line-height:1.05}
 .tab[aria-current="page"]{color:var(--gold-dark)}
