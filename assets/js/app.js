@@ -2546,11 +2546,11 @@
     starting: false, startAt: 0
   };
   /* 장 전체를 한 파일로 읽어 주는 "낭독 오디오" 책:
-     - 잠언 1~31장 (2026-12-26 교체): Charon 낭독 + 자작 BGM ‘Moonlit Chapel Bells’ 내장(파일 안에 함께 믹싱, BGM -40 LUFS)
-       44.1kHz 스테레오 128kbps · 음성 I≈-17 LUFS (assets/audio/proverbs/pro_XX.mp3)
-     - 시편 1~150장·창세기 1~50장·마태복음 1~28장·마가복음 1~16장·누가복음 1~24장·요한복음 1~21장:
+     - 잠언 1~31장·시편 1~150장 (2026-12-26 교체): Charon 낭독 + 자작 BGM ‘Moonlit Chapel Bells’ 내장(파일 안에 함께 믹싱, BGM -40 LUFS)
+       44.1kHz 스테레오 128kbps · 음성 I≈-17 LUFS (assets/audio/{proverbs,psalms}/…mp3) — TTS_BGM 은 겹치지 않음
+     - 창세기 1~50장·마태복음 1~28장·마가복음 1~16장·누가복음 1~24장·요한복음 1~21장:
        현수(무료 TTS, rate -16%) 순수 낭독 — BGM은 별도 TTS_BGM 4곡 플레이어가 재생
-       (assets/audio/{psalms,genesis,matthew,mark,luke,john}/…mp3)
+       (assets/audio/{genesis,matthew,mark,luke,john}/…mp3)
        44.1kHz 모노 96kbps · 1-A 청명 내추럴 EQ(highpass 80·lowpass 11k·300Hz -1.5·3.2kHz +1.5·comp)·I=-18.5 LUFS */
   /* 2026-12-23 · 오디오 전체(낭독 289장·잠언 31장·BGM 5곡)를 Cloudflare R2(bitdeun-audio)로 이전했습니다.
      앱은 핫링크 차단 Worker 프록시(https://bitdeun-audio-proxy.g898598.workers.dev/<같은 키>)로만 재생합니다.
@@ -2573,8 +2573,9 @@
     const d = dramaBook(b);
     c = +c;
     if (!d || !(c >= 1 && c <= d.max)) return '';
-    /* 2026-12-26 · 잠언 31장은 Charon 낭독+BGM 내장본으로 교체 → 캐시 버스팅 v=3 (시편은 아직 v=4) */
+    /* 2026-12-26 · 잠언 31장·시편 150장은 Charon 낭독+BGM 내장본으로 교체 → 캐시 버스팅 (잠언 v=3 · 시편 v=5, 나머지 책은 v=4) */
     if (b === 'pro') return AUDIO_CDN + d.dir + d.prefix + pad(c) + '.mp3?v=3';
+    if (b === 'psa') return AUDIO_CDN + d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=5';
     return AUDIO_CDN + d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=4';
   }
   function dramaPosKey(b) { if (TTS.bsb) return 'smd.bsbPos.v1.' + b; const d = dramaBook(b); return d ? d.posKey : 'smd.proPos.v1'; }
@@ -2895,9 +2896,9 @@
     try { a.load(); } catch (e) {}
     if (ttsNarrationReady()) { try { const pr = a.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} }
   }
-  /* 2026-12-26 · smd-v2.7.67 — 잠언은 Charon 낭독 파일 안에 배경음(Moonlit Chapel Bells -40 LUFS)이 함께 들어 있어
-     별도 TTS_BGM(4곡) 플레이어를 겹치지 않습니다. (시편·다른 권·BSB·도서관은 기존 그대로) */
-  function ttsBgmBaked() { return TTS.b === 'pro'; }
+  /* 2026-12-26 · smd-v2.7.68 — 잠언·시편은 Charon 낭독 파일 안에 배경음(Moonlit Chapel Bells -40 LUFS)이 함께 들어 있어
+     별도 TTS_BGM(4곡) 플레이어를 겹치지 않습니다. (창세기·4복음서·BSB·도서관은 기존 그대로) */
+  function ttsBgmBaked() { return TTS.b === 'pro' || TTS.b === 'psa'; }
   function ttsBgmStart() {
     if (!ttsNarrationReady()) return;
     if (ttsBgmBaked()) return;
