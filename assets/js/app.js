@@ -2762,7 +2762,7 @@
       /* 2026-12-26 · smd-v2.7.60 — 첫 탭 뒤 낭독 파일을 불러오는 동안(아직 소리가 나기 전)에 다시 누른 탭은
          일시정지가 아니라 '계속 불러오기'로 봅니다. 예전에는 1번째 탭이 불러오기 시작 → 2번째 탭이 pause 로 켜지고
          → 3번째 탭에야 소리가 나서 "플레이 버튼 세 번째에 먹힌다"로 보였습니다. */
-      if (ttsStartingNow() && (Date.now() - TTS.startAt) < 8000) { ttsSyncNow(); return; }
+      if (ttsStartingNow() && (Date.now() - TTS.startAt) < 12000) { ttsSyncNow(); return; }
       ttsStop(false, true);
     } else ttsStart();
   }
@@ -3063,6 +3063,10 @@
       ttsApplyRate(a);
       ttsDramaErrEl(false);
       ttsMediaSessionSync('playing');
+      /* 2026-12-26 · smd-v2.7.61 — 배경 연주 복원: 여기서 guard.started 를 먼저 true 로 바꾸면
+         ttsNarrationObserve 의 changed(=첫 진행) 가 false 가 되어 그 안의 ttsBgmStart() 가 영영 불리지 않았습니다.
+         실제 소리가 시작된 이 순간에 배경 연주(TTS_BGM)를 바로 켭니다(BSB 낭독·네이티브 큐는 제외). */
+      if (!TTS.bsb && !ttsNativeMode()) ttsBgmStart();
       ttsPreloadNextDrama();
     };
   }
@@ -3338,7 +3342,13 @@
      MediaPlayer 가 직접 재생합니다. 웹은 큐(장 목록·URL·시작 위치·배속)를 넘기고, queueState() 를 읽어
      화면(플레이바·절 하이라이트·본문)을 맞춥니다. 구버전 앱(vc20 이하)·일반 브라우저에는
      playQueue 가 없으므로 예전 <audio> 경로를 그대로 씁니다. */
-  const TTSN = { active: false, idx: 0, pos: 0, dur: 0, count: 0, state: 'idle', items: [], startedAt: 0, cmdAt: 0 };
+  const TTSN = { active: false, idx: 0, pos: 0, dur: 0, count: 0, state: 'idle', items: [], startedAt: 0, cmdAt: 0, retryN: 0 };
+  /* 2026-12-26 · smd-v2.7.61 — 첫 탭 재생 명령(playQueue/resumeQueue)을 보낸 뒤 서비스가 그 명령을 처리하기 전에는
+     이전 스냅숏(active:false·paused)이 계속 읽힐 수 있습니다(vc21: 서비스 기동이 늦으면 1.5초를 넘김).
+     소리가 나기 전까지는 이전 스냅숏으로 재생 UI 를 되돌리지 않고, 6초가 지나도 서비스가 반응하지 않으면
+     명령이 전달되지 않은 것으로 보고 한 번 더 보냅니다. */
+  const TTSN_CMD_GRACE = 6000;
+  const TTSN_CMD_RETRY_MAX = 1;
   function nativeNarrOk() {
     const n = (typeof window !== 'undefined') ? window.AndroidMediaService : null;
     return !!(n && typeof n.playQueue === 'function');
@@ -3392,7 +3402,7 @@
     TTSN.active = true; TTSN.items = items; TTSN.idx = 0; TTSN.count = items.length;
     /* 2026-12-26 · smd-v2.7.60 — 첫 탭 즉시 '준비 중' 상태로 두고(소리가 나기 전), 서비스 스냅숏이 "준비 중"으로 따라오게 합니다 */
     TTSN.state = 'preparing'; TTSN.pos = Math.max(0, posSec || 0); TTSN.dur = 0;
-    TTSN.startedAt = Date.now(); TTSN.cmdAt = TTSN.startedAt;
+    TTSN.startedAt = Date.now(); TTSN.cmdAt = TTSN.startedAt; TTSN.retryN = 0;
     /* 네이티브 큐가 소리를 내므로 예전 포그라운드 브리지 상태는 초기화 */
     smdNativeOn = false; smdNativePaused = false;
     TTS.guard = null;
@@ -3414,7 +3424,7 @@
     TTS.guard = null;
     if (TTSN.active && (TTSN.state === 'paused' || TTSN.state === 'playing' || TTSN.state === 'preparing')) {
       TTSN.state = 'preparing';
-      TTSN.cmdAt = Date.now();
+      TTSN.cmdAt = Date.now(); TTSN.retryN = 0;
       try { n.resumeQueue(); } catch (e) {}
       return;
     }
@@ -3470,11 +3480,16 @@
     if (!nativeNarrOk()) return;
     const s = pre || ttsNativeState();
     if (!s) return;
-    /* 2026-12-26 · smd-v2.7.60 — playQueue/resumeQueue 를 보낸 직후에는 서비스가 그 명령을 처리하기 전의
-       이전 스냅숏(active:false·paused)이 잠깐 읽힐 수 있습니다. 그 사이에 재생 UI 를 멈춤으로 되돌리지 않습니다. */
-    const stale = (Date.now() - (TTSN.cmdAt || 0)) < 1500;
+    /* 2026-12-26 · smd-v2.7.60/61 — playQueue/resumeQueue 를 보낸 직후에는 서비스가 그 명령을 처리하기 전의
+       이전 스냅숏(active:false·paused)이 잠깐 읽힐 수 있습니다. 소리가 나기 전(pending) 동안은 유예(TTSN_CMD_GRACE)까지
+       재생 UI 를 멈춤으로 되돌리지 않습니다. 예전 1.5초 유예는 서비스 기동이 조금만 늦어도 첫 탭이 ▶ 로 되돌아가
+       '다시 눌러야 재생'으로 보였습니다. */
+    const sinceCmd = Date.now() - (TTSN.cmdAt || 0);
+    const pending = !!(TTS.playing && TTSN.active && (TTSN.state === 'preparing' || TTS.starting));
+    const waiting = pending && sinceCmd < TTSN_CMD_GRACE;
+    const stale = sinceCmd < 1500;
     if (!s.active) {
-      if (stale && TTSN.active) return;
+      if (waiting || (stale && TTSN.active)) return;
       if (TTSN.active) {
         TTSN.active = false;
         TTSN.state = 'stopped';
@@ -3488,7 +3503,7 @@
     if (typeof s.durMs === 'number' && s.durMs > 0) { TTSN.dur = s.durMs / 1000; TTS.dur = TTSN.dur; }
     if (typeof s.posMs === 'number' && s.posMs >= 0) TTSN.pos = s.posMs / 1000;
     const st = s.state || TTSN.state;
-    if (stale && st !== 'playing' && st !== 'preparing') return;   /* 방금 보낸 재생 명령이 아직 반영되지 않은 늦은 스냅숏 */
+    if ((waiting || stale) && st !== 'playing' && st !== 'preparing') return;   /* 방금 보낸 재생 명령이 아직 반영되지 않은 늦은 스냅숏 */
     TTSN.state = st;
     if (TTSN.state === 'playing') TTS.starting = false;
     if (s.b && s.c && (TTS.b !== s.b || TTS.c !== s.c)) ttsNativeAdoptTrack(s);
@@ -3496,10 +3511,31 @@
     if (TTSN.state === 'playing' && !TTS.playing) ttsNativeUiPlaying(true);
     else if (TTSN.state !== 'playing' && TTSN.state !== 'preparing' && TTS.playing) ttsNativeUiPlaying(false);
   }
+  /* 명령 뒤 TTSN_CMD_GRACE 가 지나도 서비스가 반응하지 않으면(명령이 전달되지 않았을 수 있음) 자동으로 한 번 더 보냅니다 */
+  function ttsNativeRetryIfStuck(s) {
+    if (!TTS.playing || !TTSN.active) return;
+    const pending = !!(TTSN.state === 'preparing' || TTS.starting);
+    if (!pending) return;
+    if ((Date.now() - (TTSN.cmdAt || 0)) < TTSN_CMD_GRACE) return;
+    const st = (s && s.state) || 'idle';
+    if (st === 'preparing' || st === 'playing') return;   /* 서비스는 명령을 받아 준비 중 */
+    const tries = TTSN.retryN || 0;
+    if (tries >= TTSN_CMD_RETRY_MAX) return;
+    try {
+      if (s && s.active) {
+        TTSN.cmdAt = Date.now(); TTSN.retryN = tries + 1;
+        window.AndroidMediaService.resumeQueue();
+      } else if (TTS.b && TTS.c) {
+        const pos = TTSN.pos || 0;
+        if (ttsNativeStart(TTS.b, TTS.c, pos)) { TTSN.retryN = tries + 1; }
+      }
+    } catch (e) {}
+  }
   /* ttsTick(260ms) 안에서 호출 — 네이티브 큐 상태를 읽어 위치·트랙을 맞춥니다 */
   function ttsNativePoll() {
     const s = ttsNativeState();
     if (!s) return;
+    ttsNativeRetryIfStuck(s);
     if (!s.active) { ttsNativeReconcile(s); return; }
     if ((typeof s.idx === 'number' && s.idx !== TTSN.idx) || (s.b && (TTS.b !== s.b || TTS.c !== s.c)) || (s.state && s.state !== TTSN.state)) {
       ttsNativeReconcile(s);

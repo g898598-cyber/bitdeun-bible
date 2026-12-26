@@ -87,8 +87,14 @@ function check(b, m) { assert(b, m); console.log('PASS ' + m); }
   s.advance(100); s.narr.state = 'paused';   /* resumeQueue 를 보낸 직후, 서비스가 아직 반영 전인 paused 스냅숏 */
   s.run('ttsNativePoll()');
   check(s.t.playing === true, '③-1 재개 직후 1.5초 안의 늦은 paused 스냅숏은 무시(UI 유지)');
-  s.advance(2000); s.narr.state = 'paused'; s.run('ttsNativePoll()');
-  check(s.t.playing === false, '③-2 유예가 지난 뒤의 paused 스냅숏은 정상 반영(알림 일시정지 미러링)');
+  /* smd-v2.7.61 — 소리 나기 전(pending) 유예는 6초로 늘리고, 6초가 지나도 서비스가 반응하지 않으면 명령을 한 번 더 보냄 */
+  const rq0 = s.log.filter(x => x[0] === 'resumeQueue').length;
+  s.advance(2500); s.narr.state = 'paused'; s.run('ttsNativePoll()');
+  check(s.t.playing === true, '③-1b 2.6초의 paused 스냅숏도 아직 무시(서비스 기동이 늦은 경우 — 첫 탭 유지)');
+  s.advance(4000); s.narr.state = 'paused'; s.run('ttsNativePoll()');
+  check(s.t.playing === true && s.log.filter(x => x[0] === 'resumeQueue').length === rq0 + 1, '③-2 6초가 지나도 반응이 없으면 resumeQueue 를 한 번 더 보냄(UI 는 재생 유지)');
+  s.advance(6500); s.narr.state = 'paused'; s.run('ttsNativePoll()');
+  check(s.t.playing === false, '③-2b 재시도까지 끝내 반응이 없으면 그때 paused 스냅숏을 정상 반영(알림 일시정지 미러링)');
   s.narr.state = 'playing'; s.run('ttsNativePoll()');
   check(s.t.playing === true, '③-3 네이티브 재개도 정상 반영');
   s.run('ttsStop(true)');
@@ -96,6 +102,8 @@ function check(b, m) { assert(b, m); console.log('PASS ' + m); }
   s.run("mountTts('psa',24,['시 24:1'],false); ttsStart()");   /* 새 재생 — 서비스는 아직 이전 스냅숏(active:false) */
   s.narr.active = false; s.advance(200); s.run('ttsNativePoll()');
   check(s.t.playing === true && s.tn.active === true, '③-4 첫 탭 직후의 늦은 active:false 스냅숏도 재생 UI 를 되돌리지 않음');
+  s.advance(3000); s.run('ttsNativePoll()');
+  check(s.t.playing === true && s.playCalls() >= 1, '③-4b 3.2초가 지나도 active:false 여도 아직 기다림(첫 탭 유지)');
   s.narr.active = true; s.narr.state = 'preparing'; s.advance(300); s.run('ttsNativePoll()');
   s.narr.state = 'playing'; s.advance(300); s.run('ttsNativePoll()');
   check(s.tn.state === 'playing' && s.t.starting === false, '③-5 이어서 preparing → playing 으로 정상 진행');
@@ -151,6 +159,9 @@ function check(b, m) { assert(b, m); console.log('PASS ' + m); }
   /* 실제 재생 시작 */
   a.paused = false; a.readyState = 4; a.duration = 180; a.currentTime = 0.2; a.onplaying();
   check(t.starting === false && t.playing === true, '④-4 onplaying(실제 소리 시작) → 불러오는 중 해제');
+  /* smd-v2.7.61 — 배경 연주 복원: onplaying 이 guard.started 를 먼저 true 로 바꾸면 observe 의 changed 가 false 가 되어
+     ttsBgmStart() 가 건너뛰어져 BGM 이 사라졌습니다. 실제 재생이 시작되면 배경 연주도 바로 켜져야 합니다. */
+  check(!!els.get('ttsBgmAudio') && log.some(x => x[0] === 'play' && x[1] === 'ttsBgmAudio'), '④-4b onplaying 직후 배경 연주(TTS_BGM·ttsBgmAudio)가 시작됨');
   run('ttsToggle()');
   check(t.playing === false && log.filter(x => x[0] === 'pause' && x[1] === 'ttsAudio').length === pauses0 + 1, '④-5 소리가 난 뒤의 탭은 정상 일시정지');
 }
