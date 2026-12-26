@@ -5681,8 +5681,51 @@
     seed: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 43V23"/><path d="M24 27.5c0-7 4.4-11.8 11.8-12.6.6 7.6-4 12.6-11.8 12.6Z" fill="currentColor" fill-opacity=".14"/><path d="M24 33c0-6.4-4-11-11.2-11.8-.6 6.8 3.8 11.8 11.2 11.8Z" fill="currentColor" fill-opacity=".14"/><path d="M11 43h26"/></svg>',
     bible: '<svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 14.5c5.4-2.2 11-2 16 1.5 5-3.5 10.6-3.7 16-1.5V36c-5.4-2.2-11-2-16 1.5C19 34 13.4 33.8 8 36V14.5Z"/><path d="M24 16v21.5"/><path d="M12.6 19.5c3-.9 6.1-.8 9 .4M12.6 24.4c3-.9 6.1-.8 9 .4M12.6 29.3c3-.9 6.1-.8 9 .4M26.4 19.9c2.9-1.2 6-1.3 9-.4M26.4 24.8c2.9-1.2 6-1.3 9-.4M26.4 29.7c2.9-1.2 6-1.3 9-.4"/><path d="M24 4l1.6 4L30 9.6l-4.4 1.6L24 15.2l-1.6-4L18 9.6l4.4-1.6L24 4Z" fill="currentColor" stroke="none"/></svg>'
   };
+  /* ── 도서관 21권 그림책 표지 (2026-12-26 풀블리드 리디자인) ──
+     대표 삽화 1장이 2:3으로 꽉 찬 800×1200 표지 위에, 제목·부제·시리즈 문구는
+     앱 폰트(BitdeunJua)로 얹습니다. 아치 액자·가죽 책등·베이지 텍스트 표지는 사용하지 않습니다. */
+  const LIB_COVER_TEXT = {
+    'lib-pilgrim':     { sub: '존 번연', foot: '빛든말씀 고전' },
+    'lib-kempis':      { sub: '토마스 아 케피스', foot: '빛든말씀 고전' },
+    'lib-confessions': { sub: '아우구스티누스', foot: '빛든말씀 고전' },
+    'lib-muller':      { sub: '조지 뮬러', foot: '빛든말씀 고전' },
+    'lib-spurgeon':    { sub: '찰스 스펄전', foot: '빛든말씀 고전' },
+    'lib-moody':       { sub: 'D.L. 무디', foot: '빛든말씀 고전' },
+    'lib-torrey':      { sub: 'R.A. 토레이', foot: '빛든말씀 고전' },
+    'lib-juki':        { sub: '주기철 목사', foot: '빛든말씀 인물이야기' },
+    'lib-sonyangwon':  { sub: '손양원 목사', foot: '빛든말씀 인물이야기' },
+    'lib-ahn':         { sub: '도산 안창호', foot: '빛든말씀 인물이야기' },
+    'lib-taylor':      { sub: '허드슨 테일러', foot: '빛든말씀 인물이야기' },
+    'lib-carey':       { sub: '윌리엄 캐리', foot: '빛든말씀 인물이야기' },
+    'lib-luther':      { sub: '마르틴 루터', foot: '빛든말씀 인물이야기' },
+    'hr-lincoln':      { sub: '', foot: '빛든말씀 인물이야기' },
+    'hr-yu-gwansun':   { sub: '', foot: '빛든말씀 인물이야기' },
+    'hr-nightengale':  { sub: '', foot: '빛든말씀 인물이야기' },
+    'hr-helen-keller': { sub: '', foot: '빛든말씀 인물이야기' },
+    'hr-mlk':          { sub: '', foot: '빛든말씀 인물이야기' },
+    'es-yoon-dongju':  { sub: '윤동주', foot: '빛든말씀 인물이야기' },
+    'sc-newton':       { sub: '', foot: '빛든말씀 과학이야기' },
+    'sc-pasteur':      { sub: '', foot: '빛든말씀 과학이야기' }
+  };
+  function libTitleWeight(t) {
+    let n = 0;
+    for (const ch of String(t || '')) n += ch === ' ' ? 0.42 : 1;
+    return n;
+  }
   function libCoverHtml(b) {
-    if (b.cover) return `<img class="lib-cv-img" src="${esc(b.cover)}" alt="${esc(b.title)} 표지" loading="lazy" decoding="async">`;
+    if (b.cover) {
+      const ct = LIB_COVER_TEXT[b.id] || {};
+      const sub = ct.sub !== undefined ? ct.sub : (b.subtitle || '');
+      const foot = ct.foot || '빛든말씀 도서관';
+      const w = libTitleWeight(b.title);
+      const sz = w <= 4.5 ? 's1' : (w <= 6.5 ? 's2' : (w <= 9 ? 's3' : (w <= 12 ? 's4' : 's5')));
+      return `<span class="pbc">
+        <img class="pbc-img" src="${esc(b.cover)}" alt="${esc(b.title)} 표지" loading="lazy" decoding="async">
+        <span class="pbc-shade" aria-hidden="true"></span>
+        <span class="pbc-tt"><b class="pbc-t ${sz}">${esc(b.title)}</b>${sub ? `<em class="pbc-sub">${esc(sub)}</em>` : ''}</span>
+        <span class="pbc-foot" aria-hidden="true">${esc(foot)}</span>
+      </span>`;
+    }
     const c = libCatOf(b.cat);
     const st = LIB_COVER_STYLE[b.id] || { spine: '#4A301C', symbol: 'cross' };
     const rawTitle = String(b.title || '');

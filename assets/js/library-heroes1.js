@@ -4,6 +4,7 @@
 window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   {
     id: "lib-juki",
+    cover: "assets/images/library/cover/lib-juki.jpg?v=2",
     cat: "biography",
     title: "일사각오",
     subtitle: "주기철 목사",
@@ -121,6 +122,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   },
   {
     id: "lib-sonyangwon",
+    cover: "assets/images/library/cover/lib-sonyangwon.jpg?v=2",
     cat: "biography",
     title: "사랑의 원자탄",
     subtitle: "손양원 목사",
@@ -238,6 +240,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   },
   {
     id: "lib-ahn",
+    cover: "assets/images/library/cover/lib-ahn.jpg?v=2",
     cat: "biography",
     title: "민족을 살린 신앙의 지도자",
     subtitle: "도산 안창호",
