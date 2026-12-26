@@ -2070,3 +2070,18 @@ body.with-tts-floating{padding-bottom:calc(var(--tab-h) + 65px + var(--safe-b))}
 .tts-bar.tts-floating .tts-btn.play{width:44px;height:44px;min-width:44px;flex:none}
 .tts-bar.tts-floating .tts-now{flex:1;text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:.94rem}
 @media(min-width:760px){body.with-tts-floating{padding-bottom:75px}}
+
+/* ── 2026-12-26 · smd-v2.7.65 — 도서관 오디오북 바(앱 전체 공용) + 이전/다음 장 화살표 ── */
+.la-bar{position:fixed;left:10px;right:10px;bottom:calc(var(--tab-h) + var(--safe-b) + 10px);z-index:60;display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:16px;background:#FFFBF2;border:1px solid #E3D6BC;box-shadow:0 6px 20px rgba(70,50,25,.18)}
+.la-info{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.la-info b{font-size:.84rem;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.la-info small{font-size:.68rem;color:var(--ink-3);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.la-ctrls{display:flex;gap:4px}
+.la-btn{min-width:38px;height:38px;border-radius:999px;border:1px solid #D9C6A2;background:#FFF;color:#5A3E1B;font-size:1rem;font-weight:800;line-height:1;cursor:pointer}
+.la-btn.la-play{background:#2E5B3E;color:#FFF;border-color:#2E5B3E;min-width:46px;height:46px;font-size:1.05rem}
+.la-btn.la-x{color:#8A6B4A}
+body.with-la{padding-bottom:96px}
+.lib-rtools.lib-rtools-nav{gap:10px}
+.lib-rtools .lib-navarrow{min-height:54px;padding:0 22px;font-size:1.04rem;font-weight:800;border:2px solid #B08A4A;background:#FFF6E0;color:#4A3214;border-radius:14px;box-shadow:0 2px 6px rgba(80,60,30,.14)}
+.lib-rtools .lib-navarrow.lib-navarrow-next{background:#8A5A18;border-color:#6B4410;color:#FFF9EC}
+.lib-rtools .lib-navarrow[disabled]{opacity:.38}

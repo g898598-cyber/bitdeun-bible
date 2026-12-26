@@ -5107,7 +5107,18 @@
       }
       case 'lib-page': { libSetPage(+d.p || 1); break; }
       case 'lib-toc': { const rr = parseRoute(); if (rr.p[1]) openLibTocSheet(rr.p[1]); break; }
-      case 'lib-audio': { toast('오디오북을 준비 중이에요. 곧 들으실 수 있어요! 🙏', 2800); break; }
+      case 'lib-audio': {
+        const rr = parseRoute();
+        const b = rr.p[1] ? libById(rr.p[1]) : null;
+        if (!b) { toast('책을 연 뒤에 눌러 주세요', 2200); break; }
+        let p0 = 0;
+        if (rr.p[2] === 'read') { const pg = parseInt(rr.q.get('p'), 10); if (pg >= 1) p0 = Math.min(b.pages.length - 1, pg - 1); }
+        libAudioStart(b, p0);
+        break;
+      }
+      case 'la-toggle': libAudioToggle(); break;
+      case 'la-page': libAudioPage(+d.d || 1); break;
+      case 'la-stop': libAudioStop(); break;
       case 'card-bg': cardState.bg = +d.i; renderCardPage(); break;
       case 'card-random': {
         const list = TODAY || [];
@@ -6046,15 +6057,150 @@
         <div class="lib-pnum" aria-hidden="true"><span>${i}</span></div>
         ${idx === total - 1 ? `<div class="lib-end"><b>— 끝 —</b><p>『${esc(b.title)}』를 끝까지 읽었습니다. 수고하셨습니다.</p></div>` : ''}
       </article>
-      <div class="lib-rtools">
-        <button class="btn btn-sm" type="button" data-act="lib-page" data-p="${i - 1}" ${i <= 1 ? 'disabled' : ''}>‹ 이전</button>
-        <button class="btn btn-sm btn-primary" type="button" data-act="lib-page" data-p="${i + 1}" ${i >= total ? 'disabled' : ''}>다음 ›</button>
-        <button class="btn btn-sm" type="button" data-act="lib-audio">🎧 오디오북 듣기</button>
+      <div class="lib-rtools lib-rtools-nav">
+        <button class="btn btn-sm lib-navarrow" type="button" data-act="lib-page" data-p="${i - 1}" ${i <= 1 ? 'disabled' : ''} aria-label="이전 장">◀ 이전 장</button>
+        <button class="btn btn-sm btn-primary lib-navarrow lib-navarrow-next" type="button" data-act="lib-page" data-p="${i + 1}" ${i >= total ? 'disabled' : ''} aria-label="다음 장">다음 장 ▶</button>
       </div>
       <div class="lib-rtools lib-rtools2">
         <button class="btn btn-sm" type="button" data-act="go" data-go="#/library/${esc(b.id)}">${idx === total - 1 ? '책 정보로' : '책 정보 · 목차'}</button>
       </div>
       <p class="lib-note">책을 다시 열면 1쪽부터 시작해요. A−/A+로 글씨 크기를 조절하고, ‹ 로 책 정보에 돌아갑니다.</p>`;
+  }
+
+  /* ── 도서관 오디오북 (2026-12-26 · smd-v2.7.65) ─────────────────────
+     명찰 【 노래 】 [🎧 오디오북 듣기] 버튼 하나로 책 한 권을 글자 그대로 읽어 줍니다.
+     · 앱 전체(body)에 <audio id="libAudio"> 하나만 두고, 다른 탭·다른 방으로 옮겨도 계속 재생합니다.
+     · 첫 탭 안에서(사용자 제스처 안에서 동기적으로) 곧바로 play() — 1탭 즉시 재생.
+     · 낭독처럼 구글 한국어 음성 조각(≤170자)을 이어 붙여 재생하고, 실패하면 서비스워커 프록시로 한 번 더 시도합니다. */
+  const LIB_AUDIO = { b: null, page: 0, segs: [], si: 0, playing: false, el: null, proxyTried: false, failN: 0 };
+  function libAudioEl() {
+    let a = document.getElementById('libAudio');
+    if (!a) {
+      a = document.createElement('audio');
+      a.id = 'libAudio';
+      a.preload = 'auto';
+      a.setAttribute('playsinline', '');
+      a.style.display = 'none';
+      document.body.appendChild(a);
+    }
+    LIB_AUDIO.el = a;
+    return a;
+  }
+  function libAudioSegs(b, fromPage) {
+    const out = [];
+    for (let i = fromPage; i < b.pages.length; i++) {
+      const pg = b.pages[i];
+      [pg.h].concat(pg.p || []).forEach(t => {
+        const s = String(t || '').replace(/\s+/g, ' ').trim();
+        if (!s) return;
+        ttsChunks(s).forEach(ch => out.push({ p: i, text: ch }));
+      });
+    }
+    return out;
+  }
+  function libAudioBarHtml() {
+    const a = LIB_AUDIO; if (!a.b) return '';
+    const seg = a.segs[a.si] || { p: a.page };
+    const h = (a.b.pages[seg.p] && a.b.pages[seg.p].h) || '';
+    return `<div class="la-bar" id="laBar" role="group" aria-label="도서관 오디오북">
+      <div class="la-info"><b>${esc(a.b.title)}</b><small id="laNow">${esc(h)} · ${seg.p + 1}/${a.b.pages.length}장</small></div>
+      <div class="la-ctrls">
+        <button type="button" class="la-btn" data-act="la-page" data-d="-1" aria-label="이전 장">⏮</button>
+        <button type="button" class="la-btn la-play" id="laPlay" data-act="la-toggle" aria-label="일시정지">${a.playing ? '❚❚' : '▶'}</button>
+        <button type="button" class="la-btn" data-act="la-page" data-d="1" aria-label="다음 장">⏭</button>
+        <button type="button" class="la-btn la-x" data-act="la-stop" aria-label="오디오북 끄기">✕</button>
+      </div>
+    </div>`;
+  }
+  function libAudioBarSync() {
+    const a = LIB_AUDIO;
+    let bar = document.getElementById('laBar');
+    if (!a.b) { if (bar) bar.remove(); document.body.classList.remove('with-la'); return; }
+    if (!bar) { const w = document.createElement('div'); w.innerHTML = libAudioBarHtml(); document.body.appendChild(w.firstElementChild); bar = document.getElementById('laBar'); }
+    const seg = a.segs[a.si] || { p: a.page };
+    const h = (a.b.pages[seg.p] && a.b.pages[seg.p].h) || '';
+    const now = document.getElementById('laNow'); if (now) now.textContent = `${h} · ${seg.p + 1}/${a.b.pages.length}장`;
+    const btn = document.getElementById('laPlay');
+    if (btn) { btn.textContent = a.playing ? '❚❚' : '▶'; btn.setAttribute('aria-label', a.playing ? '일시정지' : '이어 듣기'); }
+    document.body.classList.add('with-la');
+  }
+  function libAudioSegPlay() {
+    const a = LIB_AUDIO;
+    const seg = a.segs[a.si];
+    if (!seg) { libAudioStop(); return; }
+    const el = libAudioEl();
+    a.proxyTried = false;
+    el.referrerPolicy = 'no-referrer';
+    try { el.removeAttribute('crossorigin'); } catch (e) {}
+    try { el.onended = null; el.onerror = null; } catch (e) {}
+    el.src = ttsVoiceUrl(seg.text);
+    try { el.playbackRate = 1; } catch (e) {}
+    el.onended = () => {
+      if (!LIB_AUDIO.playing) return;
+      LIB_AUDIO.si++;
+      const nx = LIB_AUDIO.segs[LIB_AUDIO.si];
+      if (nx) LIB_AUDIO.page = nx.p;
+      libAudioBarSync();
+      libAudioSegPlay();
+    };
+    el.onerror = () => {
+      if (!LIB_AUDIO.playing) return;
+      if (!a.proxyTried) {
+        a.proxyTried = true;
+        el.src = 'tts?q=' + encodeURIComponent(seg.text);
+        try { const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+        return;
+      }
+      a.failN = (a.failN || 0) + 1;
+      if (a.failN <= 2) { setTimeout(() => { if (LIB_AUDIO.playing) libAudioSegPlay(); }, 700 * a.failN); return; }
+      a.playing = false; libAudioBarSync(); toast('오디오북을 불러오지 못했어요 · 연결을 확인해 주세요', 3200);
+    };
+    let pr = null;
+    try { pr = el.play(); } catch (e) { a.playing = false; libAudioBarSync(); toast('재생을 시작하지 못했어요', 2600); return; }
+    if (pr && pr.catch) pr.catch(() => {
+      if (!LIB_AUDIO.playing) return;
+      a.playing = false; libAudioBarSync(); toast('재생(▶)을 한 번 눌러 이어서 들을 수 있습니다', 3000);
+    });
+    libAudioBarSync();
+  }
+  function libAudioStart(b, page) {
+    const a = LIB_AUDIO;
+    if (a.b && a.b.id === b.id && a.playing) { libAudioBarSync(); return; }
+    if (TTS.playing) { try { ttsStop(false, true); } catch (e) {} }
+    a.b = b; a.page = page || 0; a.si = 0; a.playing = true; a.failN = 0;
+    a.segs = libAudioSegs(b, a.page);
+    if (!a.segs.length) { toast('이 책에는 읽을 글이 없어요', 2400); a.b = null; return; }
+    libAudioSegPlay();
+  }
+  function libAudioToggle() {
+    const a = LIB_AUDIO; if (!a.b) return;
+    const el = libAudioEl();
+    if (a.playing) { a.playing = false; try { el.pause(); } catch (e) {} libAudioBarSync(); return; }
+    a.playing = true;
+    if (el.src && el.currentTime > 0 && !el.ended) {
+      try { const p = el.play(); if (p && p.catch) p.catch(() => { libAudioSegPlay(); }); } catch (e) { libAudioSegPlay(); }
+      libAudioBarSync();
+    } else libAudioSegPlay();
+  }
+  function libAudioPage(dir) {
+    const a = LIB_AUDIO; if (!a.b) return;
+    const seg = a.segs[a.si] || { p: a.page };
+    const np = Math.max(0, Math.min(a.b.pages.length - 1, seg.p + dir));
+    let idx = a.segs.findIndex(x => x.p >= np);
+    if (idx < 0) idx = a.segs.length - 1;
+    a.si = idx; a.page = np;
+    if (a.playing) libAudioSegPlay(); else libAudioBarSync();
+  }
+  function libAudioStop() {
+    const a = LIB_AUDIO;
+    a.playing = false;
+    try {
+      const el = a.el || document.getElementById('libAudio');
+      if (el) { el.onended = null; el.onerror = null; el.pause(); el.removeAttribute('src'); el.load(); }
+    } catch (e) {}
+    a.b = null; a.segs = []; a.si = 0;
+    const bar = document.getElementById('laBar'); if (bar) bar.remove();
+    document.body.classList.remove('with-la');
   }
 
   /* 리더 안쪽 '차례' 시트 — 어느 쪽에서든 책 제목·차례를 열어 장을 바로 고릅니다. */
