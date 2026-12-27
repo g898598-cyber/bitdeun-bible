@@ -83,8 +83,28 @@
       return encodeURIComponent(k) + '=' + encodeURIComponent(s);
     }).filter(Boolean).join('&');
   }
+  /* 2026-12-27 · 카카오 피드 카드 그림 비율 — imageWidth/imageHeight 를 안 넘기면 카카오가 400×400(1:1) 로
+     가운데 크롭해서 사진 양옆 글자가 잘린다. 올린 사진의 실제 비율을 그대로 넘겨 '사진 그대로' 다 보이게 한다(최대 800). */
+  function fitCardSize(w, h) {
+    w = Number(w); h = Number(h);
+    if (!(w > 0) || !(h > 0)) return null;
+    var m = Math.max(w, h), s = m > 800 ? 800 / m : 1;
+    return { width: Math.max(1, Math.round(w * s)), height: Math.max(1, Math.round(h * s)) };
+  }
+  /* 비율 정보가 없을 때(예: 기본 og-share.png) 그림 주소에서 실제 크기를 잰다. */
+  function measureImage(url) {
+    return new Promise(function (resolve) {
+      if (!url) return resolve(null);
+      var im = new Image(), done = false;
+      var fin = function (v) { if (!done) { done = true; resolve(v); } };
+      im.onload = function () { fin(fitCardSize(im.naturalWidth, im.naturalHeight)); };
+      im.onerror = function () { fin(null); };
+      setTimeout(function () { fin(null); }, 1800);
+      im.src = url;
+    });
+  }
   /* WebView 전용 — kakaolink://send?… 로 카카오톡 공유 열기(intent:// 우회). 카카오톡을 열면 true */
-  function kakaoLinkWebView(c, imageUrl) {
+  function kakaoLinkWebView(c, imageUrl, dim) {
     var L = { web_url: c.link, mobile_web_url: c.link };
     var tpl = {
       object_type: 'feed',
@@ -96,6 +116,7 @@
       },
       buttons: [{ title: String(c.buttonTitle || '앱 열기').slice(0, 14), link: L }]
     };
+    if (dim) { tpl.content.image_width = dim.width; tpl.content.image_height = dim.height; }
     var url = 'https://kapi.kakao.com/v2/api/kakaolink/talk/template/default?link_ver=4.0&template_object=' + encodeURIComponent(JSON.stringify(tpl));
     return fetch(url, {
       method: 'GET', cache: 'no-store',
@@ -112,21 +133,28 @@
     return initKakao().then(function (K) {
       var link = c.link;
       var L = { mobileWebUrl: link, webUrl: link };
-      function send(imageUrl) {
-        if (isAndroidWebView()) return kakaoLinkWebView(c, imageUrl);
-        var tpl = {
-          objectType: 'feed',
-          content: {
+      function send(imageUrl, size) {
+        var dim = fitCardSize(size && size.width, size && size.height) || fitCardSize(c.imageWidth, c.imageHeight);
+        var go = function (d2) {
+          if (isAndroidWebView()) return kakaoLinkWebView(c, imageUrl, d2);
+          var content = {
             title: String(c.title || '').slice(0, 100),
             description: String(c.description || '').slice(0, 200),
             imageUrl: imageUrl,
             link: L
-          },
-          buttons: [{ title: String(c.buttonTitle || '앱 열기').slice(0, 14), link: L }],
-          installTalk: true
+          };
+          if (d2) { content.imageWidth = d2.width; content.imageHeight = d2.height; }
+          var tpl = {
+            objectType: 'feed',
+            content: content,
+            buttons: [{ title: String(c.buttonTitle || '앱 열기').slice(0, 14), link: L }],
+            installTalk: true
+          };
+          K.Share.sendDefault(tpl);
+          return true;
         };
-        K.Share.sendDefault(tpl);
-        return true;
+        if (dim) return go(dim);
+        return measureImage(imageUrl).then(go);
       }
       if (typeof c.getFile === 'function') {
         return Promise.resolve().then(c.getFile).then(function (file) {
@@ -135,8 +163,8 @@
           if (String(file.type || '').indexOf('image/') !== 0) return send(c.imageUrl);
           /* 2.7.x SDK: file 은 배열로 넘겨야 실제로 올라간다(단일 File 이면 빈 FormData → kapi 400 'there is nothing to upload') */
           return K.Share.uploadImage({ file: [file] }).then(function (res) {
-            var url = res && res.infos && res.infos.original && res.infos.original.url;
-            return send(url || c.imageUrl);
+            var o = res && res.infos && res.infos.original;
+            return send((o && o.url) || c.imageUrl, o ? { width: o.width, height: o.height } : null);
           });
         }).catch(function () { return send(c.imageUrl); });
       }
