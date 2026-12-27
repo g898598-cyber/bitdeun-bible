@@ -9,11 +9,29 @@
    thumb = assets/images/news/*.webp — 직접 생성한 100% 오리지널 리얼리스틱 보도사진
    (기사 180×180 · 소식지 표지 120×152, q82 WebP, 외부 언론사·잡지 사진 복제 0%).
    thumbAlt 는 화면읽기용 사진 설명. thumb 이 없으면 app.js 가 주제 타일로 대신합니다.
-   갱신: 2026-12-24 */
+   갱신: 2026-12-28 */
 
 window.SMD_NEWS = {
-  updated: "2026-12-24",
+  updated: "2026-12-28",
   domestic: [
+    {
+      hot: true,
+      title: "20년 만에 시골 교회 꽉 차… ‘현대판 새벽송’ 울리다",
+      cat: "nanum",
+      source: "국민일보",
+      date: "2026.12.28",
+      summary: "전주안디옥교회 성도들이 성탄절을 맞아 전북 진안 강정교회 등 농어촌·미자립교회 29곳을 찾아 함께 예배드리고 선물과 떡국을 나눈 ‘별 따라 가는 길’ 사역이 따뜻한 감동을 전했습니다.",
+      url: "https://www.kmib.co.kr/article/20261227501238"
+    },
+    {
+      hot: true,
+      title: "‘평양대부흥 120주년’ 새해 여는 금식기도 성회",
+      cat: "gido",
+      source: "크리스천투데이",
+      date: "2026.12.27",
+      summary: "2027년 1월 4~9일 파주 오산리최자실기념금식기도원에서 21개 단체가 함께하는 초교파연합 금식기도축복성회가 열리며, 5월 성령강림 축복성회와 10월 민족복음화대성회로 연중 기도운동이 이어집니다.",
+      url: "https://www.christiantoday.co.kr/news/379588"
+    },
     {
       hot: true,
       title: "크리스천투데이 선정 ‘2026 기독교 10대 뉴스’",
@@ -402,7 +420,7 @@ window.SMD_PUBLISH_BOOKS = [
   { vol: 4, title: "내 그물이 찢어지려고 해!", cover: "assets/images/books/vol4-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 5, title: "지붕을 뚫고 들어간 친구들", cover: "assets/images/books/vol5-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 6, title: "바람아, 바다야, 잠잠하라!", cover: "assets/images/books/vol6-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
-  { vol: 7, title: "열두 광주리나 남았어요!", cover: "assets/images/books/vol7-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
+  { vol: 7, title: "열두 광주리나 남았어요!", cover: "assets/images/books/vol7-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북 · 아마존 KDP Kindle 출시" },
   { vol: 8, title: "잃은 양을 찾으신 목자", cover: "assets/images/books/vol8-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 9, title: "눈이 부시도록 빛난 예수님!", cover: "assets/images/books/vol9-cover.jpg", url: "https://litt.ly/bitdeungang", status: "한·영 32쪽 · 오디오북" },
   { vol: 10, title: "호산나! 나귀 타고 오신 왕", cover: "assets/images/books/vol10-cover.jpg", url: "https://litt.ly/bitdeungang/sale/UAMm9we", status: "리틀리 · 검로드 · 구글 플레이 북스" },
