@@ -265,7 +265,10 @@
     document.body.style.overflow = c.prevOverflow || '';
     if (c.pushed) {
       c.skipPop = true;
-      try { history.back(); } catch (e) {}
+      /* 2026-12-27 · smd-v2.7.70 — 이 history.back() 은 공유 시트만 닫는 것이라
+         아래 화면(예: 게시글 시트)의 popstate 처리가 같이 움직이지 않도록 표시해 둔다 */
+      try { window.__bdsPopping = true; } catch (e) {}
+      try { history.back(); } catch (e) { try { window.__bdsPopping = false; } catch (e2) {} }
     }
   }
 

@@ -449,18 +449,30 @@
      · 최상위 홈(#/home)에서만 'exit' 를 돌려주어 앱을 나간다(그때 네이티브가 "한 번 더" 안내). */
   window.SMDBack = function () {
     try {
+      /* 2026-12-27 · smd-v2.7.70 — 첫 실행 별명 창(모달)이 떠 있으면 뒤로가기 = 닫기(나중에 하기와 같음) */
+      const wb = welcomeBox();
+      if (wb && !wb.hidden) {
+        S.nickSet = true; saveNow(); closeWelcome();
+        toast('나중에 홈 성경 읽기 순위에서 별명을 정할 수 있어요', 3200);
+        return 'handled';
+      }
       if (sheetStack.length) { history.back(); return 'handled'; }
       const h = (location.hash || '#/home').replace(/^#\/?/, '').split('?')[0];
       const top = (h || 'home').split('/')[0];
       if (top === '' || top === 'home') return 'exit';
       if (history.length > 1) { history.back(); return 'handled'; }
-      location.hash = '#/home';
+      /* 돌아갈 기록이 없을 때 해시를 직접 바꾸면 기록이 꼬인다 → 이 칸을 홈으로 바꿔 그린다 */
+      try { history.replaceState({ view: '#/home' }, '', '#/home'); } catch (e) {}
+      render();
       return 'handled';
     } catch (e) { return 'exit'; }
   };
 
   let pendingGo = null;
   window.addEventListener('popstate', () => {
+    /* 2026-12-27 · smd-v2.7.70 — 공유 시트(BDShare)가 스스로 history.back() 으로 닫을 때는 화면을 건드리지 않는다
+       (예전에는 아래에 열려 있던 게시글 시트까지 함께 popSheet 로 닫혔다) */
+    if (window.__bdsPopping) { window.__bdsPopping = false; return; }
     if (sheetHistorySkip > 0) {
       sheetHistorySkip--;
       if (!sheetStack.length && pendingGo) {
@@ -478,6 +490,8 @@
       }
       return;
     }
+    /* 새로고침 등으로 시트가 사라진 채 남은 빈 시트 기록이면 한 칸 더 건너뛴다 */
+    if (history.state && history.state.sheet) { history.back(); return; }
     render();
   });
   document.addEventListener('click', e => {
@@ -6393,7 +6407,21 @@
 
   applyFont();
   bgmSyncBtn();  /* 음악은 앱을 열 때 켜지 않습니다 — 위쪽 ♪ [음악감상] 을 눌렀을 때만 재생 */
-  if (!location.hash) history.replaceState({ view: '#/home' }, '', '#/home');
+  /* 2026-12-27 · smd-v2.7.70 — 대표님 핀셋 지침(#93567) · 부팅 기록 정리
+     · 새로고침(state 에 우리 기록이 남아 있음) → 쌓인 화면 기록 그대로 둔다
+     · 시트(또는 공유 시트)를 연 채 새로고침 → 사라진 시트의 빈 기록 칸을 history.back() 으로 걷어 낸다
+     · 새 부팅 → 첫 칸(base)은 홈. #/bible/… 같은 딥링크 주소로 바로 열었어도 뒤로 한 번이면 홈으로 온다 */
+  (function bootHistory() {
+    try {
+      const cur = history.state;
+      const h = location.hash || '#/home';
+      if (cur && cur.view) { if (cur.view !== h) history.replaceState({ view: h }, '', h); return; }
+      if (cur && (cur.sheet || cur.bdsheet)) { history.back(); return; }
+      const top = (h.replace(/^#\/?/, '').split('?')[0].split('/')[0] || 'home');
+      history.replaceState({ view: '#/home', base: 1 }, '', '#/home');
+      if (top !== 'home') history.pushState({ view: h }, '', h);
+    } catch (e) {}
+  })();
   render();
   /* 처음 쓰는 기기(별명이 아직 없는 기기)면 별명 등록 창을 한 번 띄우고,
      기존 사용자(localStorage에 기록이 있는 기기)에게는 다시 묻지 않습니다. */
