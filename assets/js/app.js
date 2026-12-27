@@ -5359,7 +5359,8 @@
           try {
             const cv = $('#cardCanvas');
             const dataUrl = cv ? cv.toDataURL('image/png') : '';
-            if (dataUrl && window.SMDNative.shareImage(dataUrl.split(',')[1] || '', cardShareText())) return true;
+            /* 2026-12-27 · 사진과 함께 가는 문구에도 앱 주소(카드 링크)를 넣는다 */
+            if (dataUrl && window.SMDNative.shareImage(dataUrl.split(',')[1] || '', cardClipboardText())) return true;
           } catch (e) { /* 아래 브라우저 공유로 */ }
         }
         return false;
