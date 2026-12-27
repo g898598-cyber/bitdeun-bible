@@ -3766,6 +3766,15 @@
     const n = (typeof window !== 'undefined') ? window.AndroidMediaService : null;
     if (!n) return;
     if (ttsNativeMode()) return;   /* vc21: 네이티브 재생 큐 서비스가 알림·세션·포커스를 직접 관리 */
+    /* 2026-12-27 · smd-v2.7.71 — 앱(vc21+, playQueue 있음)에서 절 단위(웹 <audio>) 낭독은 웹 플레이어가 소리를 냅니다.
+       여기서 예전처럼 AndroidMediaService.start() 로 같은 앱의 미디어 서비스에 AUDIOFOCUS_GAIN 을 또 요청하면
+       Android 가 같은 앱 WebView(Chromium) 오디오에 AUDIOFOCUS_LOSS 를 보내 방금 시작한 소리가 곧바로 멈춥니다
+       (상단 카드는 뜨는데 누르면 바로 정지). 네이티브 서비스는 낭독 큐(playQueue) 전용으로만 씁니다. */
+    if (nativeNarrOk()) {
+      if (state === 'none') { try { if (smdNativeOn) n.stop(); } catch (e) {} }
+      smdNativeOn = false; smdNativePaused = false;
+      return;
+    }
     if (state === 'none') {
       try { if (smdNativeOn) n.stop(); } catch (e) {}
       smdNativeOn = false; smdNativePaused = false; return;
