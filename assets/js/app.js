@@ -5793,13 +5793,16 @@
     for (const ch of String(t || '')) n += ch === ' ' ? 0.42 : 1;
     return n;
   }
+  /* 2026-12-27 핀셋 수정: 같은 금박 양장 표지 21권 중 두 줄 제목 9권만.
+     원래 표지와 삽화·저자·장식은 보존하고 제목을 교체한 작은 영역만 표시합니다. */
+  const LIB_COVER_TITLE2 = new Set(["lib-kempis","lib-muller","lib-spurgeon","lib-moody","lib-torrey","lib-ahn","lib-taylor","lib-carey","es-yoon-dongju"]);
   function libCoverHtml(b) {
     if (b.cover) {
-      /* 2026-12-26 금박 아치 양장 표지: 제목·저자가 표지 이미지 안에 이미 조판되어 있어
-         이미지 위에 CSS(BitdeunJua) 제목·부제·시리즈 문구를 겹쳐 얹지 않습니다(중복 텍스트 0).
-         표지 이미지만 단독으로 그립니다. */
+      const title2 = LIB_COVER_TITLE2.has(b.id)
+        ? `<span class="pbc-title2" aria-hidden="true"><img src="assets/images/library/cover-title2/${esc(b.id)}.webp" alt="" loading="lazy" decoding="async"></span>` : '';
       return `<span class="pbc">
         <img class="pbc-img" src="${esc(b.cover)}" alt="${esc(b.title)} 표지" loading="lazy" decoding="async">
+        ${title2}
       </span>`;
     }
     const c = libCatOf(b.cat);
