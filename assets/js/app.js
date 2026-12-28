@@ -2605,7 +2605,9 @@
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     '1ch': { dir: 'assets/audio/1chronicles/', prefix: '1ch_', max: 29, posKey: 'smd.1chPos.v1', label: '역대상', modeLabel: '역대상 낭독 오디오', v: 1 },
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    '2ch': { dir: 'assets/audio/2chronicles/', prefix: '2ch_', max: 36, posKey: 'smd.2chPos.v1', label: '역대하', modeLabel: '역대하 낭독 오디오', v: 1 }
+    '2ch': { dir: 'assets/audio/2chronicles/', prefix: '2ch_', max: 36, posKey: 'smd.2chPos.v1', label: '역대하', modeLabel: '역대하 낭독 오디오', v: 1 },
+    /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    ezr: { dir: 'assets/audio/ezra/', prefix: 'ezr_', max: 10, posKey: 'smd.ezrPos.v1', label: '에스라', modeLabel: '에스라 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
