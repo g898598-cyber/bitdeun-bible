@@ -2595,7 +2595,7 @@
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     rut: { dir: 'assets/audio/ruth/', prefix: 'rut_', max: 4, posKey: 'smd.rutPos.v1', label: '룻기', modeLabel: '룻기 낭독 오디오', v: 1 },
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    1sa: { dir: 'assets/audio/1samuel/', prefix: '1sa_', max: 31, posKey: 'smd.1saPos.v1', label: '사무엘상', modeLabel: '사무엘상 낭독 오디오', v: 1 }
+    '1sa': { dir: 'assets/audio/1samuel/', prefix: '1sa_', max: 31, posKey: 'smd.1saPos.v1', label: '사무엘상', modeLabel: '사무엘상 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
