@@ -2583,7 +2583,9 @@
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     exo: { dir: 'assets/audio/exodus/', prefix: 'exo_', max: 40, posKey: 'smd.exoPos.v1', label: '출애굽기', modeLabel: '출애굽기 낭독 오디오', v: 1 },
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    lev: { dir: 'assets/audio/leviticus/', prefix: 'lev_', max: 27, posKey: 'smd.levPos.v1', label: '레위기', modeLabel: '레위기 낭독 오디오', v: 1 }
+    lev: { dir: 'assets/audio/leviticus/', prefix: 'lev_', max: 27, posKey: 'smd.levPos.v1', label: '레위기', modeLabel: '레위기 낭독 오디오', v: 1 },
+    /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    num: { dir: 'assets/audio/numbers/', prefix: 'num_', max: 36, posKey: 'smd.numPos.v1', label: '민수기', modeLabel: '민수기 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
