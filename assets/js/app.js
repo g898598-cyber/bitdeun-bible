@@ -5795,11 +5795,13 @@
   }
   /* 2026-12-27 핀셋 수정: 같은 금박 양장 표지 21권 중 두 줄 제목 9권만.
      원래 표지와 삽화·저자·장식은 보존하고 제목을 교체한 작은 영역만 표시합니다. */
-  const LIB_COVER_TITLE2 = new Set(["lib-kempis","lib-muller","lib-spurgeon","lib-moody","lib-torrey","lib-ahn","lib-taylor","lib-carey","es-yoon-dongju"]);
+  const LIB_COVER_TITLE2 = {"lib-kempis":"51.3441%","lib-muller":"47.8495%","lib-spurgeon":"58.6022%","lib-moody":"49.4624%","lib-torrey":"51.0753%","lib-ahn":"50.5376%","lib-taylor":"53.2258%","lib-carey":"51.6129%","es-yoon-dongju":"49.4624%"};
   function libCoverHtml(b) {
     if (b.cover) {
-      const title2 = LIB_COVER_TITLE2.has(b.id)
-        ? `<span class="pbc-title2" aria-hidden="true"><img src="assets/images/library/cover-title2/${esc(b.id)}.webp" alt="" loading="lazy" decoding="async"></span>` : '';
+      const titleCut = LIB_COVER_TITLE2[b.id];
+      const titleSrc = `assets/images/library/cover-title2/${esc(b.id)}.webp`;
+      const title2 = titleCut
+        ? `<span class="pbc-title2" style="--title-cut:${titleCut}" aria-hidden="true"><img class="pbc-title2-first" src="${titleSrc}" alt="" loading="lazy" decoding="async"><img class="pbc-title2-second" src="${titleSrc}" alt="" loading="lazy" decoding="async"></span>` : '';
       return `<span class="pbc">
         <img class="pbc-img" src="${esc(b.cover)}" alt="${esc(b.title)} 표지" loading="lazy" decoding="async">
         ${title2}
