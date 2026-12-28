@@ -2611,7 +2611,9 @@
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     neh: { dir: 'assets/audio/nehemiah/', prefix: 'neh_', max: 13, posKey: 'smd.nehPos.v1', label: '느헤미야', modeLabel: '느헤미야 낭독 오디오', v: 1 },
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    est: { dir: 'assets/audio/esther/', prefix: 'est_', max: 10, posKey: 'smd.estPos.v1', label: '에스더', modeLabel: '에스더 낭독 오디오', v: 1 }
+    est: { dir: 'assets/audio/esther/', prefix: 'est_', max: 10, posKey: 'smd.estPos.v1', label: '에스더', modeLabel: '에스더 낭독 오디오', v: 1 },
+    /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    job: { dir: 'assets/audio/job/', prefix: 'job_', max: 42, posKey: 'smd.jobPos.v1', label: '욥기', modeLabel: '욥기 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
