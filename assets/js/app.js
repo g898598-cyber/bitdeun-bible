@@ -2627,7 +2627,13 @@
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     ezk: { dir: 'assets/audio/ezekiel/', prefix: 'ezk_', max: 48, posKey: 'smd.ezkPos.v1', label: '에스겔', modeLabel: '에스겔 낭독 오디오', v: 1 },
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    dan: { dir: 'assets/audio/daniel/', prefix: 'dan_', max: 12, posKey: 'smd.danPos.v1', label: '다니엘', modeLabel: '다니엘 낭독 오디오', v: 1 }
+    dan: { dir: 'assets/audio/daniel/', prefix: 'dan_', max: 12, posKey: 'smd.danPos.v1', label: '다니엘', modeLabel: '다니엘 낭독 오디오', v: 1 },
+    /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    hos: { dir: 'assets/audio/hosea/', prefix: 'hos_', max: 14, posKey: 'smd.hosPos.v1', label: '호세아', modeLabel: '호세아 낭독 오디오', v: 1 },
+    jol: { dir: 'assets/audio/joel/', prefix: 'jol_', max: 3, posKey: 'smd.jolPos.v1', label: '요엘', modeLabel: '요엘 낭독 오디오', v: 1 },
+    amo: { dir: 'assets/audio/amos/', prefix: 'amo_', max: 9, posKey: 'smd.amoPos.v1', label: '아모스', modeLabel: '아모스 낭독 오디오', v: 1 },
+    oba: { dir: 'assets/audio/obadiah/', prefix: 'oba_', max: 1, posKey: 'smd.obaPos.v1', label: '오바댜', modeLabel: '오바댜 낭독 오디오', v: 1 },
+    jon: { dir: 'assets/audio/jonah/', prefix: 'jon_', max: 4, posKey: 'smd.jonPos.v1', label: '요나', modeLabel: '요나 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
