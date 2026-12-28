@@ -2633,7 +2633,15 @@
     jol: { dir: 'assets/audio/joel/', prefix: 'jol_', max: 3, posKey: 'smd.jolPos.v1', label: '요엘', modeLabel: '요엘 낭독 오디오', v: 1 },
     amo: { dir: 'assets/audio/amos/', prefix: 'amo_', max: 9, posKey: 'smd.amoPos.v1', label: '아모스', modeLabel: '아모스 낭독 오디오', v: 1 },
     oba: { dir: 'assets/audio/obadiah/', prefix: 'oba_', max: 1, posKey: 'smd.obaPos.v1', label: '오바댜', modeLabel: '오바댜 낭독 오디오', v: 1 },
-    jon: { dir: 'assets/audio/jonah/', prefix: 'jon_', max: 4, posKey: 'smd.jonPos.v1', label: '요나', modeLabel: '요나 낭독 오디오', v: 1 }
+    jon: { dir: 'assets/audio/jonah/', prefix: 'jon_', max: 4, posKey: 'smd.jonPos.v1', label: '요나', modeLabel: '요나 낭독 오디오', v: 1 },
+    /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    mic: { dir: 'assets/audio/micah/', prefix: 'mic_', max: 7, posKey: 'smd.micPos.v1', label: '미가', modeLabel: '미가 낭독 오디오', v: 1 },
+    nam: { dir: 'assets/audio/nahum/', prefix: 'nam_', max: 3, posKey: 'smd.namPos.v1', label: '나훔', modeLabel: '나훔 낭독 오디오', v: 1 },
+    hab: { dir: 'assets/audio/habakkuk/', prefix: 'hab_', max: 3, posKey: 'smd.habPos.v1', label: '하박국', modeLabel: '하박국 낭독 오디오', v: 1 },
+    zep: { dir: 'assets/audio/zephaniah/', prefix: 'zep_', max: 3, posKey: 'smd.zepPos.v1', label: '스바냐', modeLabel: '스바냐 낭독 오디오', v: 1 },
+    hag: { dir: 'assets/audio/haggai/', prefix: 'hag_', max: 2, posKey: 'smd.hagPos.v1', label: '학개', modeLabel: '학개 낭독 오디오', v: 1 },
+    zec: { dir: 'assets/audio/zechariah/', prefix: 'zec_', max: 14, posKey: 'smd.zecPos.v1', label: '스가랴', modeLabel: '스가랴 낭독 오디오', v: 1 },
+    mal: { dir: 'assets/audio/malachi/', prefix: 'mal_', max: 4, posKey: 'smd.malPos.v1', label: '말라기', modeLabel: '말라기 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
