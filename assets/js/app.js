@@ -2579,7 +2579,9 @@
     mat: { dir: 'assets/audio/matthew/', prefix: 'mat_', max: 28, posKey: 'smd.matPos.v1', label: '마태복음', modeLabel: '마태복음 낭독 오디오' },
     mrk: { dir: 'assets/audio/mark/', prefix: 'mrk_', max: 16, posKey: 'smd.mrkPos.v1', label: '마가복음', modeLabel: '마가복음 낭독 오디오' },
     luk: { dir: 'assets/audio/luke/', prefix: 'luk_', max: 24, posKey: 'smd.lukPos.v1', label: '누가복음', modeLabel: '누가복음 낭독 오디오' },
-    jhn: { dir: 'assets/audio/john/', prefix: 'jhn_', max: 21, posKey: 'smd.jhnPos.v1', label: '요한복음', modeLabel: '요한복음 낭독 오디오' }
+    jhn: { dir: 'assets/audio/john/', prefix: 'jhn_', max: 21, posKey: 'smd.jhnPos.v1', label: '요한복음', modeLabel: '요한복음 낭독 오디오' },
+    /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    exo: { dir: 'assets/audio/exodus/', prefix: 'exo_', max: 40, posKey: 'smd.exoPos.v1', label: '출애굽기', modeLabel: '출애굽기 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
@@ -2590,7 +2592,7 @@
     /* 2026-12-26 · 잠언 31장·시편 150장은 Charon 낭독+BGM 내장본으로 교체 → 캐시 버스팅 (잠언 v=3 · 시편 v=5, 나머지 책은 v=4) */
     if (b === 'pro') return AUDIO_CDN + d.dir + d.prefix + pad(c) + '.mp3?v=3';
     if (b === 'psa') return AUDIO_CDN + d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=5';
-    return AUDIO_CDN + d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=4';
+    return AUDIO_CDN + d.dir + d.prefix + String(c).padStart(3, '0') + '.mp3?v=' + (d.v || 4);
   }
   function dramaPosKey(b) { if (TTS.bsb) return 'smd.bsbPos.v1.' + b; const d = dramaBook(b); return d ? d.posKey : 'smd.proPos.v1'; }
   function dramaPosLoad(b) {
