@@ -2601,7 +2601,9 @@
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     '1ki': { dir: 'assets/audio/1kings/', prefix: '1ki_', max: 22, posKey: 'smd.1kiPos.v1', label: '열왕기상', modeLabel: '열왕기상 낭독 오디오', v: 1 },
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    '2ki': { dir: 'assets/audio/2kings/', prefix: '2ki_', max: 25, posKey: 'smd.2kiPos.v1', label: '열왕기하', modeLabel: '열왕기하 낭독 오디오', v: 1 }
+    '2ki': { dir: 'assets/audio/2kings/', prefix: '2ki_', max: 25, posKey: 'smd.2kiPos.v1', label: '열왕기하', modeLabel: '열왕기하 낭독 오디오', v: 1 },
+    /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    '1ch': { dir: 'assets/audio/1chronicles/', prefix: '1ch_', max: 29, posKey: 'smd.1chPos.v1', label: '역대상', modeLabel: '역대상 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
