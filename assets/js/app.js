@@ -1322,8 +1322,17 @@
         pct: Math.round(read / book.chapters * 1000) / 10 };
     });
     const rank = new Map(BOOKS.map((book, i) => [book.id, i]));
-    const top = rows.filter(row => row.read > 0)
-      .sort((a, b) => b.read - a.read || rank.get(a.b) - rank.get(b.b)).slice(0, 3);
+    /* 2026-12-29 · smd-v2.7.105 — '읽던 성경 3권': 100% 완독한 책은 빼고, 읽는 중(0% < 진도 < 100%)인 책만
+       최근에 읽은 순 → 진도 높은 순으로 최대 3권. (읽던 책이 3권 미만이면 있는 만큼만) */
+    const lastReadOn = {};
+    Object.keys(S.read || {}).forEach(k => {
+      const bk = String(k).split('.')[0];
+      const day = String(S.read[k] || '');
+      if (!lastReadOn[bk] || day > lastReadOn[bk]) lastReadOn[bk] = day;
+    });
+    const top = rows.filter(row => row.read > 0 && row.read < row.total)
+      .sort((a, b) => String(lastReadOn[b.b] || '').localeCompare(String(lastReadOn[a.b] || ''))
+        || b.read / b.total - a.read / a.total || rank.get(a.b) - rank.get(b.b)).slice(0, 3);
     return { total, done, pct: total ? Math.round(done / total * 1000) / 10 : 0, next, top };
   }
   function planRead() {
@@ -1339,6 +1348,7 @@
         <div class="pr-order" aria-label="성경 읽는 순서">
           <button class="chip ${order === 'ot-first' ? 'on' : ''}" type="button" data-act="plan-order" data-order="ot-first" aria-pressed="${order === 'ot-first'}">구약부터</button>
           <button class="chip ${order === 'nt-first' ? 'on' : ''}" type="button" data-act="plan-order" data-order="nt-first" aria-pressed="${order === 'nt-first'}">신약부터</button>
+          <button class="chip pr-chart" type="button" data-act="go" data-go="#/plan/chart" aria-label="통독표 열기">${CHART_GRID_SVG}<span>통독표</span></button>
         </div>
         <p class="pr-sequence">${sequence}</p>
         <div class="pr-next">
@@ -1347,20 +1357,229 @@
         </div>
       </div>
       <div class="card plan-card pr-rank">
-        <h2>가장 많이 읽은 성경 3권</h2>
-        <p class="sub">읽은 장이 자동으로 누적됩니다.</p>
+        <h2>읽던 성경 3권</h2>
+        <p class="sub">${summary.top.length === 3 ? '완독하지 않은 책 중 이어 읽기 좋은 3권입니다.' : '완독하지 않은 책 중 이어 읽을 책입니다.'}</p>
         ${summary.top.length ? summary.top.map((row, i) => `
           <div class="pr-row">
             <div class="pr-row-info">
               <div class="pr-row-head"><b>${i + 1}. ${esc(row.name)}</b><strong>${row.pct}%</strong></div>
-              <div class="progress" role="progressbar" aria-label="${esc(row.name)} 읽은 진도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${row.pct}"><i style="width:${row.pct}%"></i></div>
-              <div class="pr-row-meta"><span>${row.read} / ${row.total}장</span><span>${row.unread === null ? '완독' : `다음 ${row.unread}${row.b === 'psa' ? '편' : '장'}`}</span></div>
+              <div class="progress pr-mid" role="progressbar" aria-label="${esc(row.name)} 읽은 진도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${row.pct}"><i style="width:${row.pct}%"></i></div>
+              <div class="pr-row-meta"><span>${row.read} / ${row.total}장</span><span>다음 ${row.unread}${row.b === 'psa' ? '편' : '장'}</span></div>
             </div>
-            <button class="btn pr-book-link" type="button" data-act="go" data-go="#/bible/${row.b}/${row.unread || 1}">${row.unread === null ? '다시 읽기 ›' : '읽기 ›'}</button>
-          </div>`).join('') : '<p class="pr-empty">성경을 읽기 시작하면 읽은 기록이 여기에 표시됩니다.</p>'}
+            <button class="btn pr-book-link" type="button" data-act="go" data-go="#/bible/${row.b}/${row.unread || 1}">이어 읽기 ›</button>
+          </div>`).join('') : '<p class="pr-empty">아직 읽고 있는 책이 없어요. 성경을 읽기 시작하면 이어 읽을 책이 여기에 표시됩니다.</p>'}
       </div>
       <p class="pr-note">읽은 기록은 날짜와 상관없이 저장됩니다. 별도 체크가 필요 없습니다.</p>
       <button class="btn btn-block pr-prayer" type="button" data-act="go" data-go="#/prayer">오늘 기도하기</button>`;
+  }
+
+  /* ── 통독표 v2 (2026-12-29 · smd-v2.7.105) ─────────────────────────
+     66권 통독 현황을 구약 39권(4×10) / 신약 27권(3×9) 한 화면에(390×844, 스크롤 0).
+     상단 헤더는 ← · 구약 | 신약 · 공유 뿐 — 범례·요약·미리보기 문구는 넣지 않습니다(대표님 지시).
+     칸을 누르면 그 책으로 이어서(다음 읽을 장, 완독·미독은 1장) 열립니다. */
+  const CHART_GRID_SVG = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M3.5 9.2h17M3.5 14.8h17M9.2 3.5v17M14.8 3.5v17"/></svg>';
+  const CHART_BACK_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.2 7.7 12l6.8 6.8"/></svg>';
+  const CHART_SHARE_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.35 10.7l7.3-4.4M8.35 13.3l7.3 4.4"/></svg>';
+  let chartTab = 'ot';   /* 통독표에서 마지막으로 보던 쪽 — 통독표 → 성경 → 뒤로 와도 그대로 */
+  function chartBookStats() {
+    return BOOKS.map(book => {
+      let read = 0, unread = null;
+      for (let c = 1; c <= book.chapters; c++) {
+        if (isRead(book.id, c)) read++;
+        else if (unread === null) unread = c;
+      }
+      const full = book.chapters > 0 && read >= book.chapters;
+      return { b: book.id, name: book.name, testament: book.testament, total: book.chapters, read, unread, full,
+        cls: full ? 'done' : read > 0 ? 'mid' : 'un',
+        pct: full ? 100 : Math.round(read / book.chapters * 100) };
+    });
+  }
+  function chartCellHtml(x) {
+    const len = x.name.length;
+    const nmCls = 'nm' + (len >= 7 ? ' len7' : len === 6 ? ' len6' : len === 5 ? ' len5' : '');
+    const label = x.cls === 'done' ? '완독' : x.pct + '%';
+    const fill = x.cls === 'mid' ? `<i class="tp-fill" style="height:${x.pct}%"></i>` : '';
+    return `<button type="button" class="tp-bk ${x.cls}" data-act="go" data-go="#/bible/${x.b}/${x.unread || 1}" data-name="${esc(x.name)}" data-pct="${x.pct}" aria-label="${esc(x.name)} ${label} · ${x.read}/${x.total}장 열기">${fill}<span class="${nmCls}">${esc(x.name)}</span><span class="pc">${label}</span></button>`;
+  }
+  function pagePlanChart() {
+    const tab = chartTab === 'nt' ? 'nt' : 'ot';
+    const list = chartBookStats().filter(x => x.testament === (tab === 'nt' ? 'new' : 'old'));
+    view.innerHTML = `
+      <div class="tp-wrap">
+        <header class="tp-top">
+          <button class="tp-back" type="button" data-act="chart-back" aria-label="뒤로 가기">${CHART_BACK_SVG}</button>
+          <div class="tp-tabs" role="tablist" aria-label="구약·신약 전환">
+            <button class="tp-tab" type="button" role="tab" data-act="chart-tab" data-tab="ot" aria-selected="${tab === 'ot'}">구약</button>
+            <button class="tp-tab" type="button" role="tab" data-act="chart-tab" data-tab="nt" aria-selected="${tab === 'nt'}">신약</button>
+          </div>
+          <button class="tp-share" type="button" data-act="chart-share" aria-label="통독표 공유하기">${CHART_SHARE_SVG}<span>공유</span></button>
+        </header>
+        <div class="tp-main">
+          <div class="tp-grid${tab === 'nt' ? ' nt' : ''}" aria-label="${tab === 'nt' ? '신약' : '구약'} 통독표">${list.map(chartCellHtml).join('')}</div>
+        </div>
+      </div>`;
+  }
+
+  /* 통독표 공유 — 앱의 기존 공유 시트(BDShare)에 통독표 그림(캔버스) + 앱 주소 1개를 실어 보냅니다 */
+  function chartRoundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+  function chartShareCanvas(tab) {
+    const list = chartBookStats().filter(x => x.testament === (tab === 'nt' ? 'new' : 'old'));
+    const cols = tab === 'nt' ? 3 : 4;
+    const rows = Math.ceil(list.length / cols);
+    const W = 720, PAD = 26, GAP = 12, HEAD = 78, FOOT = 44;
+    const cw = (W - PAD * 2 - GAP * (cols - 1)) / cols;
+    const ch = tab === 'nt' ? 74 : 62;
+    const gridH = rows * ch + (rows - 1) * GAP;
+    const H = Math.round(PAD + HEAD + gridH + FOOT + 10);
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    ctx.fillStyle = '#FAF9F6'; ctx.fillRect(0, 0, W, H);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#2B231C'; ctx.font = `800 27px ${FONT}`;
+    ctx.fillText('빛든말씀 통독표', PAD, PAD + 30);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = '#8C5B12'; ctx.font = `800 18px ${FONT}`;
+    ctx.fillText(tab === 'nt' ? '신약 27권' : '구약 39권', W - PAD, PAD + 29);
+    const y0 = PAD + HEAD;
+    const nmBase = tab === 'nt' ? 30 : 25, pctFont = tab === 'nt' ? 15 : 13, pillH = tab === 'nt' ? 24 : 20;
+    list.forEach((x, i) => {
+      const cx = PAD + (i % cols) * (cw + GAP);
+      const cy = y0 + Math.floor(i / cols) * (ch + GAP);
+      const done = x.cls === 'done', mid = x.cls === 'mid';
+      chartRoundRect(ctx, cx, cy, cw, ch, 14);
+      if (done) {
+        const g = ctx.createLinearGradient(cx, cy, cx + cw, cy + ch);
+        g.addColorStop(0, '#D9AE61'); g.addColorStop(1, '#B0781F');
+        ctx.fillStyle = g; ctx.fill();
+        ctx.strokeStyle = '#9A691B';
+      } else {
+        ctx.fillStyle = '#FFFDF8'; ctx.fill();
+        if (mid) {
+          ctx.save(); chartRoundRect(ctx, cx + 1, cy + 1, cw - 2, ch - 2, 13); ctx.clip();
+          const fh = (ch - 2) * x.pct / 100;
+          const fg = ctx.createLinearGradient(0, cy + ch - fh, 0, cy + ch);
+          fg.addColorStop(0, '#D3E5C2'); fg.addColorStop(1, '#BFD7AA');
+          ctx.fillStyle = fg; ctx.fillRect(cx, cy + ch - 1 - fh, cw, fh);
+          ctx.fillStyle = '#86AC76'; ctx.fillRect(cx, cy + ch - 1 - fh - 2, cw, 2);
+          ctx.restore();
+        }
+        ctx.strokeStyle = mid ? '#C3D6B2' : '#EFE1CC';
+      }
+      ctx.lineWidth = 1.5; ctx.stroke();
+      /* 책 이름 — 칸 너비에 맞게 크기를 줄여 잘림 0 */
+      let nmSize = nmBase;
+      ctx.font = `800 ${nmSize}px ${FONT}`;
+      while (ctx.measureText(x.name).width > cw - 14 && nmSize > 12) { nmSize -= 1; ctx.font = `800 ${nmSize}px ${FONT}`; }
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      const tw = ctx.measureText(x.name).width;
+      const nmH = Math.round(nmSize * 1.15);
+      const pH = done || mid ? pillH : Math.round(pctFont * 1.25);
+      const top = cy + (ch - (nmH + 4 + pH)) / 2;
+      const nmY = top + nmH / 2;
+      if (mid) {
+        chartRoundRect(ctx, cx + cw / 2 - tw / 2 - 6, nmY - nmH / 2, tw + 12, nmH, 7);
+        ctx.fillStyle = '#FFFDF8'; ctx.fill();
+      }
+      ctx.fillStyle = done ? '#FFFFFF' : '#2B231C';
+      ctx.fillText(x.name, cx + cw / 2, nmY + 0.5);
+      const py = top + nmH + 4 + pH / 2;
+      const label = done ? '완독' : x.pct + '%';
+      ctx.font = `${done || mid ? 900 : 800} ${pctFont}px ${FONT}`;
+      const lw = ctx.measureText(label).width;
+      if (done) {
+        chartRoundRect(ctx, cx + cw / 2 - lw / 2 - 8, py - pH / 2, lw + 16, pH, pH / 2);
+        ctx.fillStyle = 'rgba(255,246,222,.26)'; ctx.fill();
+        ctx.fillStyle = '#FFF6DE';
+      } else if (mid) {
+        chartRoundRect(ctx, cx + cw / 2 - lw / 2 - 8, py - pH / 2, lw + 16, pH, pH / 2);
+        ctx.fillStyle = '#FFFDF8'; ctx.fill();
+        ctx.strokeStyle = '#A9C398'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.fillStyle = '#2B5030';
+      } else {
+        ctx.fillStyle = '#B5A795';
+      }
+      ctx.fillText(label, cx + cw / 2, py + 0.5);
+    });
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#8B8175'; ctx.font = `700 15px ${FONT}`;
+    ctx.fillText('빛든말씀 · 말씀과 기도의 집', W / 2, y0 + gridH + FOOT / 2 + 2);
+    return cv;
+  }
+  function chartShareFile(tab) {
+    const name = `빛든말씀-통독표-${todayKey()}.png`;
+    const ready = (document.fonts && document.fonts.ready) ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+    return ready.then(() => new Promise(resolve => {
+      try {
+        const cv = chartShareCanvas(tab);
+        if (cv.toBlob) cv.toBlob(b => resolve(b || null), 'image/png');
+        else { const du = cv.toDataURL('image/png'); resolve(du ? du : null); }
+      } catch (e) { resolve(null); }
+    })).then(blob => {
+      if (!blob) return null;
+      if (typeof blob === 'string') {
+        const bin = atob(blob.split(',')[1] || '');
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        blob = new Blob([arr], { type: 'image/png' });
+      }
+      try { return new File([blob], name, { type: 'image/png' }); }
+      catch (e) { try { blob.name = name; } catch (e2) {} return blob; }
+    });
+  }
+  function openChartShare() {
+    const tab = chartTab === 'nt' ? 'nt' : 'ot';
+    const sum = planReadingSummary(planReadingOrder());
+    const num = n => n.toLocaleString('ko-KR');
+    const imgName = `빛든말씀-통독표-${todayKey()}.png`;
+    const text = `빛든말씀 통독표 · 누적 ${num(sum.done)} / ${num(sum.total)}장 (${sum.pct}%)\n${APP_URL}`;
+    let fileP = null;
+    const getChartFile = () => { if (!fileP) fileP = chartShareFile(tab); return fileP; };
+    if (!window.BDShare) { copyText(text).then(ok => toast(ok ? '통독표 문구와 주소를 복사했어요' : '복사하지 못했어요', 2800)); return; }
+    window.BDShare.open({
+      title: '통독표 공유하기',
+      sub: `누적 ${num(sum.done)} / ${num(sum.total)}장 · ${sum.pct}% — 보내는 방법을 골라 주세요`,
+      accent: '#8C5B12',
+      link: APP_URL,
+      card: {
+        title: '빛든말씀 통독표',
+        description: `성경 66권 통독 현황 · 누적 ${num(sum.done)} / ${num(sum.total)}장 (${sum.pct}%)`,
+        link: APP_URL,
+        buttonTitle: '통독표 보기',
+        imageUrl: `${APP_URL}assets/images/og-share.png?v=20261222`
+      },
+      getFile: getChartFile,
+      saveName: imgName,
+      onSave: (file) => {
+        if (!(window.SMDNative && typeof window.SMDNative.saveImage === 'function')) return false;
+        try {
+          const fr = new FileReader();
+          fr.onload = () => {
+            try {
+              const ok = window.SMDNative.saveImage(String(fr.result || '').split(',')[1] || '', imgName);
+              toast(ok ? '통독표를 사진첩에 저장했습니다' : '저장하지 못했습니다');
+            } catch (e) { toast('저장하지 못했습니다'); }
+          };
+          fr.readAsDataURL(file);
+          return true;
+        } catch (e) { return false; }
+      },
+      photoLabel: '사진으로 보내기',
+      photoSub: '휴대폰 공유창(카톡·문자·인스타)에 통독표 사진으로 보내요',
+      photoTitle: '빛든말씀 통독표',
+      photoText: text,
+      toast: toast
+    });
   }
 
   /* ── 기도 · 신앙 달력 (2026-12-23 기도 달력 → 신앙 달력) ── */
@@ -5054,6 +5273,20 @@
         S.plan.order = d.order; saveNow(); render();
         break;
       }
+      /* 2026-12-29 · smd-v2.7.105 — 통독표 화면: 구약|신약 전환 · 뒤로 · 공유 */
+      case 'chart-tab': {
+        if (d.tab !== 'ot' && d.tab !== 'nt') break;
+        if (chartTab === d.tab) break;
+        chartTab = d.tab;
+        pagePlanChart();
+        break;
+      }
+      case 'chart-back': {
+        if (history.length > 1) { history.back(); break; }
+        go('#/plan');
+        break;
+      }
+      case 'chart-share': openChartShare(); break;
       case 'plan-type': S.plan.type = d.type; S.plan.start = todayKey(); save(); render(); toast('통독 계획을 바꾸었습니다'); break;
       case 'plan-start': S.plan.start = todayKey(); save(); render(); toast('오늘부터 다시 시작합니다'); break;
       case 'read-toggle': {
@@ -6437,6 +6670,10 @@
     document.body.classList.toggle('reading', key === 'bible');
     document.body.classList.toggle('lib-reading', key === 'library');
     document.body.classList.toggle('lib-reader', key === 'library' && r.p[2] === 'read');
+    /* 2026-12-29 · smd-v2.7.105 — 통독표(#/plan/chart)는 앱 머리·발을 덮는 한 화면, 통독 탭(#/plan)은 v2 간격 */
+    const planChart = key === 'plan' && r.p[1] === 'chart';
+    document.body.classList.toggle('chart-open', planChart);
+    document.body.classList.toggle('plan-v2', key === 'plan' && !planChart && (r.q.get('t') || 'read') === 'read');
     if (key !== 'home' && typeof stopHomeBookRoll === 'function') stopHomeBookRoll();
     try {
       if (key === 'home' || !key) {
@@ -6444,11 +6681,15 @@
         view.innerHTML = `<div class="empty">말씀을 준비하고 있습니다…</div>`;
       } else if (key === 'bible') pageBible(r);
       else if (key === 'plan') {
-        ensureStatic().then(() => {
-          if (!MOODS) return;
-          pagePlan(r);
-        });
-        view.innerHTML = `<div class="empty">불러오는 중…</div>`;
+        if (r.p[1] === 'chart') {
+          pagePlanChart();
+        } else {
+          ensureStatic().then(() => {
+            if (!MOODS) return;
+            pagePlan(r);
+          });
+          view.innerHTML = `<div class="empty">불러오는 중…</div>`;
+        }
       } else if (key === 'prayer') pagePrayer();
       else if (key === 'mission') pageMission(r);
       else if (key === 'praise') pagePraise();
