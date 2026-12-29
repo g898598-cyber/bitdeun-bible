@@ -6311,6 +6311,30 @@
 
   /* 어린이도서 맛보기 화면 — 책을 누르면 앱 안에서 먼저 줄거리를 읽고,
      맨 아래 버튼 하나로 전체 그림책·오디오북 소개 페이지(리틀리)에 이어집니다. */
+  /* 도서 상세에만 적용: 선택한 소개·배경·목차만 표시. 기존 본문·읽기·재생 동작 보존. */
+  function libDetailTabBar(labels) {
+    return `<div class="lib-detail-tabbar" role="tablist" aria-label="도서 정보">${labels.map((label,i) => `<button type="button" role="tab" id="lib-detail-tab-${i}" aria-controls="lib-detail-panel-${i}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}" data-lib-detail-tab="${i}">${esc(label)}</button>`).join('')}</div>`;
+  }
+  function bindLibDetailTabs() {
+    const root = view.querySelector('.lib-detail-compact');
+    if (!root) return;
+    const tabs = Array.from(root.querySelectorAll('[data-lib-detail-tab]'));
+    const panels = Array.from(root.querySelectorAll('[data-lib-detail-panel]'));
+    function select(i, focus) {
+      if (!tabs[i]) return;
+      tabs.forEach((t,j) => { t.setAttribute('aria-selected', String(i === j)); t.tabIndex = i === j ? 0 : -1; });
+      panels.forEach(p => { p.hidden = Number(p.dataset.libDetailPanel) !== i; });
+      if (focus) tabs[i].focus();
+    }
+    tabs.forEach((t,i) => {
+      t.addEventListener('click', () => select(i, false));
+      t.addEventListener('keydown', e => {
+        const j = e.key === 'ArrowRight' ? (i+1)%tabs.length : e.key === 'ArrowLeft' ? (i+tabs.length-1)%tabs.length : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length-1 : -1;
+        if (j >= 0) { e.preventDefault(); select(j, true); }
+      });
+    });
+  }
+
   function pageLibraryKids(r, vol) {
     const b = kidsBooks().find(x => x.vol === vol);
     if (!b) { go('#/library?cat=kids'); return; }
@@ -6320,7 +6344,7 @@
         <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
         <span class="lib-dcrumb">도서관 · 🧸 어린이도서</span>
       </div>
-      <div class="lib-detail kid-pv">
+      <div class="lib-detail kid-pv lib-detail-compact">
         <div class="kid-pv-hero">
           <span class="kid-pv-cv"><img src="${esc(b.cover)}" alt="성경 이야기 ${b.vol}권 ${esc(b.title)} 표지"></span>
           <div class="kid-pv-info">
@@ -6328,25 +6352,28 @@
             <h1>${esc(b.title)}</h1>
             ${pv.ref ? `<p class="kid-pv-ref">📖 ${esc(pv.ref)}</p>` : ''}
             ${b.desc ? `<p class="kid-pv-lead">${esc(b.desc)}</p>` : ''}
+            <div class="lib-kid-action"><a class="btn btn-primary kid-pv-btn" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">그림책 · 오디오북 <i>›</i></a></div>
           </div>
         </div>
+        ${libDetailTabBar(['이 책에 대하여','한 줄 메시지','등장인물'])}
+        <div class="lib-detail-panel" id="lib-detail-panel-0" role="tabpanel" aria-labelledby="lib-detail-tab-0" data-lib-detail-panel="0">
         <section class="card lib-sec kid-pv-syn">
-          <h2>맛보기 이야기</h2>
           <p>${esc(pv.syn)}</p>
         </section>
-        <section class="card lib-sec kid-pv-msg">
-          <h2>이 책의 한 줄 메시지</h2>
-          <p>${esc(pv.msg)}</p>
-        </section>
-        <section class="card lib-sec kid-pv-chars">
-          <h2>함께 만나는 친구들</h2>
-          <p>${esc(pv.chars)}</p>
-        </section>
-        <div class="kid-pv-cta">
-          <a class="btn btn-primary btn-block kid-pv-btn" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">전체 그림책 · 오디오북 만나보기 <i>›</i></a>
           <p class="kid-pv-note">버튼을 누르면 빛든강 소개 페이지가 새 창으로 열립니다</p>
         </div>
+        <div class="lib-detail-panel" id="lib-detail-panel-1" role="tabpanel" aria-labelledby="lib-detail-tab-1" data-lib-detail-panel="1" hidden>
+        <section class="card lib-sec kid-pv-msg">
+          <p>${esc(pv.msg)}</p>
+        </section>
+        </div>
+        <div class="lib-detail-panel" id="lib-detail-panel-2" role="tabpanel" aria-labelledby="lib-detail-tab-2" data-lib-detail-panel="2" hidden>
+        <section class="card lib-sec kid-pv-chars">
+          <p>${esc(pv.chars)}</p>
+        </section>
+        </div>
       </div>`;
+    bindLibDetailTabs();
   }
 
   function pageLibraryDetail(r, id) {
@@ -6359,7 +6386,7 @@
         <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
         <span class="lib-dcrumb">도서관 · ${c.emoji} ${esc(c.label)}</span>
       </div>
-      <div class="lib-detail">
+      <div class="lib-detail lib-detail-compact">
         <div class="lib-dwrap">
           <span class="lib-dcv">${libCoverHtml(b)}</span>
           <div class="lib-dinfo">
@@ -6368,35 +6395,41 @@
             <p class="lib-dau">${esc(b.author)}</p>
             <p class="lib-dera">${esc(b.era)}</p>
             <div class="lib-dacts">
-              <button class="btn btn-primary" type="button" data-act="go" data-go="#/library/${esc(b.id)}/read">▶ 읽기 시작</button>
-              <button class="btn" type="button" data-act="lib-audio">🎧 오디오북 듣기</button>
+              <button class="btn btn-primary" type="button" data-act="go" data-go="#/library/${esc(b.id)}/read">▶ 읽기</button>
+              <button class="btn" type="button" data-act="lib-audio">🎧 오디오북</button>
             </div>
           </div>
         </div>
-        ${b.art ? `<figure class="lib-art"><img src="${esc(b.art)}" alt="${esc(b.title)} 삽화" loading="lazy" decoding="async"></figure>` : ''}
+        ${libDetailTabBar(['이 책에 대하여','시대적 배경','목차'])}
+        <div class="lib-detail-panel" id="lib-detail-panel-0" role="tabpanel" aria-labelledby="lib-detail-tab-0" data-lib-detail-panel="0">
         <section class="card lib-sec">
-          <h2>이 책에 대하여</h2>
           <p>${esc(th.sum)}</p>
           ${th.points.length ? `<ul class="lib-pts">${th.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}
           ${b.quote ? `<blockquote class="lib-quote"><p>“${esc(b.quote.text)}”</p><cite>— ${esc(b.quote.src)}</cite></blockquote>` : ''}
         </section>
-        ${b.eraNote ? `<section class="card lib-sec"><h2>시대적 배경</h2><p>${esc(b.eraNote)}</p></section>` : ''}
         ${b.faithNote ? `<section class="card lib-sec lib-faith"><h2>✝ 믿음의 발자취</h2><p>${esc(b.faithNote)}</p></section>` : ''}
-        <section class="card lib-sec">
-          <h2>수록된 장</h2>
-          <ol class="lib-toc">
-            ${b.pages.map((pg, i) => `<li><button type="button" data-act="go" data-go="#/library/${esc(b.id)}/read?p=${i + 1}" data-audiojump="${i}"><i>${i + 1}</i><span>${esc(pg.h)}</span></button></li>`).join('')}
-          </ol>
-        </section>
         ${(b.chars && b.chars.length) ? `<section class="card lib-sec"><h2>주요 인물 <small>${b.chars.length}명</small></h2><ul class="lib-chars">${b.chars.map(x => `<li><b>${esc(x.n)}</b><span>${esc(x.d)}</span></li>`).join('')}</ul></section>` : ''}
         ${(b.words && b.words.length) ? `<section class="card lib-sec"><h2>알아 두면 좋은 말</h2><ul class="lib-words">${b.words.map(w => `<li><b>${esc(w.w)}</b> ${esc(w.m)}</li>`).join('')}</ul></section>` : ''}
+        ${b.art ? `<figure class="lib-art"><img src="${esc(b.art)}" alt="${esc(b.title)} 삽화" loading="lazy" decoding="async"></figure>` : ''}
+        </div>
+        <div class="lib-detail-panel" id="lib-detail-panel-1" role="tabpanel" aria-labelledby="lib-detail-tab-1" data-lib-detail-panel="1" hidden>
+        <section class="card lib-sec"><p>${esc(b.eraNote || b.era || '별도 시대적 배경 설명이 없습니다.')}</p></section>
         <section class="card lib-sec lib-src">
           <h2>저작권 · 출처</h2>
           <p><b>원작</b> ${esc(b.orig || '')}</p>
           <p><b>저작권</b> ${esc(b.pd || '')}</p>
           <p><b>수록</b> ${esc(b.src || '')}</p>
         </section>
+        </div>
+        <div class="lib-detail-panel" id="lib-detail-panel-2" role="tabpanel" aria-labelledby="lib-detail-tab-2" data-lib-detail-panel="2" hidden>
+        <section class="card lib-sec">
+          <ol class="lib-toc">
+            ${b.pages.map((pg, i) => `<li><button type="button" data-act="go" data-go="#/library/${esc(b.id)}/read?p=${i + 1}" data-audiojump="${i}"><i>${i + 1}</i><span>${esc(pg.h)}</span></button></li>`).join('')}
+          </ol>
+        </section>
+        </div>
       </div>`;
+    bindLibDetailTabs();
   }
 
   function pageLibraryRead(r, id) {
