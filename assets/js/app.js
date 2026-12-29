@@ -5442,7 +5442,8 @@
         if (rr.p[2] === 'read') { const pg = parseInt(rr.q.get('p'), 10); if (pg >= 1) p0 = Math.min(b.pages.length - 1, pg - 1); }
         /* 2026-12-27 · smd-v2.7.69 — 1탭이면 곧바로 삽화(읽기) 페이지로 들어가 그 자리에서 바로 읽어 줍니다(도서관 전 권 공통).
            화면 전환(go→render)과 play() 를 같은 탭 안에서 동기로 마쳐야 자동재생 차단에 걸리지 않습니다. */
-        if (rr.p[2] !== 'read') go(`#/library/${b.id}/read?p=${p0 + 1}`);
+        /* 2026-12-29 · smd-v2.7.107 — MP3 오디오북(b.audio · 『천로역정』)은 읽기 화면으로 넘기지 않고 그 자리에서 바로 재생합니다 */
+        if (!b.audio && rr.p[2] !== 'read') go(`#/library/${b.id}/read?p=${p0 + 1}`);
         libAudioStart(b, p0);
         break;
       }
@@ -6403,7 +6404,9 @@
      · 앱 전체(body)에 <audio id="libAudio"> 하나만 두고, 다른 탭·다른 방으로 옮겨도 계속 재생합니다.
      · 첫 탭 안에서(사용자 제스처 안에서 동기적으로) 곧바로 play() — 1탭 즉시 재생.
      · 낭독처럼 구글 한국어 음성 조각(≤170자)을 이어 붙여 재생하고, 실패하면 서비스워커 프록시로 한 번 더 시도합니다. */
-  const LIB_AUDIO = { b: null, page: 0, segs: [], si: 0, playing: false, el: null, proxyTried: false, failN: 0 };
+  /* 2026-12-29 · smd-v2.7.107 — b.audio(단일 MP3 오디오북)가 있으면 글자 TTS 대신 그 파일을 재생합니다.
+     지금은 『천로역정』(lib-pilgrim) 한 권만 해당하며 chapters 로 장 이동(⏮⏭)을 합니다. */
+  const LIB_AUDIO = { b: null, page: 0, segs: [], si: 0, playing: false, el: null, proxyTried: false, failN: 0, file: false, chIdx: 0 };
   function libAudioEl() {
     let a = document.getElementById('libAudio');
     if (!a) {
@@ -6413,8 +6416,8 @@
       a.setAttribute('playsinline', '');
       a.style.display = 'none';
       /* 2026-12-27 · smd-v2.7.69 — 알림창·잠금화면 미디어 카드(삼성 상단 미디어 플레이어) 진행바 */
-      a.addEventListener('loadedmetadata', () => { if (LIB_AUDIO.b) libAudioMediaPos(); });
-      a.addEventListener('timeupdate', () => { if (LIB_AUDIO.playing) libAudioMediaPos(); });
+      a.addEventListener('loadedmetadata', () => { if (LIB_AUDIO.b) { libAudioMediaPos(); if (LIB_AUDIO.file) libAudioFileTick(); } });
+      a.addEventListener('timeupdate', () => { if (LIB_AUDIO.playing) { libAudioMediaPos(); if (LIB_AUDIO.file) libAudioFileTick(); } });
       document.body.appendChild(a);
     }
     LIB_AUDIO.el = a;
@@ -6465,8 +6468,8 @@
     try {
       libAudioMediaBind();
       const b = LIB_AUDIO.b;
-      const seg = LIB_AUDIO.segs[LIB_AUDIO.si] || { p: LIB_AUDIO.page };
-      const h = (b.pages[seg.p] && b.pages[seg.p].h) || '';
+      const ci = LIB_AUDIO.file ? libAudioFileChapter() : (LIB_AUDIO.segs[LIB_AUDIO.si] || { p: LIB_AUDIO.page }).p;
+      const h = (b.pages[ci] && b.pages[ci].h) || '';
       const title = `${b.title} · ${h}`;
       const cur = navigator.mediaSession.metadata;
       if (!cur || cur.title !== title) {
@@ -6497,12 +6500,31 @@
     }
     return out;
   }
+  /* 2026-12-29 · smd-v2.7.107 — MP3 오디오북(파일 모드): 지금 재생 위치가 몇 장인지 chapters 로 계산합니다 */
+  function libAudioFileChapter() {
+    const a = LIB_AUDIO; if (!a.b || !a.b.audio) return 0;
+    const el = a.el || document.getElementById('libAudio');
+    const t = el && isFinite(el.currentTime) ? el.currentTime : 0;
+    const ch = a.b.audio.chapters || [];
+    let i = 0;
+    for (let k = 0; k < ch.length; k++) if (t + 0.3 >= ch[k]) i = k;
+    return Math.min(Math.max(0, i), Math.max(0, a.b.pages.length - 1));
+  }
+  function libAudioNowLabel() {
+    const a = LIB_AUDIO; if (!a.b) return '';
+    const idx = a.file ? libAudioFileChapter() : (a.segs[a.si] || { p: a.page }).p;
+    const h = (a.b.pages[idx] && a.b.pages[idx].h) || '';
+    return `${h} · ${idx + 1}/${a.b.pages.length}장`;
+  }
+  function libAudioFileTick() {
+    const a = LIB_AUDIO; if (!a.file || !a.b) return;
+    const ci = libAudioFileChapter();
+    if (ci !== a.chIdx) { a.chIdx = ci; libAudioBarSync(); libAudioMediaSync(a.playing ? 'playing' : 'paused'); }
+  }
   function libAudioBarHtml() {
     const a = LIB_AUDIO; if (!a.b) return '';
-    const seg = a.segs[a.si] || { p: a.page };
-    const h = (a.b.pages[seg.p] && a.b.pages[seg.p].h) || '';
     return `<div class="la-bar" id="laBar" role="group" aria-label="도서관 오디오북">
-      <div class="la-info"><b>${esc(a.b.title)}</b><small id="laNow">${esc(h)} · ${seg.p + 1}/${a.b.pages.length}장</small></div>
+      <div class="la-info"><b>${esc(a.b.title)}</b><small id="laNow">${esc(libAudioNowLabel())}</small></div>
       <div class="la-ctrls">
         <button type="button" class="la-btn" data-act="la-page" data-d="-1" aria-label="이전 장">⏮</button>
         <button type="button" class="la-btn la-play" id="laPlay" data-act="la-toggle" aria-label="일시정지">${a.playing ? '❚❚' : '▶'}</button>
@@ -6516,9 +6538,7 @@
     let bar = document.getElementById('laBar');
     if (!a.b) { if (bar) bar.remove(); document.body.classList.remove('with-la'); return; }
     if (!bar) { const w = document.createElement('div'); w.innerHTML = libAudioBarHtml(); document.body.appendChild(w.firstElementChild); bar = document.getElementById('laBar'); }
-    const seg = a.segs[a.si] || { p: a.page };
-    const h = (a.b.pages[seg.p] && a.b.pages[seg.p].h) || '';
-    const now = document.getElementById('laNow'); if (now) now.textContent = `${h} · ${seg.p + 1}/${a.b.pages.length}장`;
+    const now = document.getElementById('laNow'); if (now) now.textContent = libAudioNowLabel();
     const btn = document.getElementById('laPlay');
     if (btn) { btn.textContent = a.playing ? '❚❚' : '▶'; btn.setAttribute('aria-label', a.playing ? '일시정지' : '이어 듣기'); }
     document.body.classList.add('with-la');
@@ -6567,10 +6587,59 @@
     libAudioBarSync();
     libAudioMediaSync('playing');
   }
+  /* 2026-12-29 · smd-v2.7.107 — MP3 오디오북(파일 모드) 재생: R2 Worker 프록시의 단일 MP3를 <audio> 하나로 재생합니다 */
+  function libAudioFilePlay() {
+    const a = LIB_AUDIO; if (!a.b || !a.b.audio) return;
+    const el = libAudioEl();
+    const tk = a.segTk = (a.segTk || 0) + 1;
+    a.chIdx = libAudioFileChapter();
+    el.referrerPolicy = 'origin';   /* R2 Worker 프록시에 Referer(origin) 전송 */
+    try { el.crossOrigin = 'anonymous'; } catch (e) {}   /* Chromium 은 <audio> referrerpolicy 를 무시해 Origin 헤더로 통과 */
+    try { delete el.dataset.corsFallback; } catch (e) {}
+    try { el.onended = null; el.onerror = null; } catch (e) {}
+    el.src = AUDIO_CDN + a.b.audio.src + '?v=' + (a.b.audio.v || 1);
+    try { el.playbackRate = 1; } catch (e) {}
+    el.onended = () => {
+      if (tk !== a.segTk || !a.file || !a.b) return;
+      a.playing = false;
+      libAudioBarSync();
+      libAudioMediaSync('paused');
+    };
+    el.onerror = () => {
+      if (tk !== a.segTk || !a.playing) return;
+      /* CORS 미디어를 막는 브라우저면 crossorigin 없이 한 번 더 시도(Worker <audio> 미디어 예외) */
+      if (el.crossOrigin && !el.dataset.corsFallback) {
+        el.dataset.corsFallback = '1';
+        try { el.removeAttribute('crossorigin'); } catch (e) {}
+        el.src = AUDIO_CDN + a.b.audio.src + '?v=' + (a.b.audio.v || 1);
+        try { const p = el.play(); if (p && p.catch) p.catch(() => {}); } catch (e) {}
+        return;
+      }
+      a.playing = false; libAudioBarSync();
+      toast('오디오북을 불러오지 못했어요 · 연결을 확인해 주세요', 3200);
+    };
+    let pr = null;
+    try { pr = el.play(); } catch (e) { a.playing = false; libAudioBarSync(); toast('재생을 시작하지 못했어요', 2600); return; }
+    if (pr && pr.catch) pr.catch((e) => {
+      if (tk !== a.segTk || !a.playing) return;
+      if (e && e.name === 'AbortError') return;
+      a.playing = false; libAudioBarSync(); toast('재생(▶)을 한 번 눌러 이어서 들을 수 있습니다', 3000);
+    });
+    libAudioBarSync();
+    libAudioMediaSync('playing');
+  }
   function libAudioStart(b, page) {
     const a = LIB_AUDIO;
     if (a.b && a.b.id === b.id && a.playing) { libAudioBarSync(); return; }
     if (TTS.playing) { try { ttsStop(false, true); } catch (e) {} }
+    /* 2026-12-29 · smd-v2.7.107 — b.audio 가 있으면 단일 MP3 오디오북으로 재생(『천로역정』) */
+    if (b.audio) {
+      if (a.b && a.b.id === b.id && a.file) { libAudioToggle(); return; }
+      a.file = true; a.b = b; a.page = 0; a.si = 0; a.playing = true; a.failN = 0; a.segs = []; a.chIdx = 0;
+      libAudioFilePlay();
+      return;
+    }
+    a.file = false;
     a.b = b; a.page = page || 0; a.si = 0; a.playing = true; a.failN = 0;
     a.segs = libAudioSegs(b, a.page);
     if (!a.segs.length) { toast('이 책에는 읽을 글이 없어요', 2400); a.b = null; return; }
@@ -6581,6 +6650,15 @@
     const el = libAudioEl();
     if (a.playing) { a.playing = false; try { el.pause(); } catch (e) {} libAudioBarSync(); libAudioMediaSync('paused'); return; }
     a.playing = true;
+    if (a.file) {
+      if (el.ended) { try { el.currentTime = (a.b.audio.chapters && a.b.audio.chapters[0]) || 0; } catch (e) {} }
+      let pr = null;
+      try { pr = el.play(); } catch (e) { a.playing = false; libAudioBarSync(); return; }
+      if (pr && pr.catch) pr.catch((e) => { if (e && e.name === 'AbortError') return; a.playing = false; libAudioBarSync(); toast('재생(▶)을 한 번 눌러 이어서 들을 수 있습니다', 3000); });
+      libAudioBarSync();
+      libAudioMediaSync('playing');
+      return;
+    }
     if (el.src && el.currentTime > 0 && !el.ended) {
       try { const p = el.play(); if (p && p.catch) p.catch(() => { libAudioSegPlay(); }); } catch (e) { libAudioSegPlay(); }
       libAudioBarSync();
@@ -6589,6 +6667,20 @@
   }
   function libAudioPage(dir) {
     const a = LIB_AUDIO; if (!a.b) return;
+    if (a.file) {
+      /* MP3 오디오북: ⏮⏭ = 이전 장 / 다음 장 시작 지점으로 이동 */
+      const cur = libAudioFileChapter();
+      const np = Math.max(0, Math.min(a.b.pages.length - 1, cur + dir));
+      const ch = (a.b.audio && a.b.audio.chapters) || [];
+      if (np !== cur) {
+        const el = libAudioEl();
+        try { el.currentTime = ch[np] || 0; } catch (e) {}
+        a.chIdx = np;
+      }
+      libAudioBarSync();
+      libAudioMediaSync(a.playing ? 'playing' : 'paused');
+      return;
+    }
     const seg = a.segs[a.si] || { p: a.page };
     const np = Math.max(0, Math.min(a.b.pages.length - 1, seg.p + dir));
     let idx = a.segs.findIndex(x => x.p >= np);
@@ -6604,7 +6696,7 @@
       const el = a.el || document.getElementById('libAudio');
       if (el) { el.onended = null; el.onerror = null; el.pause(); el.removeAttribute('src'); el.load(); }
     } catch (e) {}
-    a.b = null; a.segs = []; a.si = 0;
+    a.b = null; a.segs = []; a.si = 0; a.file = false; a.chIdx = 0;
     const bar = document.getElementById('laBar'); if (bar) bar.remove();
     document.body.classList.remove('with-la');
     libAudioMediaClear();

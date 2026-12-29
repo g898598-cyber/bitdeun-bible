@@ -4,6 +4,10 @@
 window.SMD_LIBRARY = [
   {
     id: "lib-pilgrim",
+    /* 2026-12-29 · smd-v2.7.107 — 「천로역정」 오디오드라마(25분 5초 · 1~14장 · R2 assets/audio/library/lib-pilgrim-drama-v2.mp3)
+       chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
+    audio: { src: "assets/audio/library/lib-pilgrim-drama-v2.mp3", dur: 1505.28, v: 1,
+      chapters: [0, 116.9, 219.8, 319.0, 439.2, 545.0, 670.0, 774.4, 872.3, 991.0, 1100.0, 1206.3, 1300.0, 1407.0] },
     cover: "assets/images/library/cover/lib-pilgrim.jpg?v=3",
     cat: "classic",
     title: "천로역정",
