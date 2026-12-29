@@ -2194,3 +2194,46 @@ body.chart-open .view{max-width:none;margin:0;padding:0;height:100vh;height:100d
 /* 좁은 화면에서도 긴 도서 제목과 동작 버튼이 겹치지 않도록 한다. */
 @media(max-width:360px){.lib-detail-compact .lib-dwrap,.lib-detail-compact.kid-pv .kid-pv-hero{gap:8px}.lib-detail-compact .lib-detail-tabbar{gap:4px}.lib-detail-compact .lib-dacts .btn{padding-inline:2px}}
 .lib-detail-compact .lib-detail-tabbar button:focus-visible{outline:2px solid #555;outline-offset:2px}
+
+/* ═══════════════════════════════════════════════════════════
+   2026-12-29 · smd-v2.7.114 — 기도 탭(#/prayer) 초슬림 핀셋
+   body.prayer-v2 일 때만 적용(다른 화면 0줄 영향).
+   맨 위 한 줄 헤더(삼둥이 기도 캐릭터 + 신앙 달력) → 바로 기도 입력 → 바로 신앙 달력.
+   중복 제목(오늘 기도·오늘의 기도제목·별도 신앙 달력 헤더) 제거, 스크롤 0 첫 화면에 달력 전부.
+   ═══════════════════════════════════════════════════════════ */
+body.prayer-v2 .view{padding-top:6px;padding-bottom:24px}
+body.prayer-v2 .pg-top{display:flex;align-items:center;gap:8px;margin:0 2px 7px;min-height:44px}
+body.prayer-v2 .pg-img{width:44px;height:44px;border-radius:12px;object-fit:cover;border:2px solid #fff;box-shadow:var(--shadow-sm);flex:0 0 auto}
+body.prayer-v2 .pg-title{margin:0;font-size:1.22rem;line-height:1.2;font-weight:800;letter-spacing:-.02em;color:#2A2620}
+body.prayer-v2 .pg-badge{margin-left:auto;display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--gold-soft);border:1px solid #E3CDA1;color:#6D4A08;font-size:.74rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+body.prayer-v2 .pg-card{padding:8px;border-radius:15px;margin-bottom:8px}
+body.prayer-v2 .pg-form{gap:5px;margin-bottom:0}
+body.prayer-v2 .pg-form input,body.prayer-v2 .pg-form textarea,body.prayer-v2 .pg-form select{width:100%;border:1px solid var(--line-2);border-radius:10px;background:#FFFDF8;font-family:inherit;color:var(--ink);line-height:1.35;padding:0 11px}
+body.prayer-v2 .pg-form input{height:40px;min-height:40px;font-size:.95rem}
+body.prayer-v2 .pg-form input[type=date]{font-size:.9rem;padding:0 8px}
+body.prayer-v2 .pg-form textarea{height:40px;min-height:40px;padding:9px 11px;font-size:.9rem;resize:none;overflow:auto}
+body.prayer-v2 .pg-form select{height:38px;min-height:38px;font-size:.9rem;padding:0 8px}
+body.prayer-v2 .pg-form .pray-row{gap:6px}
+body.prayer-v2 .pg-form button[type=submit]{height:40px;min-height:40px;padding:0 12px;font-size:.93rem;border-radius:11px}
+body.prayer-v2 .pg-form input:focus,body.prayer-v2 .pg-form textarea:focus,body.prayer-v2 .pg-form select:focus{outline:2px solid #E6C88E;outline-offset:0;border-color:#DDBE8B}
+body.prayer-v2 .pg-cal{margin:0}
+body.prayer-v2 .pcal{padding:6px 6px 8px;border-radius:16px}
+body.prayer-v2 .pcal-head{gap:6px;padding:0 2px 4px}
+body.prayer-v2 .pcal-nav{width:32px;height:32px;border-radius:10px;font-size:1.1rem}
+body.prayer-v2 .pcal-title{font-size:1.04rem}
+body.prayer-v2 .pcal-today{height:32px;padding:0 10px;border-radius:10px;font-size:.78rem}
+body.prayer-v2 .rcal-banner{margin:0 2px 5px;padding:4px 9px;border-radius:10px}
+body.prayer-v2 .rcal-bn-t{font-size:.8rem}
+body.prayer-v2 .rcal-bn-t em{font-size:.76rem}
+body.prayer-v2 .rcal-bn-sub{font-size:.66rem}
+body.prayer-v2 .pcal-dow{padding:0 0 2px;font-size:.72rem}
+body.prayer-v2 .pcal-grid{gap:3px}
+body.prayer-v2 .pcal-cell{height:58px;min-height:58px;padding:2px 2px 3px;gap:1px;border-radius:8px}
+body.prayer-v2 .pcal-d{font-size:.8rem;line-height:1.2}
+body.prayer-v2 .pchip{font-size:.54rem;line-height:1.25;padding:1px 2px}
+body.prayer-v2 .rcal-mark{height:12px}
+body.prayer-v2 .pcal-legend{gap:3px 8px;padding:5px 4px 0;font-size:.66rem}
+body.prayer-v2 .pdot{width:7px;height:7px}
+body.prayer-v2 .section{margin:12px 0}
+body.prayer-v2 .section-head{margin:0 2px 7px}
+body.prayer-v2 .section-head h2{font-size:.98rem}

@@ -1658,43 +1658,25 @@
     const done = items.filter(p => p.answered);
     const todayList = prayersOn(todayKey());
     view.innerHTML = `
-      <div class="page-head">
-        <h1>오늘 기도</h1>
-        <p>기도제목을 적으면 아래 <b>신앙 달력</b>에 날짜별로 쌓이고, 그날 읽은 말씀도 날짜 칸에 함께 표시됩니다</p>
+      <div class="pg-top">
+        <img src="assets/images/family/family-pray.jpg" alt="함께 기도하는 가족" class="pg-img">
+        <h1 class="pg-title">신앙 달력</h1>
+        <span class="pg-badge">${dateKo(todayKey()).slice(5)} · 오늘 ${todayList.length}개</span>
       </div>
 
-      <div class="card pray-card">
-        <div class="pray-head">
-          <img src="assets/images/family/family-pray.jpg" alt="함께 기도하는 가족" class="pray-img">
-          <div><b>오늘의 기도제목</b><span>${dateKo(todayKey())} · ${todayList.length}개 기록됨</span></div>
-        </div>
-        <form class="prayer-form" data-form="prayer">
-          <div class="field">
-            <label for="pTitle">기도제목</label>
-            <input id="pTitle" name="title" placeholder="예) 아이들의 새 학기를 위해" maxlength="80" required>
-          </div>
-          <div class="field">
-            <label for="pBody">내용 (선택)</label>
-            <textarea id="pBody" name="body" placeholder="구체적으로 적어 두면 응답을 더 선명하게 기억할 수 있어요."></textarea>
-          </div>
+      <div class="card pray-card pg-card">
+        <form class="prayer-form pg-form" data-form="prayer">
+          <input id="pTitle" name="title" placeholder="기도제목 — 예) 아이들의 새 학기를 위해" aria-label="기도제목" maxlength="80" required>
+          <textarea id="pBody" name="body" rows="1" placeholder="내용 (선택) — 구체적으로 적어 두면 좋아요" aria-label="내용 (선택)"></textarea>
           <div class="pray-row">
-            <div class="field">
-              <label for="pDate">날짜</label>
-              <input id="pDate" name="date" type="date" value="${todayKey()}">
-            </div>
-            <div class="field">
-              <label for="pCat">분류</label>
-              <select id="pCat" name="cat">${PRAYER_CATS.map(c => `<option>${c}</option>`).join('')}</select>
-            </div>
+            <input id="pDate" name="date" type="date" value="${todayKey()}" aria-label="날짜">
+            <select id="pCat" name="cat" aria-label="분류">${PRAYER_CATS.map(c => `<option>${c}</option>`).join('')}</select>
           </div>
           <button class="btn btn-primary btn-block" type="submit">🙏 기도제목 저장</button>
         </form>
       </div>
 
-      <div class="section">
-        <div class="section-head"><h2>신앙 달력</h2><span class="more" style="cursor:default">날짜를 누르면 그날 기도·읽은 말씀</span></div>
-        ${prayerCalHtml()}
-      </div>
+      <div class="pg-cal">${prayerCalHtml()}</div>
 
       <div class="section">
         <div class="section-head"><h2>기도 중 (${open.length})</h2></div>
@@ -7269,6 +7251,8 @@
     const planChart = key === 'plan' && r.p[1] === 'chart';
     document.body.classList.toggle('chart-open', planChart);
     document.body.classList.toggle('plan-v2', key === 'plan' && !planChart && (r.q.get('t') || 'read') === 'read');
+    /* 2026-12-29 · smd-v2.7.114 — 기도 탭(#/prayer) 초슬림: 맨 위 신앙 달력 헤더 한 줄 + 바로 입력칸 + 바로 달력 */
+    document.body.classList.toggle('prayer-v2', key === 'prayer');
     if (key !== 'home' && typeof stopHomeBookRoll === 'function') stopHomeBookRoll();
     try {
       if (key === 'home' || !key) {
