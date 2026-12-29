@@ -2241,3 +2241,12 @@ body.prayer-v2 .pdot{width:7px;height:7px}
 body.prayer-v2 .section{margin:12px 0}
 body.prayer-v2 .section-head{margin:0 2px 7px}
 body.prayer-v2 .section-head h2{font-size:.98rem}
+
+/* 도서관 읽기 제목 옆 공유만 추가. 기존 글씨·본문·재생·목차 버튼 그대로 유지. */
+.lib-book-share{display:inline-flex;align-items:center;justify-content:center;gap:3px;flex:0 0 auto;min-width:48px;min-height:44px;padding:4px 5px;border:1px solid #dfb800;border-radius:10px;background:#FEE500;color:#191919;font-family:inherit;font-size:.75rem;font-weight:800;line-height:1.15;white-space:nowrap;cursor:pointer;box-sizing:border-box}
+.lib-book-share svg{width:14px;height:14px;flex:none}
+.lib-book-share:focus-visible{outline:2px solid #6c5400;outline-offset:2px}
+.lib-reader-top .lib-rtitle b{white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
+.lib-kid-title-share{display:flex;align-items:center;gap:5px}
+.lib-kid-title-share h1{flex:1;min-width:0;overflow-wrap:anywhere}
+@media(max-width:360px){.lib-reader-top{flex-wrap:wrap}.lib-reader-top .lib-rtitle{flex:1 1 calc(100% - 116px)}.lib-reader-top .lib-rfont{margin-left:auto}}

@@ -5713,6 +5713,7 @@
         libSetPage(np);
         break;
       }
+      case 'lib-book-share': libOpenBookShare(d.id, Number(d.p), d.kids === '1'); break;
       case 'lib-toc': { const rr = parseRoute(); if (rr.p[1]) openLibTocSheet(rr.p[1]); break; }
       case 'lib-audio': {
         const rr = parseRoute();
@@ -6591,6 +6592,99 @@
     });
   }
 
+  /* 도서관 공유 — 읽고 있던 책·장만, 3대 앱 공용 공유 시트. 본문/오디오 상태는 변경하지 않음. */
+  function libShareButton(id, page, kids = false) {
+    const label = kids ? '이 책 공유하기' : page ? '이 장 공유하기' : '이 책 공유하기';
+    return `<button class="lib-book-share" type="button" data-act="lib-book-share" data-id="${esc(id)}" data-p="${page || 0}" data-kids="${kids ? '1' : '0'}" aria-label="${label}">${CHART_SHARE_SVG}<span>공유</span></button>`;
+  }
+  function libOpenBookShare(id, page, isKids) {
+    const b = isKids ? kidsBooks().find(x => x.vol === Number(id)) : libById(id);
+    if (!b) return;
+    const n = !isKids && page ? Math.min(b.pages.length, Math.max(1, Number(page) || 1)) : 0;
+    const pg = n ? b.pages[n - 1] : null;
+    /* 정보를 공유하는 것이므로 책 전체 본문이나 개인 기록은 전송하지 않습니다. */
+    const link = APP_URL + (isKids ? `#/library/kids/${b.vol}` :
+      `#/library/${encodeURIComponent(b.id)}${n ? '/read?p=' + n : ''}`);
+    const title = `『${b.title}』`;
+    const detail = pg ? `${n}장 · ${pg.h}` : '빛든말씀 도서관';
+    const description = pg ? `${detail} · 함께 읽고 들어 보세요.` : '빛든말씀에서 함께 읽어 보세요.';
+    const text = `${title}\n${description}\n${link}`;
+    const buttonTitle = pg ? '이 장 읽기' : '이 책 보기';
+    const fallback = 'assets/images/og-share.png?v=20261222';
+    const cover = b.cover || fallback;
+    let imageUrl;
+    try { imageUrl = new URL(cover, APP_URL).href; } catch (e) { imageUrl = new URL(fallback, APP_URL).href; }
+    if (!window.BDShare) { shareText(text, { title, link, buttonTitle }); return; }
+    let png = null, filePromise = null;
+    function picture(src) {
+      return new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => {
+          try {
+            const scale = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight));
+            const cv = document.createElement('canvas');
+            cv.width = Math.max(1, Math.round(im.naturalWidth * scale));
+            cv.height = Math.max(1, Math.round(im.naturalHeight * scale));
+            const ctx = cv.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+            ctx.drawImage(im, 0, 0, cv.width, cv.height);
+            png = cv.toDataURL('image/png');
+            cv.toBlob(blob => blob ? resolve(new File([blob], `빛든말씀-${b.title.replace(/[\\/:*?"<>|]/g, '-')}.png`, { type: 'image/png' })) : reject(new Error('cover')), 'image/png');
+          } catch (e) { reject(e); }
+        };
+        im.onerror = reject;
+        im.src = src;
+      });
+    }
+    const getFile = () => filePromise || (filePromise = picture(cover).catch(() => picture(fallback)));
+    window.BDShare.open({
+      title: '도서 공유하기', sub: `${title} · ${detail}`,
+      accent: '#FEE500', link,
+      card: { title, description, link, buttonTitle, imageUrl },
+      getFile,
+      photoLabel: '사진으로 보내기',
+      photoSub: '표지 사진과 책·장 링크를 보내요',
+      photoTitle: title, photoText: text,
+      onPhoto: () => {
+        const native = window.SMDNative;
+        if (!native || typeof native.shareImage !== 'function') return false;
+        const send = () => {
+          try { if (png && native.shareImage(png.split(',')[1] || '', text)) return; } catch (e) {}
+          try { if (typeof native.shareText === 'function' && native.shareText(text)) return; } catch (e) {}
+          copyText(text).then(ok => toast(ok ? '링크를 복사했어요' : '공유를 열지 못했어요'));
+        };
+        if (png) send(); else getFile().then(send, send);
+        return true;
+      },
+      onSave: file => {
+        const native = window.SMDNative;
+        if (!native || typeof native.saveImage !== 'function') return false;
+        try {
+          const reader = new FileReader();
+          reader.onload = () => {
+            try { toast(native.saveImage(String(reader.result || '').split(',')[1] || '', file.name) ? '사진첩에 저장했어요' : '저장하지 못했어요'); }
+            catch (e) { toast('저장하지 못했어요'); }
+          };
+          reader.readAsDataURL(file); return true;
+        } catch (e) { return false; }
+      },
+      toast
+    });
+    /* 책을 듣는 중 공유 시트가 열린 사이 다음 장으로 넘어가도 닫을 때 이전 장으로 되돌아가지 않도록
+       이미 렌더된 현재 장의 URL만 복원합니다. 재생, 정지·시크 기능은 호출하지 않습니다. */
+    if (pg) window.addEventListener('popstate', () => {
+      const r = parseRoute();
+      if (r.p[0] !== 'library' || r.p[1] !== b.id || r.p[2] !== 'read') return;
+      const displayed = view.querySelector('.lib-reader-top .lib-book-share');
+      if (!displayed || displayed.dataset.id !== b.id) return;
+      const p = Number(displayed.dataset.p);
+      if (p >= 1 && p <= b.pages.length && p !== Number(r.q.get('p') || 1)) {
+        const h = `#/library/${b.id}/read?p=${p}`;
+        try { history.replaceState({ view: h }, '', h); } catch (e) {}
+      }
+    }, { once: true });
+  }
+
   function pageLibraryKids(r, vol) {
     const b = kidsBooks().find(x => x.vol === vol);
     if (!b) { go('#/library?cat=kids'); return; }
@@ -6605,7 +6699,7 @@
           <span class="kid-pv-cv"><img src="${esc(b.cover)}" alt="성경 이야기 ${b.vol}권 ${esc(b.title)} 표지"></span>
           <div class="kid-pv-info">
             <span class="kid-pv-vol">빛든강 성경 이야기 ${b.vol}권</span>
-            <h1>${esc(b.title)}</h1>
+            <div class="lib-kid-title-share"><h1>${esc(b.title)}</h1>${libShareButton(b.vol, 0, true)}</div>
             ${pv.ref ? `<p class="kid-pv-ref">📖 ${esc(pv.ref)}</p>` : ''}
             ${b.desc ? `<p class="kid-pv-lead">${esc(b.desc)}</p>` : ''}
             <div class="lib-kid-action"><a class="btn btn-primary kid-pv-btn" href="${esc(b.url)}" target="_blank" rel="noopener noreferrer">그림책 · 오디오북 <i>›</i></a></div>
@@ -6703,7 +6797,8 @@
     view.innerHTML = `
       <div class="lib-rtop lib-reader-top">
         <button class="icon-btn" type="button" data-act="back" aria-label="뒤로">‹</button>
-        <div class="lib-rtitle"><b>${esc(b.title)}</b><small>${esc(pg.h)}</small></div>
+        <div class="lib-rtitle" title="${esc(b.title)}"><b>${esc(b.title)}</b><small>${esc(pg.h)}</small></div>
+        ${libShareButton(b.id, i)}
         <div class="lib-rfont">
           <button type="button" class="lib-toc-btn" data-act="lib-toc" aria-label="차례 열기">차례</button>
           <button type="button" data-act="lib-font" data-d="-1" aria-label="글씨 작게">A−</button>
