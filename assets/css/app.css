@@ -2090,6 +2090,14 @@ body.with-la{padding-bottom:96px}
 .lib-rtools .lib-navarrow{min-height:54px;padding:0 22px;font-size:1.04rem;font-weight:800;border:2px solid #B08A4A;background:#FFF6E0;color:#4A3214;border-radius:14px;box-shadow:0 2px 6px rgba(80,60,30,.14)}
 .lib-rtools .lib-navarrow.lib-navarrow-next{background:#8A5A18;border-color:#6B4410;color:#FFF9EC}
 .lib-rtools .lib-navarrow[disabled]{opacity:.38}
+/* 2026-12-29 · smd-v2.7.108 — 도서관 읽기 화면(쪽)마다 오디오북 듣기 버튼 */
+.lib-rtools.lib-rtools-listen{margin:0 0 10px}
+.lib-listen-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:340px;min-height:50px;padding:8px 16px;border-radius:14px;border:2px solid #B08A4A;background:linear-gradient(165deg,#FFFBF0,#FBF0D6);color:#4A3214;font-family:inherit;font-size:1rem;font-weight:800;line-height:1.2;box-shadow:0 2px 6px rgba(80,60,30,.12);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.lib-listen-btn .lib-listen-main{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.lib-listen-btn .lib-listen-sub{font-size:.7rem;font-weight:700;color:#8A6A32;background:#FFF;border:1px solid #E6D3AC;border-radius:999px;padding:2px 8px;line-height:1.2;white-space:nowrap}
+.lib-listen-btn.on{background:linear-gradient(165deg,#3C6E4D,#2E5B3E);border-color:#245032;color:#FFF9EC;box-shadow:0 3px 10px rgba(46,91,62,.25)}
+.lib-listen-btn.on .lib-listen-sub{color:#EAF5EC;background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.28)}
+.lib-listen-btn:active{transform:translateY(1px)}
 
 /* ═══ 2026-12-29 · smd-v2.7.105 — 통독 탭 v2 + 통독표 v2 (대표님 확정 시안 그대로) ═══ */
 
