@@ -1652,6 +1652,278 @@
       + (list.length > 2 ? `<span class="pchip more">+${list.length - 2}</span>` : '');
   }
 
+  /* 신앙 달력 공유 (2026-12-29 · smd-v2.7.115) — 앱의 기존 공유 시트(BDShare)에
+     지금 보고 있는 달력 카드 전체(월 헤더 · 읽기 배너 · 요일 · 날짜 칸/기록 칩 · 범례)를
+     그림 1장(캔버스) + 앱 주소 1개로 실어 보냅니다. 통독표 공유와 같은 규칙입니다. */
+  function calShareModel() {
+    const { y, m } = calMonth();
+    const ym = `${y}-${pad(m + 1)}`;
+    const startDow = new Date(y, m, 1).getDay();
+    const lastDay = new Date(y, m + 1, 0).getDate();
+    const prevLast = new Date(y, m, 0).getDate();
+    const cells = [];
+    for (let i = startDow - 1; i >= 0; i--) cells.push({ d: prevLast - i, out: true });
+    for (let d = 1; d <= lastDay; d++) cells.push({ d, out: false, date: `${ym}-${pad(d)}` });
+    let tail = 1;
+    while (cells.length % 7 !== 0) cells.push({ d: tail++, out: true });
+    const now = new Date();
+    const tk = todayKey();
+    return {
+      y, m, ym, cells, tk, plan: planProgress(),
+      isThisMonth: now.getFullYear() === y && now.getMonth() === m,
+      monthTotal: S.prayers.filter(p => String(prayerDate(p)).slice(0, 7) === ym).length,
+      readDays: readDaysInMonth(ym),
+      todayCount: prayersOn(tk).length,
+      todayRead: Object.keys(S.read || {}).filter(k => S.read[k] === tk).length
+    };
+  }
+  function calFitText(ctx, text, maxW) {
+    const s = String(text == null ? '' : text);
+    if (ctx.measureText(s).width <= maxW) return s;
+    let t = s;
+    while (t.length > 1 && ctx.measureText(t + '…').width > maxW) t = t.slice(0, -1);
+    return t + '…';
+  }
+  function calBookGlyph(ctx, cx, cy, s, color) {
+    ctx.save();
+    ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.2, s * 0.15); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+    const w = s * 0.52, h = s * 0.4, dip = s * 0.13;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy - h + dip);
+    ctx.quadraticCurveTo(cx - w * 0.5, cy - h, cx - w, cy - h + 1);
+    ctx.lineTo(cx - w, cy + h - 1);
+    ctx.quadraticCurveTo(cx - w * 0.5, cy + h - 2, cx, cy + h + dip);
+    ctx.quadraticCurveTo(cx + w * 0.5, cy + h - 2, cx + w, cy + h - 1);
+    ctx.lineTo(cx + w, cy - h + 1);
+    ctx.quadraticCurveTo(cx + w * 0.5, cy - h, cx, cy - h + dip);
+    ctx.moveTo(cx, cy - h + dip); ctx.lineTo(cx, cy + h + dip);
+    ctx.stroke();
+    ctx.restore();
+  }
+  function calShareCanvas() {
+    const M = calShareModel();
+    const FONT = '"Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+    const W = 720, PAD = 24, GAP = 6, COLS = 7;
+    const rows = Math.ceil(M.cells.length / 7);
+    const HEAD = 46, MONTHROW = 50, BANNER = 46, DOWROW = 30, CELL_H = 116, LEGEND = 38, FOOT = 32;
+    const cw = (W - PAD * 2 - GAP * (COLS - 1)) / COLS;
+    const gridH = rows * CELL_H + (rows - 1) * GAP;
+    const gridTop = PAD + HEAD + MONTHROW + BANNER + DOWROW;
+    const legendTop = gridTop + gridH + 10;
+    const footTop = legendTop + LEGEND;
+    const H = Math.round(footTop + FOOT + PAD - 8);
+    const cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#FAF9F6'; ctx.fillRect(0, 0, W, H);
+
+    /* 1. 맨 위: 빛든말씀 신앙 달력 + 오늘 배지 */
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+    ctx.fillStyle = '#2B231C'; ctx.font = `800 25px ${FONT}`;
+    ctx.fillText('빛든말씀 신앙 달력', PAD, PAD + 26);
+    const badgeT = `${dateKo(M.tk).slice(5)} · 오늘 ${M.todayCount}개`;
+    ctx.font = `800 15px ${FONT}`;
+    const bw = ctx.measureText(badgeT).width + 26;
+    const bh = 30, bx = W - PAD - bw, by = PAD + 2;
+    chartRoundRect(ctx, bx, by, bw, bh, 15);
+    ctx.fillStyle = '#F7E9CC'; ctx.fill();
+    ctx.strokeStyle = '#E3CDA1'; ctx.lineWidth = 1.4; ctx.stroke();
+    ctx.fillStyle = '#6D4A08'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(badgeT, bx + bw / 2, by + bh / 2 + 0.5);
+
+    /* 2. 월 헤더 ‹ 2026년 12월 › */
+    const my = PAD + HEAD;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#2B231C'; ctx.font = `800 27px ${FONT}`;
+    const mt = `${M.y}년 ${M.m + 1}월`;
+    ctx.fillText(mt, W / 2, my + MONTHROW / 2);
+    const mtw = ctx.measureText(mt).width;
+    const navS = 38, navY = my + (MONTHROW - navS) / 2;
+    [['‹', W / 2 - mtw / 2 - 18 - navS], ['›', W / 2 + mtw / 2 + 18]].forEach(([ch, nx]) => {
+      chartRoundRect(ctx, nx, navY, navS, navS, 11);
+      ctx.fillStyle = '#FFFFFF'; ctx.fill();
+      ctx.strokeStyle = '#E6D4BA'; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = '#3A342C'; ctx.font = `800 24px ${FONT}`;
+      ctx.fillText(ch, nx + navS / 2, navY + navS / 2 - 2);
+    });
+
+    /* 3. 읽기 배너 */
+    const bTop = my + MONTHROW, bH = BANNER;
+    const bg = ctx.createLinearGradient(PAD, bTop, W - PAD, bTop + bH);
+    bg.addColorStop(0, '#EEF7EC'); bg.addColorStop(1, '#FFFCF2');
+    chartRoundRect(ctx, PAD, bTop, W - PAD * 2, bH, 12);
+    ctx.fillStyle = bg; ctx.fill();
+    ctx.strokeStyle = '#C9DFC1'; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    calBookGlyph(ctx, PAD + 20, bTop + bH / 2, 18, '#1F5A3A');
+    ctx.fillStyle = '#1F5A3A'; ctx.font = `900 17px ${FONT}`;
+    ctx.fillText(`${M.isThisMonth ? '이번 달' : (M.m + 1) + '월'} ${M.readDays}일 읽었어요`, PAD + 36, bTop + bH / 2 + 0.5);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#6B7A66'; ctx.font = `800 14px ${FONT}`;
+    ctx.fillText(`통독 ${M.plan.pct}% · 오늘 ${M.todayRead}장`, W - PAD - 14, bTop + bH / 2 + 0.5);
+
+    /* 4. 요일 */
+    const dTop = bTop + BANNER;
+    const dow = ['일', '월', '화', '수', '목', '금', '토'];
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    dow.forEach((w, i) => {
+      ctx.fillStyle = i === 0 ? '#B52229' : i === 6 ? '#2E6B86' : '#6B5748';
+      ctx.font = `800 15px ${FONT}`;
+      ctx.fillText(w, PAD + i * (cw + GAP) + cw / 2, dTop + DOWROW / 2);
+    });
+
+    /* 5. 날짜 칸 — 날짜 숫자 · 읽은 말씀 표시 · 기도 칩(최대 2 + 더) */
+    const CHIP = { fam: ['#FFE2CE', '#8A3A12'], health: ['#E5EFCB', '#33552F'], work: ['#DDEEFF', '#22566E'], thank: ['#FFF3D6', '#6D4A08'], etc: ['#EEE6F8', '#4C3A6B'] };
+    M.cells.forEach((c, i) => {
+      const col = i % 7;
+      const cx = PAD + col * (cw + GAP), cy = gridTop + Math.floor(i / 7) * (CELL_H + GAP);
+      const rd = c.date ? readingsOn(c.date) : [];
+      const list = c.date ? prayersOn(c.date) : [];
+      const isToday = c.date === M.tk;
+      const hasRead = rd.length > 0;
+      chartRoundRect(ctx, cx, cy, cw, CELL_H, 10);
+      ctx.fillStyle = c.out ? '#F7F6F2' : isToday ? (hasRead ? '#FFFFFF' : '#FFFCF2') : hasRead ? '#F5FBF2' : '#FDFCFA';
+      ctx.fill();
+      ctx.strokeStyle = isToday ? '#B07C15' : c.out ? '#F3F1EC' : hasRead ? '#CDE2CE' : '#F0ECE3';
+      ctx.lineWidth = isToday ? 2.6 : 1.4; ctx.stroke();
+      ctx.save();
+      chartRoundRect(ctx, cx, cy, cw, CELL_H, 10); ctx.clip();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = `900 23px ${FONT}`;
+      ctx.fillStyle = c.out ? '#BDB6AA' : col === 0 ? '#B52229' : col === 6 ? '#2E6B86' : hasRead ? '#1F5A3A' : isToday ? '#8A5E0C' : '#2A2620';
+      ctx.fillText(String(c.d), cx + cw / 2, cy + 16);
+      if (!c.out) {
+        let yy = cy + 29;
+        if (hasRead) {
+          const cnt = String(rd.length);
+          ctx.font = `900 13px ${FONT}`;
+          const tw = ctx.measureText(cnt).width;
+          const pw = 22 + tw + 8, ph = 19, px = cx + (cw - pw) / 2;
+          chartRoundRect(ctx, px, yy, pw, ph, 9.5);
+          ctx.fillStyle = '#E4F3E7'; ctx.fill();
+          ctx.strokeStyle = '#B4D6BD'; ctx.lineWidth = 1.2; ctx.stroke();
+          calBookGlyph(ctx, px + 11.5, yy + ph / 2, 12, '#226841');
+          ctx.fillStyle = '#226841'; ctx.textAlign = 'left';
+          ctx.fillText(cnt, px + 19, yy + ph / 2 + 0.5);
+          ctx.textAlign = 'center';
+          yy += ph + 3;
+        }
+        if (list.length) {
+          const chH = 20, chX = cx + 4, chW = cw - 8;
+          list.slice(0, 2).forEach(p => {
+            const pair = CHIP[PRAYER_CAT_CLS[p.cat] || 'etc'] || CHIP.etc;
+            chartRoundRect(ctx, chX, yy, chW, chH, 5);
+            ctx.save();
+            if (p.answered) ctx.globalAlpha = 0.7;
+            ctx.fillStyle = pair[0]; ctx.fill();
+            ctx.fillStyle = pair[1]; ctx.font = `800 13px ${FONT}`;
+            const t = calFitText(ctx, p.title, chW - 8);
+            ctx.fillText(t, chX + chW / 2, yy + chH / 2 + 0.5);
+            if (p.answered) {
+              const half = ctx.measureText(t).width / 2 + 1;
+              ctx.strokeStyle = pair[1]; ctx.lineWidth = 1.3;
+              ctx.beginPath(); ctx.moveTo(chX + chW / 2 - half, yy + chH / 2 + 0.5); ctx.lineTo(chX + chW / 2 + half, yy + chH / 2 + 0.5); ctx.stroke();
+            }
+            ctx.restore();
+            yy += chH + 2;
+          });
+          if (list.length > 2) {
+            chartRoundRect(ctx, chX, yy, chW, chH, 5);
+            ctx.fillStyle = '#F1EDE4'; ctx.fill();
+            ctx.fillStyle = '#5B574E'; ctx.font = `800 13px ${FONT}`;
+            ctx.textAlign = 'center';
+            ctx.fillText(`+${list.length - 2}`, chX + chW / 2, yy + chH / 2 + 0.5);
+          }
+        }
+      }
+      ctx.restore();
+    });
+
+    /* 6. 범례 + 이 달 기도 N개 */
+    const lgY = legendTop + LEGEND / 2;
+    let lx = PAD + 4;
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    [['#F5B78E', '가족', false], ['#B7CF82', '건강', false], ['#9CC6E6', '일·사역', false], ['#E9C567', '감사', false], ['#C3AEDC', '기타', false], ['#4E9A6B', '읽은 말씀', true]].forEach(([color, label, rd]) => {
+      ctx.fillStyle = color;
+      if (rd) { chartRoundRect(ctx, lx, lgY - 6, 12, 12, 2.5); ctx.fill(); }
+      else { ctx.beginPath(); ctx.arc(lx + 6, lgY, 6, 0, Math.PI * 2); ctx.fill(); }
+      ctx.fillStyle = rd ? '#1F5A3A' : '#6B5748';
+      ctx.font = `${rd ? 800 : 700} 14px ${FONT}`;
+      ctx.fillText(label, lx + 17, lgY + 0.5);
+      lx += 17 + ctx.measureText(label).width + 14;
+    });
+    ctx.textAlign = 'right'; ctx.fillStyle = '#8C5B12'; ctx.font = `800 15px ${FONT}`;
+    ctx.fillText(`이 달 기도 ${M.monthTotal}개`, W - PAD - 4, lgY + 0.5);
+
+    /* 7. 꼬리말 */
+    ctx.textAlign = 'center'; ctx.fillStyle = '#8B8175'; ctx.font = `700 14px ${FONT}`;
+    ctx.fillText('빛든말씀 · 말씀과 기도의 집', W / 2, footTop + FOOT / 2);
+    return cv;
+  }
+  function calShareFile() {
+    const M = calShareModel();
+    const name = `빛든말씀-신앙달력-${M.ym}.png`;
+    const ready = (document.fonts && document.fonts.ready) ? document.fonts.ready.catch(() => {}) : Promise.resolve();
+    return ready.then(() => new Promise(resolve => {
+      try {
+        const cv = calShareCanvas();
+        if (cv.toBlob) cv.toBlob(b => resolve(b || null), 'image/png');
+        else { const du = cv.toDataURL('image/png'); resolve(du || null); }
+      } catch (e) { resolve(null); }
+    })).then(blob => {
+      if (!blob) return null;
+      if (typeof blob === 'string') {
+        const bin = atob(blob.split(',')[1] || '');
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        blob = new Blob([arr], { type: 'image/png' });
+      }
+      try { return new File([blob], name, { type: 'image/png' }); }
+      catch (e) { try { blob.name = name; } catch (e2) {} return blob; }
+    });
+  }
+  function openCalShare() {
+    const M = calShareModel();
+    const imgName = `빛든말씀-신앙달력-${M.ym}.png`;
+    const text = `빛든말씀 신앙 달력 · ${M.y}년 ${M.m + 1}월 · 이 달 기도 ${M.monthTotal}개 · ${M.readDays}일 읽었어요\n${APP_URL}`;
+    let fileP = null;
+    const getCalFile = () => { if (!fileP) fileP = calShareFile(); return fileP; };
+    if (!window.BDShare) { copyText(text).then(ok => toast(ok ? '신앙 달력 문구와 주소를 복사했어요' : '복사하지 못했어요', 2800)); return; }
+    window.BDShare.open({
+      title: '신앙 달력 공유하기',
+      sub: `${M.y}년 ${M.m + 1}월 · 이 달 기도 ${M.monthTotal}개 · ${M.readDays}일 읽었어요 — 보내는 방법을 골라 주세요`,
+      accent: '#8C5B12',
+      link: APP_URL,
+      card: {
+        title: '빛든말씀 신앙 달력',
+        description: `${M.y}년 ${M.m + 1}월 신앙 달력 · 기도 ${M.monthTotal}개 · ${M.readDays}일 읽었어요`,
+        link: APP_URL,
+        buttonTitle: '신앙 달력 보기',
+        imageUrl: `${APP_URL}assets/images/og-share.png?v=20261222`
+      },
+      getFile: getCalFile,
+      saveName: imgName,
+      onSave: (file) => {
+        if (!(window.SMDNative && typeof window.SMDNative.saveImage === 'function')) return false;
+        try {
+          const fr = new FileReader();
+          fr.onload = () => {
+            try {
+              const ok = window.SMDNative.saveImage(String(fr.result || '').split(',')[1] || '', imgName);
+              toast(ok ? '신앙 달력을 사진첩에 저장했습니다' : '저장하지 못했습니다');
+            } catch (e) { toast('저장하지 못했습니다'); }
+          };
+          fr.readAsDataURL(file);
+          return true;
+        } catch (e) { return false; }
+      },
+      photoLabel: '사진으로 보내기',
+      photoSub: '휴대폰 공유창(카톡·문자·인스타)에 신앙 달력 사진으로 보내요',
+      photoTitle: '빛든말씀 신앙 달력',
+      photoText: text,
+      toast: toast
+    });
+  }
+
   function pagePrayer() {
     const items = S.prayers.slice().sort((a, b) => (a.answered ? 1 : 0) - (b.answered ? 1 : 0) || (b.created || '').localeCompare(a.created || ''));
     const open = items.filter(p => !p.answered);
@@ -1662,6 +1934,7 @@
         <img src="assets/images/family/family-pray.jpg" alt="함께 기도하는 가족" class="pg-img">
         <h1 class="pg-title">신앙 달력</h1>
         <span class="pg-badge">${dateKo(todayKey()).slice(5)} · 오늘 ${todayList.length}개</span>
+        <button class="pg-share" type="button" data-act="cal-share" aria-label="신앙 달력 공유하기">${CHART_SHARE_SVG}<span>공유</span></button>
       </div>
 
       <div class="card pray-card pg-card">
@@ -5310,6 +5583,7 @@
       case 'cal-prev': { const c = calMonth(); c.m -= 1; if (c.m < 0) { c.m = 11; c.y -= 1; } render(); break; }
       case 'cal-next': { const c = calMonth(); c.m += 1; if (c.m > 11) { c.m = 0; c.y += 1; } render(); break; }
       case 'cal-today': { const t = new Date(); calYM = { y: t.getFullYear(), m: t.getMonth() }; render(); toast('이번 달로 왔습니다'); break; }
+      case 'cal-share': openCalShare(); break;
       case 'cal-day': openDaySheet(d.date); break;
       case 'prayer-add-day': openPrayerEditSheet(null, d.date); break;
       case 'prayer-edit': openPrayerEditSheet(d.id); break;

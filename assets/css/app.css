@@ -2205,7 +2205,11 @@ body.prayer-v2 .view{padding-top:6px;padding-bottom:24px}
 body.prayer-v2 .pg-top{display:flex;align-items:center;gap:8px;margin:0 2px 7px;min-height:44px}
 body.prayer-v2 .pg-img{width:44px;height:44px;border-radius:12px;object-fit:cover;border:2px solid #fff;box-shadow:var(--shadow-sm);flex:0 0 auto}
 body.prayer-v2 .pg-title{margin:0;font-size:1.22rem;line-height:1.2;font-weight:800;letter-spacing:-.02em;color:#2A2620}
-body.prayer-v2 .pg-badge{margin-left:auto;display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--gold-soft);border:1px solid #E3CDA1;color:#6D4A08;font-size:.74rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap}
+body.prayer-v2 .pg-badge{margin-left:auto;display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:999px;background:var(--gold-soft);border:1px solid #E3CDA1;color:#6D4A08;font-size:.74rem;font-weight:800;letter-spacing:-.01em;white-space:nowrap;flex:0 0 auto}
+/* 2026-12-29 · smd-v2.7.115 — 신앙 달력 상단 공유 버튼(헤더 한 줄 유지, 높이 0px 증가, 통독표 공유 버튼과 같은 결) */
+body.prayer-v2 .pg-share{flex:0 0 auto;height:32px;display:inline-flex;align-items:center;gap:4px;padding:0 10px 0 8px;border-radius:999px;border:1px solid #2E5033;background:linear-gradient(165deg,#4B7A4F,#365C3D);color:#fff;font-family:inherit;font-size:.76rem;font-weight:800;letter-spacing:-.01em;line-height:1;box-shadow:0 3px 8px rgba(54,92,61,.2);cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+body.prayer-v2 .pg-share svg{display:block;flex:none;width:14px;height:14px}
+body.prayer-v2 .pg-share:active{background:#2E5033}
 body.prayer-v2 .pg-card{padding:8px;border-radius:15px;margin-bottom:8px}
 body.prayer-v2 .pg-form{gap:5px;margin-bottom:0}
 body.prayer-v2 .pg-form input,body.prayer-v2 .pg-form textarea,body.prayer-v2 .pg-form select{width:100%;border:1px solid var(--line-2);border-radius:10px;background:#FFFDF8;font-family:inherit;color:var(--ink);line-height:1.35;padding:0 11px}
