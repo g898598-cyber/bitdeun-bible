@@ -4,6 +4,10 @@
 window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   {
     id: "lib-spurgeon",
+    /* 2026-12-29 · smd-v2.7.109 — 「말씀과 기도의 보석」 오디오드라마(20분 37초 · 1~13장 · R2 assets/audio/library/lib-spurgeon-drama.mp3)
+       chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
+    audio: { src: "assets/audio/library/lib-spurgeon-drama.mp3", dur: 1236.52, v: 1,
+      chapters: [0, 114.6, 210.4, 305.6, 392.7, 489.6, 578.6, 671.3, 776.3, 865.8, 966.5, 1062.4, 1142.4] },
     cover: "assets/images/library/cover/lib-spurgeon.jpg?v=3",
     cat: "bible",
     title: "말씀과 기도의 보석",

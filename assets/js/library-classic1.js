@@ -132,6 +132,10 @@ window.SMD_LIBRARY = [
   },
   {
     id: "lib-kempis",
+    /* 2026-12-29 · smd-v2.7.109 — 「그리스도를 본받아」 오디오드라마(21분 32초 · 1~13장 · R2 assets/audio/library/lib-kempis-drama.mp3)
+       chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
+    audio: { src: "assets/audio/library/lib-kempis-drama.mp3", dur: 1292.42, v: 1,
+      chapters: [0, 107.0, 204.6, 303.9, 400.0, 503.4, 600.0, 706.5, 812.4, 911.6, 1010.0, 1111.0, 1207.4] },
     cover: "assets/images/library/cover/lib-kempis.jpg?v=3",
     cat: "classic",
     title: "그리스도를 본받아",

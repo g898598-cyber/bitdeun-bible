@@ -4,6 +4,10 @@
 window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   {
     id: "lib-confessions",
+    /* 2026-12-29 · smd-v2.7.109 — 「고백록」 오디오드라마(24분 10초 · 1~14장 · R2 assets/audio/library/lib-confessions-drama.mp3)
+       chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
+    audio: { src: "assets/audio/library/lib-confessions-drama.mp3", dur: 1449.73, v: 1,
+      chapters: [0, 108.6, 211.0, 323.7, 416.5, 521.2, 611.7, 713.0, 817.9, 928.2, 1035.8, 1136.2, 1247.0, 1350.8] },
     cover: "assets/images/library/cover/lib-confessions.jpg?v=3",
     cat: "testimony",
     title: "고백록",
@@ -129,6 +133,10 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
   },
   {
     id: "lib-muller",
+    /* 2026-12-29 · smd-v2.7.109 — 「응답받은 5만 번의 기도」 오디오드라마(20분 01초 · 1~13장 · R2 assets/audio/library/lib-muller-drama.mp3)
+       chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
+    audio: { src: "assets/audio/library/lib-muller-drama.mp3", dur: 1200.53, v: 1,
+      chapters: [0, 99.8, 194.9, 292.3, 388.0, 478.8, 574.1, 662.0, 751.8, 846.0, 932.5, 1012.9, 1101.0] },
     cover: "assets/images/library/cover/lib-muller.jpg?v=3",
     cat: "testimony",
     title: "응답받은 5만 번의 기도",
