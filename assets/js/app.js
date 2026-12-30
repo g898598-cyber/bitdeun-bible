@@ -3116,7 +3116,9 @@
     zep: { dir: 'assets/audio/zephaniah/', prefix: 'zep_', max: 3, posKey: 'smd.zepPos.v1', label: '스바냐', modeLabel: '스바냐 낭독 오디오', v: 1 },
     hag: { dir: 'assets/audio/haggai/', prefix: 'hag_', max: 2, posKey: 'smd.hagPos.v1', label: '학개', modeLabel: '학개 낭독 오디오', v: 1 },
     zec: { dir: 'assets/audio/zechariah/', prefix: 'zec_', max: 14, posKey: 'smd.zecPos.v1', label: '스가랴', modeLabel: '스가랴 낭독 오디오', v: 1 },
-    mal: { dir: 'assets/audio/malachi/', prefix: 'mal_', max: 4, posKey: 'smd.malPos.v1', label: '말라기', modeLabel: '말라기 낭독 오디오', v: 1 }
+    mal: { dir: 'assets/audio/malachi/', prefix: 'mal_', max: 4, posKey: 'smd.malPos.v1', label: '말라기', modeLabel: '말라기 낭독 오디오', v: 1 },
+    /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    phm: { dir: 'assets/audio/philemon/', prefix: 'phm_', max: 1, posKey: 'smd.phmPos.v1', label: '빌레몬서', modeLabel: '빌레몬서 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
