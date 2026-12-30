@@ -3053,7 +3053,8 @@
     gen: { dir: 'assets/audio/genesis/', prefix: 'gen_', max: 50, posKey: 'smd.genPos.v1', label: '창세기', modeLabel: '창세기 낭독 오디오', v: 5 },
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/matthew/mat_NNN.mp3?v=2 (12-23 -16% 처리본 대체) */
     mat: { dir: 'assets/audio/matthew/', prefix: 'mat_', max: 28, posKey: 'smd.matPos.v1', label: '마태복음', modeLabel: '마태복음 낭독 오디오', v: 2 },
-    mrk: { dir: 'assets/audio/mark/', prefix: 'mrk_', max: 16, posKey: 'smd.mrkPos.v1', label: '마가복음', modeLabel: '마가복음 낭독 오디오' },
+    /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/mark/mrk_NNN.mp3?v=2 (12-23 -16% 처리본 대체) */
+    mrk: { dir: 'assets/audio/mark/', prefix: 'mrk_', max: 16, posKey: 'smd.mrkPos.v1', label: '마가복음', modeLabel: '마가복음 낭독 오디오', v: 2 },
     luk: { dir: 'assets/audio/luke/', prefix: 'luk_', max: 24, posKey: 'smd.lukPos.v1', label: '누가복음', modeLabel: '누가복음 낭독 오디오' },
     jhn: { dir: 'assets/audio/john/', prefix: 'jhn_', max: 21, posKey: 'smd.jhnPos.v1', label: '요한복음', modeLabel: '요한복음 낭독 오디오' },
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
