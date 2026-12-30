@@ -3140,7 +3140,9 @@
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     col: { dir: 'assets/audio/colossians/', prefix: 'col_', max: 4, posKey: 'smd.colPos.v1', label: '골로새서', modeLabel: '골로새서 낭독 오디오', v: 1 },
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    '1th': { dir: 'assets/audio/1thessalonians/', prefix: '1th_', max: 5, posKey: 'smd.1thPos.v1', label: '데살로니가전서', modeLabel: '데살로니가전서 낭독 오디오', v: 1 }
+    '1th': { dir: 'assets/audio/1thessalonians/', prefix: '1th_', max: 5, posKey: 'smd.1thPos.v1', label: '데살로니가전서', modeLabel: '데살로니가전서 낭독 오디오', v: 1 },
+    /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    '2jn': { dir: 'assets/audio/2john/', prefix: '2jn_', max: 1, posKey: 'smd.2jnPos.v1', label: '요한2서', modeLabel: '요한2서 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
