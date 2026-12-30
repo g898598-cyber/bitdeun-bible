@@ -6899,7 +6899,7 @@
         let applied = false;
         if (LIB_AUDIO.pendingSeek != null) {
           const ps = LIB_AUDIO.pendingSeek; LIB_AUDIO.pendingSeek = null;
-          try { a.currentTime = ps; } catch (e) {}
+          try { if (Math.abs(a.currentTime - ps) > 0.05) a.currentTime = ps; } catch (e) {}
           applied = true;
         }
         libAudioMediaPos();
@@ -7073,10 +7073,12 @@
     const a = LIB_AUDIO; if (!a.b || !a.b.audio) return 0;
     if (a.native) return a.chIdx;
     const el = a.el || document.getElementById('libAudio');
+    /* 대기 중인 탐색은 화면만 목표 장으로 유지; 오디오는 장 경계에서 다시 탐색하지 않습니다. */
+    if (a.pendingSeek != null || (el && el.seeking)) return a.chIdx;
     const t = el && isFinite(el.currentTime) ? el.currentTime : 0;
     const ch = a.b.audio.chapters || [];
     let i = 0;
-    for (let k = 0; k < ch.length; k++) if (t + 0.3 >= ch[k]) i = k;
+    for (let k = 0; k < ch.length; k++) if (t >= ch[k]) i = k;
     return Math.min(Math.max(0, i), Math.max(0, a.b.pages.length - 1));
   }
   function libAudioNowLabel() {
@@ -7087,7 +7089,7 @@
   }
   function libAudioFileTick() {
     const a = LIB_AUDIO; if (!a.file || !a.b || a.native) return;
-    if (a.pendingSeek != null) return;
+    if (a.pendingSeek != null || (a.el && a.el.seeking)) return;
     const ci = libAudioFileChapter();
     if (ci !== a.chIdx) {
       a.chIdx = ci;
@@ -7360,11 +7362,11 @@
   function libAudioNativeChapterAt(b, sec) {
     const chs = libAudioNativeChs(b), n = libAudioNativeCount(b);
     let i = 0;
-    for (let k = 0; k < n; k++) if (sec + 0.3 >= (chs[k] || 0)) i = k;
+    for (let k = 0; k < n; k++) if (sec >= (chs[k] || 0)) i = k;
     return Math.max(0, Math.min(i, n - 1));
   }
   function libAudioNativePayload(b, k, posSec) {
-    return { items: libAudioNativeItems(b), idx: k, posMs: Math.max(0, Math.round((posSec || 0) * 1000)), rate: 1, autoNext: true, bgm: false };
+    return { items: libAudioNativeItems(b), idx: k, posMs: Math.max(0, Math.round((posSec || 0) * 1000)), rate: 1, autoNext: false, bgm: false };
   }
   function libAudioNativeElStop() {
     try {
@@ -7441,34 +7443,6 @@
     libAudioBarSync();
     libAudioReaderBtnSync();
   }
-  /* 지금 재생 위치(posSec)를 그대로 이어서 그 장(k) 아이템으로 큐를 다시 맞춤 */
-  function libAudioNativeResync(k, posSec, wantPlay) {
-    const a = LIB_AUDIO; if (!a.b) return;
-    const svc = libAudioNativeSvc(); if (!svc) return;
-    k = Math.max(0, Math.min(libAudioNativeCount(a.b) - 1, k | 0));
-    const pos = Math.max(0, posSec || 0);
-    const now = Date.now();
-    a.natCmdAt = now; a.natExpect = k; a.natExpectAt = now; a.natIdx = k; a.chIdx = k; a.page = k;
-    a.natState = 'preparing'; a.natEnded = false; a.playing = !!wantPlay;
-    try {
-      svc.playQueue(JSON.stringify(libAudioNativePayload(a.b, k, pos)));
-      if (!wantPlay && typeof svc.pauseQueue === 'function') svc.pauseQueue();
-    } catch (e) {}
-    libAudioNativeTimer(true);
-    libAudioBarSync();
-    libAudioReaderBtnSync();
-  }
-  /* 다음 장 아이템으로 넘기고(posSec 로) — 미리 받아 둔 next MediaPlayer 를 바로 이어 재생 */
-  function libAudioNativeNextTo(k, posSec) {
-    const a = LIB_AUDIO; if (!a.b) return;
-    const svc = libAudioNativeSvc(); if (!svc) return;
-    const now = Date.now();
-    a.natCmdAt = now; a.natExpect = k; a.natExpectAt = now; a.natIdx = k; a.chIdx = k; a.page = k; a.natState = 'playing';
-    try {
-      svc.nextTrack();
-      if (typeof svc.seekQueue === 'function') svc.seekQueue(Math.max(0, posSec || 0));
-    } catch (e) {}
-  }
   function libAudioNativeToggle() {
     const a = LIB_AUDIO; if (!a.b) return;
     const svc = libAudioNativeSvc(); if (!svc) return;
@@ -7505,7 +7479,7 @@
   }
   function libAudioNativeApply(s) {
     const a = LIB_AUDIO; if (!a.b || !a.native) return;
-    const chs = libAudioNativeChs(a.b), n = libAudioNativeCount(a.b);
+    const n = libAudioNativeCount(a.b);
     const idx = (typeof s.idx === 'number' && s.idx >= 0 && s.idx < n) ? s.idx : 0;
     const pos = (typeof s.posMs === 'number' && s.posMs >= 0) ? s.posMs / 1000 : (a.natPos || 0);
     const st = s.state || '';
@@ -7524,23 +7498,16 @@
     }
     const busy = inFlight || (Date.now() - (a.natCmdAt || 0)) < LIB_NAT_GRACE;
     if (!busy) {
-      a.natIdx = idx;
-      const pc = libAudioNativeChapterAt(a.b, pos);
-      if (pc === idx) {
-        a.chIdx = idx;                                   /* 정상 — 지금 재생 위치의 장 */
-      } else if (pc < idx && pos < 1.5) {
-        /* 카드 ⏭/⏮ 등으로 아이템만 넘어가 파일 맨 앞(0초)부터 새는 경우 → 그 장 처음으로 옮김 */
-        a.chIdx = idx;
-        a.natCmdAt = Date.now(); a.natExpect = idx; a.natExpectAt = a.natCmdAt;
-        try { window.AndroidMediaService.seekQueue(chs[idx] || 0); } catch (e) {}
-      } else if (pc === idx + 1 && st === 'playing') {
-        /* 장 경계 — 다음 장 아이템으로 넘기고 재생 위치(pos)는 그대로 이어서(끊김·건너뜀·되감김 최소) */
-        a.chIdx = pc;
-        libAudioNativeNextTo(pc, pos);
+      /* 모든 장은 같은 한 MP3. 자연스러운 장 경계에서는 재생기를 건드리지 않고
+         시각 표시만 갱신한다. nextTrack + seekQueue 는 같은 파일을 다시 열어
+         앞부분 재생/되감김/멈춤을 만들 수 있다. 네이티브 자동 큐 반복도 끈다. */
+      if (idx !== a.natIdx) {
+        /* 잠금화면의 명시적 이전/다음 버튼만 실제 장 이동.
+           큐의 물리 인덱스와 현재 듣는 논리 장은 다를 수 있다. */
+        const dest = Math.max(0, Math.min(n - 1, wasCh + idx - a.natIdx));
+        libAudioNativeGoto(dest, playingNow);
       } else {
-        /* 여러 장 건너뜀·뒤로 시크 → 지금 위치의 장·초로 큐를 다시 맞춤 */
-        a.chIdx = pc;
-        libAudioNativeResync(pc, pos, playingNow);
+        a.chIdx = libAudioNativeChapterAt(a.b, pos);
       }
     }
     if (a.chIdx !== wasCh) {
