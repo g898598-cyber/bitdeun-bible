@@ -3128,7 +3128,9 @@
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     rom: { dir: 'assets/audio/romans/', prefix: 'rom_', max: 16, posKey: 'smd.romPos.v1', label: '로마서', modeLabel: '로마서 낭독 오디오', v: 1 },
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    '1co': { dir: 'assets/audio/1corinthians/', prefix: '1co_', max: 16, posKey: 'smd.1coPos.v1', label: '고린도전서', modeLabel: '고린도전서 낭독 오디오', v: 1 }
+    '1co': { dir: 'assets/audio/1corinthians/', prefix: '1co_', max: 16, posKey: 'smd.1coPos.v1', label: '고린도전서', modeLabel: '고린도전서 낭독 오디오', v: 1 },
+    /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    '2co': { dir: 'assets/audio/2corinthians/', prefix: '2co_', max: 13, posKey: 'smd.2coPos.v1', label: '고린도후서', modeLabel: '고린도후서 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
