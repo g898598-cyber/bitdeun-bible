@@ -3144,7 +3144,10 @@
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     '2jn': { dir: 'assets/audio/2john/', prefix: '2jn_', max: 1, posKey: 'smd.2jnPos.v1', label: '요한2서', modeLabel: '요한2서 낭독 오디오', v: 1 },
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    '3jn': { dir: 'assets/audio/3john/', prefix: '3jn_', max: 1, posKey: 'smd.3jnPos.v1', label: '요한3서', modeLabel: '요한3서 낭독 오디오', v: 1 }
+    '3jn': { dir: 'assets/audio/3john/', prefix: '3jn_', max: 1, posKey: 'smd.3jnPos.v1', label: '요한3서', modeLabel: '요한3서 낭독 오디오', v: 1 },
+    /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    '1pe': { dir: 'assets/audio/1peter/', prefix: '1pe_', max: 5, posKey: 'smd.1pePos.v1', label: '베드로전서', modeLabel: '베드로전서 낭독 오디오', v: 1 },
+    jud: { dir: 'assets/audio/jude/', prefix: 'jud_', max: 1, posKey: 'smd.judPos.v1', label: '유다서', modeLabel: '유다서 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
