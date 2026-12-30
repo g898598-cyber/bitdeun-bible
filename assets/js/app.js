@@ -3134,7 +3134,9 @@
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     gal: { dir: 'assets/audio/galatians/', prefix: 'gal_', max: 6, posKey: 'smd.galPos.v1', label: '갈라디아서', modeLabel: '갈라디아서 낭독 오디오', v: 1 },
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    eph: { dir: 'assets/audio/ephesians/', prefix: 'eph_', max: 6, posKey: 'smd.ephPos.v1', label: '에베소서', modeLabel: '에베소서 낭독 오디오', v: 1 }
+    eph: { dir: 'assets/audio/ephesians/', prefix: 'eph_', max: 6, posKey: 'smd.ephPos.v1', label: '에베소서', modeLabel: '에베소서 낭독 오디오', v: 1 },
+    /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    php: { dir: 'assets/audio/philippians/', prefix: 'php_', max: 4, posKey: 'smd.phpPos.v1', label: '빌립보서', modeLabel: '빌립보서 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
