@@ -3149,7 +3149,16 @@
     '1pe': { dir: 'assets/audio/1peter/', prefix: '1pe_', max: 5, posKey: 'smd.1pePos.v1', label: '베드로전서', modeLabel: '베드로전서 낭독 오디오', v: 1 },
     jud: { dir: 'assets/audio/jude/', prefix: 'jud_', max: 1, posKey: 'smd.judPos.v1', label: '유다서', modeLabel: '유다서 낭독 오디오', v: 1 },
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    jas: { dir: 'assets/audio/james/', prefix: 'jas_', max: 5, posKey: 'smd.jasPos.v1', label: '야고보서', modeLabel: '야고보서 낭독 오디오', v: 1 }
+    jas: { dir: 'assets/audio/james/', prefix: 'jas_', max: 5, posKey: 'smd.jasPos.v1', label: '야고보서', modeLabel: '야고보서 낭독 오디오', v: 1 },
+    /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
+    '2th': { dir: 'assets/audio/2thessalonians/', prefix: '2th_', max: 3, posKey: 'smd.2thPos.v1', label: '데살로니가후서', modeLabel: '데살로니가후서 낭독 오디오', v: 1 },
+    '1ti': { dir: 'assets/audio/1timothy/', prefix: '1ti_', max: 6, posKey: 'smd.1tiPos.v1', label: '디모데전서', modeLabel: '디모데전서 낭독 오디오', v: 1 },
+    '2ti': { dir: 'assets/audio/2timothy/', prefix: '2ti_', max: 4, posKey: 'smd.2tiPos.v1', label: '디모데후서', modeLabel: '디모데후서 낭독 오디오', v: 1 },
+    tit: { dir: 'assets/audio/titus/', prefix: 'tit_', max: 3, posKey: 'smd.titPos.v1', label: '디도서', modeLabel: '디도서 낭독 오디오', v: 1 },
+    heb: { dir: 'assets/audio/hebrews/', prefix: 'heb_', max: 13, posKey: 'smd.hebPos.v1', label: '히브리서', modeLabel: '히브리서 낭독 오디오', v: 1 },
+    '2pe': { dir: 'assets/audio/2peter/', prefix: '2pe_', max: 3, posKey: 'smd.2pePos.v1', label: '베드로후서', modeLabel: '베드로후서 낭독 오디오', v: 1 },
+    '1jn': { dir: 'assets/audio/1john/', prefix: '1jn_', max: 5, posKey: 'smd.1jnPos.v1', label: '요한일서', modeLabel: '요한일서 낭독 오디오', v: 1 },
+    rev: { dir: 'assets/audio/revelation/', prefix: 'rev_', max: 22, posKey: 'smd.revPos.v1', label: '요한계시록', modeLabel: '요한계시록 낭독 오디오', v: 1 }
   };
   function dramaBook(b) { return DRAMA_BOOKS[b] || null; }
   function dramaLabel(b) { const d = dramaBook(b); return d ? d.label : (BMAP[b] ? BMAP[b].name : ''); }
