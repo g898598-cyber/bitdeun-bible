@@ -7138,7 +7138,9 @@
     el.src = ttsVoiceUrl(seg.text);
     try { el.playbackRate = 1; } catch (e) {}
     el.onended = () => {
-      if (tk !== LIB_AUDIO.segTk || !LIB_AUDIO.playing) return;
+      /* 이전 조각의 지연 종료 이벤트는 새 조각에 적용하지 않는다. */
+      if (tk !== LIB_AUDIO.segTk || !LIB_AUDIO.playing || !el.ended) return;
+      a.failN = 0;
       const prevP = seg.p;
       LIB_AUDIO.si++;
       const nx = LIB_AUDIO.segs[LIB_AUDIO.si];
@@ -7156,7 +7158,9 @@
         return;
       }
       a.failN = (a.failN || 0) + 1;
-      if (a.failN <= 2) { setTimeout(() => { if (LIB_AUDIO.playing) libAudioSegPlay(); }, 700 * a.failN); return; }
+      if (a.failN <= 2) { setTimeout(() => {
+        if (tk === LIB_AUDIO.segTk && LIB_AUDIO.playing && !LIB_AUDIO.file && LIB_AUDIO.segs[LIB_AUDIO.si] === seg && el.error) libAudioSegPlay();
+      }, 700 * a.failN); return; }
       a.playing = false; libAudioBarSync(); toast('오디오북을 불러오지 못했어요 · 연결을 확인해 주세요', 3200);
     };
     let pr = null;
@@ -7266,9 +7270,16 @@
     }
     if (a.resumeSeg) { a.resumeSeg = false; libAudioSegPlay(); libAudioBarSync(); libAudioMediaSync('playing'); return; }   /* 일시정지 중 장을 옮긴 뒤 ▶ — 새 장 첫 조각부터 */
     if (el.src && el.currentTime > 0 && !el.ended) {
-      try { const p = el.play(); if (p && p.catch) p.catch(() => { libAudioSegPlay(); }); } catch (e) { libAudioSegPlay(); }
+      const tk = a.segTk;
+      const retry = e => { if (tk === a.segTk && a.playing && !a.file && (!e || e.name !== 'AbortError')) libAudioSegPlay(); };
+      try { const p = el.play(); if (p && p.catch) p.catch(retry); } catch (e) { retry(e); }
       libAudioBarSync();
       libAudioMediaSync('playing');
+    } else if (el.ended) {
+      const prev = a.segs[a.si];
+      const nx = a.segs[++a.si];
+      if (nx) { a.page = nx.p; if (prev && nx.p !== prev.p) libAudioFollowReader(nx.p); }
+      libAudioSegPlay();
     } else libAudioSegPlay();
   }
   function libAudioPage(dir) {
