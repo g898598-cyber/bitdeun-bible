@@ -1305,7 +1305,7 @@
     const nt = BOOKS.filter(book => book.testament === 'new');
     return order === 'nt-first' ? nt.concat(old) : old.concat(nt);
   }
-  function planReadingSummary(order) {
+  function planReadingSummary(order, testamentFilter) {
     const books = planReadingBooks(order);
     let total = 0, done = 0, next = null;
     const rows = books.map(book => {
@@ -1330,14 +1330,17 @@
       const day = String(S.read[k] || '');
       if (!lastReadOn[bk] || day > lastReadOn[bk]) lastReadOn[bk] = day;
     });
+    /* 2027-01-01 — '구약부터'/'신약부터' 클릭 시 읽던 성경 3권도 그 언약(미완독)만으로 거릅니다. 첫 진입(필터 없음)은 전체 통합 순위. */
     const top = rows.filter(row => row.read > 0 && row.read < row.total)
+      .filter(row => !testamentFilter || (testamentFilter === 'old' ? BMAP[row.b].testament !== 'new' : BMAP[row.b].testament === 'new'))
       .sort((a, b) => String(lastReadOn[b.b] || '').localeCompare(String(lastReadOn[a.b] || ''))
         || b.read / b.total - a.read / a.total || rank.get(a.b) - rank.get(b.b)).slice(0, 3);
     return { total, done, pct: total ? Math.round(done / total * 1000) / 10 : 0, next, top };
   }
   function planRead() {
     const order = planReadingOrder();
-    const summary = planReadingSummary(order);
+    const topFilter = (S.plan.topFilter === 'old' || S.plan.topFilter === 'new') ? S.plan.topFilter : null;
+    const summary = planReadingSummary(order, topFilter);
     const route = summary.next;
     const nextName = route ? `${esc(BMAP[route.b].name)} ${route.c}${route.b === 'psa' ? '편' : '장'}` : '성경 1독 완료!';
     const sequence = order === 'nt-first' ? '마태복음 → 요한계시록 → 창세기 → 말라기' : '창세기 → 말라기 → 마태복음 → 요한계시록';
@@ -1358,7 +1361,7 @@
       </div>
       <div class="card plan-card pr-rank">
         <h2>읽던 성경 3권</h2>
-        <p class="sub">${summary.top.length === 3 ? '완독하지 않은 책 중 이어 읽기 좋은 3권입니다.' : '완독하지 않은 책 중 이어 읽을 책입니다.'}</p>
+        <p class="sub">${summary.top.length === 3 ? (topFilter === 'old' ? '구약에서 완독하지 않은 책 중 이어 읽기 좋은 3권입니다.' : topFilter === 'new' ? '신약에서 완독하지 않은 책 중 이어 읽기 좋은 3권입니다.' : '완독하지 않은 책 중 이어 읽기 좋은 3권입니다.') : (topFilter === 'old' ? '구약에서 완독하지 않은 책 중 이어 읽을 책입니다.' : topFilter === 'new' ? '신약에서 완독하지 않은 책 중 이어 읽을 책입니다.' : '완독하지 않은 책 중 이어 읽을 책입니다.')}</p>
         ${summary.top.length ? summary.top.map((row, i) => `
           <div class="pr-row">
             <div class="pr-row-info">
@@ -1367,7 +1370,7 @@
               <div class="pr-row-meta"><span>${row.read} / ${row.total}장</span><span>다음 ${row.unread}${row.b === 'psa' ? '편' : '장'}</span></div>
             </div>
             <button class="btn pr-book-link" type="button" data-act="go" data-go="#/bible/${row.b}/${row.unread || 1}">이어 읽기 ›</button>
-          </div>`).join('') : '<p class="pr-empty">아직 읽고 있는 책이 없어요. 성경을 읽기 시작하면 이어 읽을 책이 여기에 표시됩니다.</p>'}
+          </div>`).join('') : `<p class="pr-empty">${topFilter === 'old' ? '구약에서 아직 읽고 있는 책이 없어요. 구약을 읽기 시작하면 이어 읽을 책이 여기에 표시됩니다.' : topFilter === 'new' ? '신약에서 아직 읽고 있는 책이 없어요. 신약을 읽기 시작하면 이어 읽을 책이 여기에 표시됩니다.' : '아직 읽고 있는 책이 없어요. 성경을 읽기 시작하면 이어 읽을 책이 여기에 표시됩니다.'}</p>`}
       </div>
       <p class="pr-note">읽은 기록은 날짜와 상관없이 저장됩니다. 별도 체크가 필요 없습니다.</p>
       <button class="btn btn-block pr-prayer" type="button" data-act="go" data-go="#/prayer">오늘 기도하기</button>`;
@@ -2720,7 +2723,7 @@
         <div class="ms-links ms-links-col">
           <a class="ms-linkrow" href="https://www.bskorea.or.kr" target="_blank" rel="noopener noreferrer"><span class="lic">📘</span><span class="ms-lk-t"><b>대한성서공회</b><small>성경 읽기 · 개역개정 공식 성경플랫폼</small></span><span class="ext">↗</span></a>
           <a class="ms-linkrow" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer"><span class="lic">📚</span><span class="ms-lk-t"><b>빛든강 성경 이야기 1~12권</b><small>아이와 함께 읽는 성경 그림책 · QR 오디오북</small></span><span class="ext">↗</span></a>
-          <button class="ms-linkrow" type="button" data-act="go" data-go="#/library"><span class="lic">🏛</span><span class="ms-lk-t"><b>도서관 · 신앙 고전</b><small>천로역정 · 고백록 · 위인전 등 24권</small></span><span class="ext">›</span></button>
+          <button class="ms-linkrow" type="button" data-act="go" data-go="#/library"><span class="lic">🏛</span><span class="ms-lk-t"><b>도서관 · 신앙 고전</b><small>천로역정 · 고백록 · 위인전 등 27권</small></span><span class="ext">›</span></button>
         </div>
       </section>`;
   }
@@ -3259,6 +3262,7 @@
         <button class="tts-btn" type="button" data-act="tts-next" aria-label="${isDrama ? '다음 장' : '다음 절'}">⏭</button>
         <span class="tts-now" id="ttsNow">${now0}</span>
         <button class="tts-set" type="button" data-act="tts-settings">음원 설정</button>
+        <button class="tts-btn tts-x" type="button" data-act="tts-close" aria-label="듣기 끄기">✕</button>
       </div>
       <!-- <audio id="ttsAudio"> 는 화면을 다시 그려도 사라지지 않도록 body 에 하나만 두고 계속 재사용합니다 (ttsAudioEl) -->
     </div>`;
@@ -3406,6 +3410,7 @@
     ttsRetryClear();
     TTS.adopt = null;
     ttsSilence();
+    if (silent) ttsHardStopEl();
     const bar = $('#ttsBar');
     if (bar) bar.classList.remove('playing');
     const play = $('#ttsPlay');
@@ -3416,6 +3421,16 @@
     if (interrupted) { if (BGM.el) BGM.el.pause(); BGM.want = false; S.bgm = false; save(); delete BGM.mutedBy.tts; bgmSyncBtn(); } else bgmResume('tts');
     ttsSyncLayout(); ttsSyncNow();
     if (!silent && parseRoute().p[0] === 'bible' && !ttsReaderMatches()) render();
+  }
+  /* 2027-01-01 — 완전 종료(✕·정지) 때 오디오를 비워 상단 미디어 카드가 다시 살아나지 않게 합니다 */
+  function ttsHardStopEl() {
+    try {
+      const a = TTS.audio; if (!a) return;
+      try { a.onended = null; a.onerror = null; } catch (e) {}
+      try { a.pause(); } catch (e) {}
+      try { a.currentTime = 0; } catch (e) {}
+      try { a.removeAttribute('src'); a.load(); } catch (e) {}
+    } catch (e) {}
   }
   function ttsSilence() {
     try { if (window.AndroidTTS && window.AndroidTTS.stop) window.AndroidTTS.stop(); } catch (e) {}
@@ -3869,6 +3884,7 @@
     const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
     ttsUpdateUi();
     ttsMediaSessionSync('paused');
+    ttsMediaSessionClear();   /* 2027-01-01 — 재생 완료 뒤 상단 미디어 카드 내림(재생 버튼으로 다시 들을 수 있음) */
     bgmResume('tts');
     /* 다음 장으로 이어 들을 때는 배경음악을 멈추지 않아 곡이 끊기거나 되감기지 않습니다. */
     ttsBgmStop();
@@ -4196,6 +4212,7 @@
     const bar = $('#ttsBar'); if (bar) bar.classList.remove('playing');
     ttsUpdateUi();
     ttsMediaSessionSync('paused');
+    ttsMediaSessionClear();   /* 2027-01-01 — 재생 완료 뒤에는 상단 미디어 카드를 내립니다 */
     ttsBgmStop();
     ttsSyncLayout(); ttsSyncNow();
     if (TTS.autoNext) toast(`${bk ? bk.name : ''} ${TTS.c || ''}장까지 — 성경 끝까지 다 들었습니다`);
@@ -4295,6 +4312,16 @@
      잠금화면·알림·블루투스·이어폰 버튼으로 성경 낭독을 조작하고,
      Android 가 '지금 재생 중인 미디어'로 인식하여 화면이 꺼져도 이어 듣기 좋게 합니다. */
   function ttsMediaOk() { return (typeof navigator !== 'undefined') && ('mediaSession' in navigator); }
+  /* 2027-01-01 — 삼성 상단 미디어 카드가 ✕/정지/재생완료 뒤에도 남지 않도록 세션을 완전히 비웁니다(상태 none·메타 null·핸들러 해제·위치 초기화). */
+  function smdMediaResetAll() {
+    if (!ttsMediaOk()) return;
+    try { navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+    try { navigator.mediaSession.metadata = null; } catch (e) {}
+    try { navigator.mediaSession.setPositionState(); } catch (e) {}
+    ['play', 'pause', 'stop', 'seekbackward', 'seekforward', 'seekto', 'previoustrack', 'nexttrack'].forEach(act => {
+      try { navigator.mediaSession.setActionHandler(act, null); } catch (e) {}
+    });
+  }
   function ttsMediaTitle(b, c) {
     const bk = BMAP[b];
     return `${bk ? bk.name : ''} ${c}장 · 빛든말씀`;
@@ -4323,7 +4350,7 @@
     const set = (act, fn) => { try { navigator.mediaSession.setActionHandler(act, fn); } catch (e) {} };
     set('play', () => { if (!TTS.playing && (TTS.drama || TTS.verses.length)) ttsStart(); });
     set('pause', () => { if (TTS.playing) ttsStop(false, true); });
-    set('stop', () => { if (TTS.playing) ttsStop(false, true); smdNativeSync('none'); });
+    set('stop', () => { if (TTS.playing) ttsStop(true); smdNativeSync('none'); try { ttsBgmStop(); } catch (e) {} ttsMediaSessionClear(true); });
     set('previoustrack', () => { if (TTS.drama || TTS.verses.length) ttsPrev(); });
     set('nexttrack', () => { if (TTS.drama || TTS.verses.length) ttsNext(); });
     set('seekbackward', e => ttsMediaSeekBy(-((e && e.seekOffset) || 10)));
@@ -4447,14 +4474,11 @@
       ttsMediaPositionState();
     } catch (e) {}
   }
-  function ttsMediaSessionClear() {
+  function ttsMediaSessionClear(force) {
     smdNativeSync('none');
     if (!ttsMediaOk()) return;
-    if (typeof LIB_AUDIO !== 'undefined' && LIB_AUDIO.b) return;   /* 2026-12-27 · smd-v2.7.69 — 도서관 오디오북 카드가 떠 있으면 지우지 않습니다 */
-    try {
-      navigator.mediaSession.metadata = null;
-      navigator.mediaSession.playbackState = 'none';
-    } catch (e) {}
+    if (!force && typeof LIB_AUDIO !== 'undefined' && LIB_AUDIO.b) return;   /* 2026-12-27 · smd-v2.7.69 — 도서관 오디오북 카드가 떠 있으면 지우지 않습니다 */
+    smdMediaResetAll();
   }
   function ttsVoiceUrl(text) {
     return 'https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=ko&q=' + encodeURIComponent(String(text).replace(/\s+/g, ' ').trim());
@@ -5580,7 +5604,7 @@
       }
       case 'plan-order': {
         if (d.order !== 'ot-first' && d.order !== 'nt-first') break;
-        S.plan.order = d.order; saveNow(); render();
+        S.plan.order = d.order; S.plan.topFilter = d.order === 'nt-first' ? 'new' : 'old'; saveNow(); render();
         break;
       }
       /* 2026-12-29 · smd-v2.7.105 — 통독표 화면: 구약|신약 전환 · 뒤로 · 공유 */
@@ -5618,6 +5642,7 @@
       case 'tts-prev': ttsPrev(); break;
       case 'tts-next': ttsNext(); break;
       case 'tts-settings': openTtsSettings(); break;
+      case 'tts-close': { try { if (TTS.playing) ttsStop(true); unmountTts(); } catch (e) { try { console.error('tts-close', e && e.message || e); } catch (e2) {} } ttsMediaSessionClear(true); break; }
       case 'tts-test': ttsTest(); break;
       case 'tts-rate': { TTS.rate = +d.rate; S.ttsRate = TTS.rate; save(); if (TTS.drama) ttsDramaSetRate(); else { ttsUpdateUi(); if (TTS.playing) ttsSpeak(); } openTtsSettings(); toast(d.rate + '배속'); break; }
       case 'tts-auto': TTS.autoNext = !TTS.autoNext; S.ttsAuto = TTS.autoNext; save(); if (ttsNativeMode() && TTSN.active) { try { window.AndroidMediaService.setQueueAutoNext(TTS.autoNext); } catch (e) {} } openTtsSettings(); break;
@@ -6340,6 +6365,7 @@
     { id: 'people', label: '인물', emoji: '🎖' },
     { id: 'bible', label: '성경(주석)', emoji: '📖' },
     { id: 'faith', label: '신앙', emoji: '🕯' },
+    { id: 'biblestory', label: '성경이야기', emoji: '📖' },
     { id: 'creative', label: '창작 시리즈', emoji: '✍️' },
     { id: 'kids', label: '어린이도서', emoji: '🧸' }
   ];
@@ -6354,7 +6380,8 @@
   /* 2026-12-22 #81566 — 도서관 삽화 자리를 책·쪽 순번대로 좌→우→상→하 순환 배치
      (천로역정 1쪽은 승인된 좌측 112px 그대로) */
   const LIB_FIG_POS = (() => {
-    const order = ['left', 'right', 'top', 'bottom'];
+    /* 2027-01-01 대표님 지시 — 모든 책·모든 장 삽화를 「천로역정」처럼 제목 아래 좌상단 비네트로 통일(좌→우→상→하 순번 배치 폐기) */
+    const order = ['left'];
     const map = {};
     let n = 0;
     LIBRARY.forEach(bk => (bk.pages || []).forEach((pg, k) => {
@@ -6577,8 +6604,10 @@
     }
     if (id && sub === 'read') return pageLibraryRead(r, id);
     if (id) return pageLibraryDetail(r, id);
+    /* 2027-01-01 — 창작 시리즈 → 「📖 성경이야기」 갈래로 옮김. 책이 없어진 '창작 시리즈' 탭은 숨깁니다. */
+    const catsShown = LIB_CATS.filter(c => c.id !== 'creative' || LIBRARY.some(b => b.cat === 'creative'));
     let cat = r.q.get('cat') || 'all';
-    if (!LIB_CATS.some(c => c.id === cat)) cat = 'all';
+    if (!catsShown.some(c => c.id === cat)) cat = 'all';
     const kids = kidsBooks();
     const list = cat === 'all' ? LIBRARY : (cat === 'kids' ? [] : LIBRARY.filter(b => b.cat === cat));
     const total = LIBRARY.length + kids.length;
@@ -6589,10 +6618,10 @@
     view.innerHTML = `
       <div class="page-head lib-head">
         <h1>📚 도서관</h1>
-        <p>인물 · 성경(주석) · 신앙 · 창작 시리즈 · 어린이도서 — 한 장씩 차분히 읽는 신앙의 책장</p>
+        <p>인물 · 성경이야기 · 성경(주석) · 신앙 · 어린이도서 — 한 장씩 차분히 읽는 신앙의 책장</p>
       </div>
       <div class="lib-cats" role="tablist" aria-label="도서 갈래">
-        ${LIB_CATS.map(c => `<button class="chip lib-chip ${cat === c.id ? 'on' : ''}" type="button" role="tab" aria-selected="${cat === c.id}" data-act="go" data-go="#/library${c.id === 'all' ? '' : '?cat=' + c.id}">${c.emoji} ${esc(c.label)}</button>`).join('')}
+        ${catsShown.map(c => `<button class="chip lib-chip ${cat === c.id ? 'on' : ''}" type="button" role="tab" aria-selected="${cat === c.id}" data-act="go" data-go="#/library${c.id === 'all' ? '' : '?cat=' + c.id}">${c.emoji} ${esc(c.label)}</button>`).join('')}
       </div>
       <div class="lib-catnote">${note}</div>
       ${list.length ? `<div class="lib-grid">
@@ -6607,7 +6636,7 @@
         }).join('')}
       </div>` : ''}
       ${(cat === 'kids' || (cat === 'all' && kids.length)) ? `<div class="lib-kids-sec${cat === 'all' ? ' under' : ''}">${kidsShelfHtml()}</div>` : ''}
-      <div class="notice lib-note" style="margin-top:14px">고전·간증·성경해석은 저작권 보호 기간이 지난 퍼블릭 도메인 작품을 바탕으로 빛든말씀이 새로 엮은 글이며, 위인전은 역사적 사실을 바탕으로 새로 쓴 이야기입니다. 삼둥올백 도서관에서 가져온 위인 이야기와 삽화에는 기독교 신앙 내용을 더해 각색했습니다. 창작 시리즈는 성경 이야기를 바탕으로 빛든말씀이 새로 쓴 자체 창작 동화입니다.</div>`;
+      <div class="notice lib-note" style="margin-top:14px">고전·간증·성경해석은 저작권 보호 기간이 지난 퍼블릭 도메인 작품을 바탕으로 빛든말씀이 새로 엮은 글이며, 위인전은 역사적 사실을 바탕으로 새로 쓴 이야기입니다. 삼둥올백 도서관에서 가져온 위인 이야기와 삽화에는 기독교 신앙 내용을 더해 각색했습니다. 성경이야기는 성경 이야기를 바탕으로 빛든말씀이 새로 쓴 자체 창작 동화입니다.</div>`;
   }
 
   /* 어린이도서 맛보기 화면 — 책을 누르면 앱 안에서 먼저 줄거리를 읽고,
@@ -7056,7 +7085,7 @@
   }
   function libAudioMediaClear() {
     if (!ttsMediaOk()) return;
-    try { navigator.mediaSession.metadata = null; navigator.mediaSession.playbackState = 'none'; } catch (e) {}
+    smdMediaResetAll();
   }
   function libAudioSegs(b, fromPage) {
     const out = [];
@@ -7196,7 +7225,8 @@
       if (tk !== a.segTk || !a.file || !a.b) return;
       a.playing = false;
       libAudioBarSync();
-      libAudioMediaSync('paused');
+      /* 2027-01-01 — 전 장 재생이 끝나면 카드도 내립니다(재생 버튼으로 다시 들을 수 있게 바는 그대로) */
+      libAudioMediaClear();
     };
     el.onerror = () => {
       if (tk !== a.segTk || !a.playing) return;
@@ -7321,7 +7351,7 @@
     a.segTk = (a.segTk || 0) + 1;   /* 대기 중인 조각 콜백 무효화 */
     try {
       const el = a.el || document.getElementById('libAudio');
-      if (el) { el.onended = null; el.onerror = null; el.pause(); el.removeAttribute('src'); el.load(); }
+      if (el) { el.onended = null; el.onerror = null; el.pause(); try { el.currentTime = 0; } catch (e) {} el.removeAttribute('src'); el.load(); }
     } catch (e) {}
     a.b = null; a.segs = []; a.si = 0; a.file = false; a.chIdx = 0; a.resumeSeg = false; a.startCh = null; a.pendingSeek = null;
     const bar = document.getElementById('laBar'); if (bar) bar.remove();
@@ -7420,6 +7450,7 @@
     a.playing = false; a.natEnded = true; a.natState = 'ended';
     libAudioBarSync();
     libAudioReaderBtnSync();
+    try { if (typeof libAudioMediaClear === 'function') libAudioMediaClear(); } catch (e) {}
     toast(`『${a.b.title}』 오디오북을 끝까지 들었습니다`, 3200);
   }
   function libAudioNativeDetach() {

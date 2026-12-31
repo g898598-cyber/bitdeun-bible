@@ -1,5 +1,5 @@
 /* 빛든말씀 서비스워커 — 화면·스크립트·스타일은 최신 우선(no-store), 무거운 자산은 캐시 우선 + 백그라운드 갱신 */
-const VERSION = 'smd-v2.7.145';
+const VERSION = 'smd-v2.7.146';
 const SHELL = VERSION + '-shell';
 const DATA = VERSION + '-data';
 
@@ -7,7 +7,7 @@ const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
-  './assets/css/app.css?v=72',
+  './assets/css/app.css?v=73',
   './assets/js/books.js?v=1',
   './assets/js/data.js?v=4',
   './assets/js/commentary-ot.js?v=1',
@@ -17,14 +17,14 @@ const SHELL_FILES = [
   './assets/js/news.js?v=15'
   ,'./assets/js/extra.js?v=9',
   './assets/js/share.js?v=6',
-  './assets/js/app.js?v=158',
+  './assets/js/app.js?v=159',
   './assets/js/library-classic1.js?v=9',
   './assets/js/library-classic2.js?v=8',
   './assets/js/library-devotion.js?v=8',
   './assets/js/library-heroes1.js?v=7',
-  './assets/js/library-heroes2.js?v=6',
-  './assets/js/library-imported.js?v=5',
-  './assets/js/library-creative.js?v=3',
+  './assets/js/library-heroes2.js?v=7',
+  './assets/js/library-imported.js?v=6',
+  './assets/js/library-creative.js?v=4',
   './assets/images/library/cover-title2/lib-kempis.webp',
   './assets/images/library/cover-title2/lib-muller.webp',
   './assets/images/library/cover-title2/lib-spurgeon.webp',
