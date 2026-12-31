@@ -2720,7 +2720,7 @@
         <div class="ms-links ms-links-col">
           <a class="ms-linkrow" href="https://www.bskorea.or.kr" target="_blank" rel="noopener noreferrer"><span class="lic">📘</span><span class="ms-lk-t"><b>대한성서공회</b><small>성경 읽기 · 개역개정 공식 성경플랫폼</small></span><span class="ext">↗</span></a>
           <a class="ms-linkrow" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer"><span class="lic">📚</span><span class="ms-lk-t"><b>빛든강 성경 이야기 1~12권</b><small>아이와 함께 읽는 성경 그림책 · QR 오디오북</small></span><span class="ext">↗</span></a>
-          <button class="ms-linkrow" type="button" data-act="go" data-go="#/library"><span class="lic">🏛</span><span class="ms-lk-t"><b>도서관 · 신앙 고전</b><small>천로역정 · 고백록 · 위인전 등 21권</small></span><span class="ext">›</span></button>
+          <button class="ms-linkrow" type="button" data-act="go" data-go="#/library"><span class="lic">🏛</span><span class="ms-lk-t"><b>도서관 · 신앙 고전</b><small>천로역정 · 고백록 · 위인전 등 22권</small></span><span class="ext">›</span></button>
         </div>
       </section>`;
   }
@@ -6340,9 +6340,11 @@
     { id: 'people', label: '인물', emoji: '🎖' },
     { id: 'bible', label: '성경(주석)', emoji: '📖' },
     { id: 'faith', label: '신앙', emoji: '🕯' },
+    { id: 'creative', label: '창작 시리즈', emoji: '✍️' },
     { id: 'kids', label: '어린이도서', emoji: '🧸' }
   ];
-  /* 2026-12-21 갈래 개편 — 인물 · 성경(주석) · 신앙 · 어린이도서
+  /* 2026-12-31 · smd-v2.7.143 — 창작 시리즈 갈래 추가(창작05 『물고기 배 속의 투덜이, 요나』 첫 반영)
+     2026-12-21 갈래 개편 — 인물 · 성경(주석) · 신앙 · 창작 시리즈 · 어린이도서
      기존 데이터의 cat(고전·간증·성경해석·위인)을 새 갈래로 옮깁니다. */
   const LIB_CAT_MAP = { biography: 'people', bible: 'bible', classic: 'faith', testimony: 'faith' };
   const LIBRARY = (window.SMD_LIBRARY || []).concat(window.SMD_LIBRARY_IMPORTED || [])
@@ -6587,7 +6589,7 @@
     view.innerHTML = `
       <div class="page-head lib-head">
         <h1>📚 도서관</h1>
-        <p>인물 · 성경(주석) · 신앙 · 어린이도서 — 한 장씩 차분히 읽는 신앙의 책장</p>
+        <p>인물 · 성경(주석) · 신앙 · 창작 시리즈 · 어린이도서 — 한 장씩 차분히 읽는 신앙의 책장</p>
       </div>
       <div class="lib-cats" role="tablist" aria-label="도서 갈래">
         ${LIB_CATS.map(c => `<button class="chip lib-chip ${cat === c.id ? 'on' : ''}" type="button" role="tab" aria-selected="${cat === c.id}" data-act="go" data-go="#/library${c.id === 'all' ? '' : '?cat=' + c.id}">${c.emoji} ${esc(c.label)}</button>`).join('')}
@@ -6605,7 +6607,7 @@
         }).join('')}
       </div>` : ''}
       ${(cat === 'kids' || (cat === 'all' && kids.length)) ? `<div class="lib-kids-sec${cat === 'all' ? ' under' : ''}">${kidsShelfHtml()}</div>` : ''}
-      <div class="notice lib-note" style="margin-top:14px">고전·간증·성경해석은 저작권 보호 기간이 지난 퍼블릭 도메인 작품을 바탕으로 빛든말씀이 새로 엮은 글이며, 위인전은 역사적 사실을 바탕으로 새로 쓴 이야기입니다. 삼둥올백 도서관에서 가져온 위인 이야기와 삽화에는 기독교 신앙 내용을 더해 각색했습니다.</div>`;
+      <div class="notice lib-note" style="margin-top:14px">고전·간증·성경해석은 저작권 보호 기간이 지난 퍼블릭 도메인 작품을 바탕으로 빛든말씀이 새로 엮은 글이며, 위인전은 역사적 사실을 바탕으로 새로 쓴 이야기입니다. 삼둥올백 도서관에서 가져온 위인 이야기와 삽화에는 기독교 신앙 내용을 더해 각색했습니다. 창작 시리즈는 성경 이야기를 바탕으로 빛든말씀이 새로 쓴 자체 창작 동화입니다.</div>`;
   }
 
   /* 어린이도서 맛보기 화면 — 책을 누르면 앱 안에서 먼저 줄거리를 읽고,
