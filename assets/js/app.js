@@ -2720,7 +2720,7 @@
         <div class="ms-links ms-links-col">
           <a class="ms-linkrow" href="https://www.bskorea.or.kr" target="_blank" rel="noopener noreferrer"><span class="lic">📘</span><span class="ms-lk-t"><b>대한성서공회</b><small>성경 읽기 · 개역개정 공식 성경플랫폼</small></span><span class="ext">↗</span></a>
           <a class="ms-linkrow" href="https://litt.ly/bitdeungang" target="_blank" rel="noopener noreferrer"><span class="lic">📚</span><span class="ms-lk-t"><b>빛든강 성경 이야기 1~12권</b><small>아이와 함께 읽는 성경 그림책 · QR 오디오북</small></span><span class="ext">↗</span></a>
-          <button class="ms-linkrow" type="button" data-act="go" data-go="#/library"><span class="lic">🏛</span><span class="ms-lk-t"><b>도서관 · 신앙 고전</b><small>천로역정 · 고백록 · 위인전 등 22권</small></span><span class="ext">›</span></button>
+          <button class="ms-linkrow" type="button" data-act="go" data-go="#/library"><span class="lic">🏛</span><span class="ms-lk-t"><b>도서관 · 신앙 고전</b><small>천로역정 · 고백록 · 위인전 등 24권</small></span><span class="ext">›</span></button>
         </div>
       </section>`;
   }
