@@ -3058,9 +3058,11 @@
     /* 2027-01-01 · 마 28:19 "침례를"→"세례를" 핀셋 수정(같은 뮤즈 Aoede 목소리 jhn_004의 "세례를" 구간 스플라이스) — 마태복음 전체 캐시 버스팅 v=3→4 */
     mat: { dir: 'assets/audio/matthew/', prefix: 'mat_', max: 28, posKey: 'smd.matPos.v1', label: '마태복음', modeLabel: '마태복음 낭독 오디오', v: 4 },
     /* 2026-12-31 · 마가복음 1~16장: 뮤즈 개역한글 낭독(홀수 장 Charon·짝수 장 Aoede) 원음으로 교체 — R2 assets/audio/mark/mrk_NNN.mp3?v=3 (현수 원음 대체) */
-    mrk: { dir: 'assets/audio/mark/', prefix: 'mrk_', max: 16, posKey: 'smd.mrkPos.v1', label: '마가복음', modeLabel: '마가복음 낭독 오디오', v: 3 },
+    /* 2027-01-02 · 막 16:16 "침녀를"→"세례를" 핀셋 수정(마가 10:38·39 Aoede "세례를" 구간 스플라이스) — 마가복음 전체 캐시 버스팅 v=3→4 */
+    mrk: { dir: 'assets/audio/mark/', prefix: 'mrk_', max: 16, posKey: 'smd.mrkPos.v1', label: '마가복음', modeLabel: '마가복음 낭독 오디오', v: 4 },
     /* 2026-12-31 · 누가복음 1~24장: 뮤즈 개역한글 낭독(홀수 장 Charon·짝수 장 Aoede) 원음으로 교체 — R2 assets/audio/luke/luk_NNN.mp3?v=3 (현수 원음 대체) */
-    luk: { dir: 'assets/audio/luke/', prefix: 'luk_', max: 24, posKey: 'smd.lukPos.v1', label: '누가복음', modeLabel: '누가복음 낭독 오디오', v: 3 },
+    /* 2027-01-02 · 눅 3:3·7·12·16(2곳)·21(2곳) "침례/침녀"→"세례(를)" 핀셋 수정 + 눅 3:16 누락 구절("세례를 주실 것이요") 복원 — 누가복음 전체 캐시 버스팅 v=3→4 */
+    luk: { dir: 'assets/audio/luke/', prefix: 'luk_', max: 24, posKey: 'smd.lukPos.v1', label: '누가복음', modeLabel: '누가복음 낭독 오디오', v: 4 },
     /* 2027-01-01 · 요한복음 1~21장: 뮤즈 개역한글 낭독(홀수 장 Charon·짝수 장 Aoede) 원음으로 교체 — R2 assets/audio/john/jhn_NNN.mp3?v=3 (현수 원음 대체) */
     jhn: { dir: 'assets/audio/john/', prefix: 'jhn_', max: 21, posKey: 'smd.jhnPos.v1', label: '요한복음', modeLabel: '요한복음 낭독 오디오', v: 3 },
     /* 2026-12-28 · 구약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
