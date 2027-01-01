@@ -273,9 +273,10 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
     /* 2027-01-01 · smd-v2.7.145 — 3장 「배 위의 큰 폭풍」 시점·화자 오류 긴급 교정(잠든 요나가 대답하던 대사 제거·장면 순서 재배열), 1·4·5·8·9·10·12장의 겹침·화자·때 모순 교정. 오디오(orig-jonah-drama.mp3 v1)는 교정 전 대본 기준이라 재녹음 전까지 문장이 일부 어긋납니다. */
     /* 2026-12-31 · smd-v2.7.143 — 창작 시리즈 첫 반영 「물고기 배 속의 투덜이, 요나」(창작05 · 전 12장) 오디오드라마(37분 11초 · R2 assets/audio/library/orig-jonah-drama.mp3?v=1)
            pages = 창작05 글·삽화 ch01~ch12 그대로 · chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
-    audio: { src: "assets/audio/library/orig-jonah-drama.mp3", dur: 2231.25, v: 1,
-      chapters: [0.0, 197.7, 395.1, 572.9, 730.0, 916.1, 1119.7, 1309.3, 1512.3, 1707.5, 1876.0, 2035.5] },
-    cover: "assets/images/library/cover/orig-jonah.jpg?v=1",
+    /* 2027-01-01 · smd-v2.7.149 — 요나 전면 리뉴얼: 표지 v3 + 12장 삽화 새 화풍 + 교정 본문 기준 전체 오디오 v2(Charon 1인 낭독·밝은 기타 BGM −38.2 dBFS·장면별 SFX, 33분 21초 · R2 assets/audio/library/orig-jonah-drama-v2.mp3?v=2) */
+    audio: { src: "assets/audio/library/orig-jonah-drama-v2.mp3", dur: 2001.16, v: 2,
+      chapters: [0.0, 172.9, 363.4, 524.3, 667.3, 815.9, 1000.2, 1167.5, 1364.2, 1537.7, 1693.5, 1832.9] },
+    cover: "assets/images/library/cover/orig-jonah.jpg?v=2",
     cat: "biblestory",
     title: "물고기 배 속의 투덜이, 요나",
     subtitle: "선지자 시리즈 #1 · 성경이야기 #5",
@@ -340,7 +341,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "“이제야 됐다. 저 배만 타면 하나님의 낯을 피할 수 있겠지. 다시 그 무서운 성읍을 갈 일은 없겠어.”",
         "하지만 요나는 몰랐습니다. 그가 탄 배의 돛에 바람이 불기 시작한 그 순간, 하나님께서도 이미 바다 위에 큰 바람을 준비하고 계셨다는 것을 말이죠."
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch01.jpg?v=1", alt: "가드헤벨 마당에서 하나님의 말씀을 듣고 놀라는 선지자 요나", cap: "도망가는 선지자" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch01.jpg?v=2", alt: "가드헤벨 마당에서 하나님의 말씀을 듣고 놀라는 선지자 요나", cap: "도망가는 선지자" } },
       { h: "욥바 항구의 소년", p: [
         "욥바 항구는 아침부터 저녁까지 사람들로 북적였습니다. 배에서 내리는 밀 자루와 포도주 항아리, 향료 상자가 부두에 높이 쌓여 있었지요.",
         "그 가운데 어린 소년 하나가 바쁘게 뛰어다니고 있었습니다. 항구의 짐꾼 소년, 시므였어요.",
@@ -373,7 +374,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "요나는 사람들 눈에 띄지 않는 배 밑층으로 내려갔습니다. 그리고 뱃전에 몸을 누인 채 깊은 잠이 들었어요.",
         "하지만 그가 잠든 사이, 바다 저 멀리서 검은 구름이 몰려오고 있었답니다."
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch02.jpg?v=1", alt: "욥바 항구에서 다시스로 가는 배에 오르는 요나와 짐꾼 소년 시므", cap: "욥바 항구의 소년" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch02.jpg?v=2", alt: "욥바 항구 부두에서 요나의 보따리를 번쩍 들어 올린 짐꾼 소년 시므와 다시스로 가는 배", cap: "욥바 항구의 소년" } },
       { h: "배 위의 큰 폭풍", p: [
         "그날 오후, 바다는 갑자기 검게 변했습니다. 하늘이 낮게 가라앉더니 눅눅한 바람이 돛을 사납게 흔들었지요.",
         "여호와께서 대풍을 바다 위에 내리시매, 바다 가운데 폭풍이 대작하여 배가 거의 깨어지게 되었습니다.",
@@ -402,7 +403,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "“이보시오, 선지자요? 아무리 봐도 보통 사람이 아니오. 우리가 제비를 뽑아 이 재앙의 까닭을 알아보겠소!”",
         "“제비를 뽑으라고요?… 하아, 알겠습니다. 어서 뽑으시지요.”"
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch03.jpg?v=1", alt: "거센 폭풍이 몰아치는 배 위에서 잠든 요나를 깨우는 선장", cap: "배 위의 큰 폭풍" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch03.jpg?v=2", alt: "거센 폭풍이 몰아치는 배 갑판의 놀란 뱃사람들과 배 밑층에서 잠든 요나", cap: "배 위의 큰 폭풍" } },
       { h: "제비 뽑힌 요나", p: [
         "뱃사람들이 한자리에 둘러섰습니다. 젖은 머리카락을 쓸어 넘기며 서로 말했지요.",
         "“저 사람이 탄 때부터 바람이 심해진 것 같아! 어쩐지 불길했어!”",
@@ -430,7 +431,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "그때 바닷물이 갑자기 더 거세게 솟구쳤습니다. 사람들이 비틀거리며 난간을 붙잡았어요.",
         "요나는 아까 배 밑층에서 잠들었던 순간을 떠올렸습니다. 하나님의 낯을 피해 잠든 그 잠이 얼마나 위험한 잠이었는지, 이제야 알 것 같았지요."
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch04.jpg?v=1", alt: "제비를 뽑아 요나에게 당한 것을 보고 놀라는 뱃사람들", cap: "제비 뽑힌 요나" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch04.jpg?v=2", alt: "제비를 뽑아 요나에게 당한 것을 보고 놀라는 뱃사람들", cap: "제비 뽑힌 요나" } },
       { h: "바다에 던져진 요나", p: [
         "바다가 점점 흉용하여 배가 두 동강이 날 듯 흔들렸습니다. 뱃사람들이 요나에게 다급히 물었지요.",
         "“선지자여! 이제라도 당신의 하나님이 무슨 말씀을 하시는지 우리에게 알려 주시오!”",
@@ -453,7 +454,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "한편 바다 아래에서는 놀라운 일이 벌어지고 있었습니다. 여호와께서 이미 큰 물고기를 예비하사 요나를 삼키게 하셨거든요.",
         "요나는 캄캄한 물속을 미끄러지듯 빨려 들어갔습니다. 이제 그가 삼 일 낮과 삼 일 밤을 물고기 배 속에 있게 되었지요."
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch05.jpg?v=1", alt: "잔잔해진 바다에 던져진 요나와 입을 벌린 커다란 물고기", cap: "바다에 던져진 요나" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch05.jpg?v=2", alt: "잔잔해진 바다에 던져진 요나와 입을 벌린 커다란 물고기", cap: "바다에 던져진 요나" } },
       { h: "물고기 배 속 사흘 밤낮", p: [
         "물고기 배 속은 깜깜하고 축축했습니다. 미끌미끌한 벽에 몸을 기대면, 물이 콜록콜록 뱃전을 두드렸지요.",
         "“으아… 여기가 어디지? 나는… 물고기 뱃속인가?”",
@@ -480,7 +481,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "밤이 지나고 낮이 오고, 또 밤이 왔습니다. 요나는 그렇게 사흘을 보냈습니다.",
         "그리고 셋째 날 밤, 요나는 다시 눈을 감고 천천히 기도를 이어 갔습니다."
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch06.jpg?v=1", alt: "컴컴한 물고기 배 속에서 무릎 꿇고 기도하는 요나", cap: "물고기 배 속 사흘 밤낮" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch06.jpg?v=2", alt: "은은한 빛이 드는 물고기 배 속에서 무릎 꿇고 기도하는 요나", cap: "물고기 배 속 사흘 밤낮" } },
       { h: "구원은 여호와께", p: [
         "물고기 배 속의 물이 어느새 무릎까지 차올랐습니다. 요나는 떨리는 목소리로 다시 기도를 이어 갔어요.",
         "“내가 말하기를 내가 주의 목전에서 쫓겨났을지라도 다시 주의 성전을 바라보겠다 하였나이다.”",
@@ -504,7 +505,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "파도가 밀려와 그의 발등을 살며시 적셨습니다. 요나는 처음으로 바다가 밉지 않다고 느꼈답니다.",
         "물고기 배가 사라진 바다는 파도만 남아 반짝였습니다."
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch07.jpg?v=1", alt: "큰 물고기가 요나를 바닷가 모래 위에 토해 내는 장면", cap: "구원은 여호와께" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch07.jpg?v=2", alt: "큰 물고기가 요나를 바닷가 모래 위에 토해 내는 장면", cap: "구원은 여호와께" } },
       { h: "두 번째 부르심", p: [
         "요나가 마른 땅에 서 있던 그때, 여호와의 말씀이 두 번째로 그에게 임하였습니다.",
         "“일어나 저 큰 성읍 니느웨로 가서 내가 네게 명한 바를 그들에게 선포하라.”",
@@ -537,7 +538,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "그 거리로 들어서자 뜨거운 흙먼지가 요나의 발밑에서 솔솔 일었습니다.",
         "그러면서도 요나는 다음 거리에서도, 그다음 거리에서도 목청껏 외쳤습니다. “40일이 지나면 니느웨가 무너지리라!”"
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch08.jpg?v=1", alt: "니느웨 거리에서 큰 소리로 외치는 요나와 물동이를 든 소녀 니나", cap: "두 번째 부르심" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch08.jpg?v=2", alt: "니느웨 거리에서 큰 소리로 외치는 요나와 물동이를 든 소녀 니나", cap: "두 번째 부르심" } },
       { h: "니느웨의 회개", p: [
         "니나가 뛰어간 지 얼마 지나지 않아, 니느웨 거리에서 이상한 일이 시작되었습니다.",
         "니느웨 백성이 하나님을 믿고 금식을 선포하였어요. 큰 사람이나 작은 사람이나 할 것 없이 굵은 베를 입었지요.",
@@ -562,7 +563,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "“저들이 다 돌이키면… 하나님은 분명 뜻을 돌이키실 텐데. 어찌하여 저 악한 도시를 그냥 두시려는 거지?”",
         "요나는 그 자리에서 돌아서며 툴툴거렸습니다. 마음속에는 벌써 새로운 전쟁이 시작되고 있었답니다."
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch09.jpg?v=1", alt: "굵은 베를 입고 재에 앉은 니느웨 왕과 베를 두른 사람들", cap: "니느웨의 회개" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch09.jpg?v=2", alt: "굵은 베를 입고 재에 앉은 니느웨 왕과 베를 두른 사람들", cap: "니느웨의 회개" } },
       { h: "뜻을 돌이키신 하나님", p: [
         "하나님이 그들의 행한 것, 곧 그 악한 길에서 돌이켜 떠난 것을 감찰하시고, 뜻을 돌이키사 그들에게 내리리라 말씀하신 재앙을 내리지 아니하셨습니다.",
         "40일이 지나도 니느웨는 무너지지 않았습니다. 성문은 굳건했고, 집집마다 밥 짓는 연기가 다시 피어올랐지요.",
@@ -588,7 +589,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "귀를 막아도 멀리서 아이들이 노래하는 소리가 바람을 타고 들려왔습니다.",
         "“저 아이들은 무슨 기쁜 일이라도 있는 건가… 원망스럽게도.”"
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch10.jpg?v=1", alt: "성 동편 초막 그늘에 앉아 볼멘소리를 하는 요나와 성문 쪽의 니나", cap: "뜻을 돌이키신 하나님" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch10.jpg?v=2", alt: "성 동편 초막 그늘에 앉아 볼멘소리를 하는 요나와 성문 쪽의 니나", cap: "뜻을 돌이키신 하나님" } },
       { h: "투덜이 선지자와 박 넝쿨", p: [
         "초막 그늘은 금방 뜨거워졌습니다. 요나는 고개를 숙이고 한숨을 내쉬었지요.",
         "그때 하나님 여호와께서 박 넝쿨을 준비하사 요나 위에 가리우게 하셨습니다. 머리 위로 그늘이 지게 하며 괴로움을 면케 하려 하심이었어요.",
@@ -612,7 +613,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "그런데 이상하게도 시든 잎사귀 하나가 요나의 가슴을 콕 찔렀습니다. 박 넝쿨이 주던 그늘이 얼마나 고마웠던가요.",
         "요나는 조용히 잎사귀를 만지며, 이 넝쿨을 아껴 준 사람이 바로 자기 자신이라는 것을 깨달았지요."
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch11.jpg?v=1", alt: "시든 박 넝쿨 아래 뜨거운 동풍에 지쳐 앉은 요나", cap: "투덜이 선지자와 박 넝쿨" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch11.jpg?v=2", alt: "시든 박 넝쿨 아래 뜨거운 동풍에 지쳐 앉은 요나", cap: "투덜이 선지자와 박 넝쿨" } },
       { h: "십이만여 명을 아끼시는 마음", p: [
         "그때 하나님이 요나에게 조용히 물으셨습니다.",
         "“네가 이 박 넝쿨로 인하여 성냄이 어찌 합당하냐?”",
@@ -635,7 +636,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
         "그날 저녁, 니나의 집 굴뚝에서도 밥 짓는 연기가 모락모락 피어올랐습니다. 하나님은 그 연기마저 조용히 바라보고 계셨을 거예요.",
         "요나는 시든 박 넝쿨을 어깨에 걸친 채, 천천히 저녁 볕 속으로 걸어갔습니다."
       ],
-        img: { src: "assets/images/library/creative/orig-jonah/ch12.jpg?v=1", alt: "석양이 내려앉은 니느웨 성읍을 바라보며 생각에 잠긴 요나", cap: "십이만여 명을 아끼시는 마음" } },
+        img: { src: "assets/images/library/creative/orig-jonah/ch12.jpg?v=2", alt: "석양이 내려앉은 니느웨 성읍을 바라보며 생각에 잠긴 요나", cap: "십이만여 명을 아끼시는 마음" } },
     ]
   },
   {
