@@ -3054,8 +3054,9 @@
     psa: { dir: 'assets/audio/psalms/', prefix: 'psa_', max: 150, posKey: 'smd.psaPos.v1', label: '시편', modeLabel: '시편 낭독 오디오' },
     /* 2026-12-29 · 창세기 1~50장: 뮤즈 개역한글 낭독(홀수 장 Charon·짝수 장 Aoede) 원음으로 교체 — 캐시 버스팅 v=5 */
     gen: { dir: 'assets/audio/genesis/', prefix: 'gen_', max: 50, posKey: 'smd.genPos.v1', label: '창세기', modeLabel: '창세기 낭독 오디오', v: 5 },
-    /* 2026-12-31 · 마태복음 1~28장: 뮤즈 개역한글 낭독(홀수 장 Charon·짝수 장 Aoede) 원음으로 교체 — R2 assets/audio/matthew/mat_NNN.mp3?v=3 (현수 원음 대체) */
-    mat: { dir: 'assets/audio/matthew/', prefix: 'mat_', max: 28, posKey: 'smd.matPos.v1', label: '마태복음', modeLabel: '마태복음 낭독 오디오', v: 3 },
+    /* 2026-12-31 · 마태복음 1~28장: 뮤즈 개역한글 낭독(홀수 장 Charon·짝수 장 Aoede) 원음으로 교체 — R2 assets/audio/matthew/mat_NNN.mp3?v=4 (현수 원음 대체) */
+    /* 2027-01-01 · 마 28:19 "침례를"→"세례를" 핀셋 수정(같은 뮤즈 Aoede 목소리 jhn_004의 "세례를" 구간 스플라이스) — 마태복음 전체 캐시 버스팅 v=3→4 */
+    mat: { dir: 'assets/audio/matthew/', prefix: 'mat_', max: 28, posKey: 'smd.matPos.v1', label: '마태복음', modeLabel: '마태복음 낭독 오디오', v: 4 },
     /* 2026-12-31 · 마가복음 1~16장: 뮤즈 개역한글 낭독(홀수 장 Charon·짝수 장 Aoede) 원음으로 교체 — R2 assets/audio/mark/mrk_NNN.mp3?v=3 (현수 원음 대체) */
     mrk: { dir: 'assets/audio/mark/', prefix: 'mrk_', max: 16, posKey: 'smd.mrkPos.v1', label: '마가복음', modeLabel: '마가복음 낭독 오디오', v: 3 },
     /* 2026-12-31 · 누가복음 1~24장: 뮤즈 개역한글 낭독(홀수 장 Charon·짝수 장 Aoede) 원음으로 교체 — R2 assets/audio/luke/luk_NNN.mp3?v=3 (현수 원음 대체) */
