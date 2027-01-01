@@ -8,7 +8,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
            pages = 창작01 v2 글·삽화 ch01~ch12 그대로 · chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
     audio: { src: "assets/audio/library/orig-jacob-drama.mp3", dur: 2057.36, v: 1,
       chapters: [0.0, 191.8, 355.0, 657.0, 783.1, 931.6, 1079.4, 1226.2, 1359.6, 1528.7, 1709.3, 1872.7] },
-    cover: "assets/images/library/cover/orig-jacob.jpg?v=1",
+    cover: "assets/images/library/cover/orig-jacob.jpg?v=2",
     cat: "biblestory",
     title: "꼼수쟁이 야곱",
     subtitle: "4대 족장 시리즈 #3 · 성경이야기 #1",
@@ -645,7 +645,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
            pages = 창작06 글·삽화 ch01~ch12 그대로 · chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
     audio: { src: "assets/audio/library/orig-david-drama.mp3", dur: 2214.3, v: 1,
       chapters: [0.0, 209.2, 442.5, 684.9, 877.4, 1058.3, 1220.6, 1379.6, 1537.8, 1685.7, 1858.7, 2033.6] },
-    cover: "assets/images/library/cover/orig-david.jpg?v=1",
+    cover: "assets/images/library/cover/orig-david.jpg?v=2",
     cat: "biblestory",
     title: "거인 골리앗과 조약돌 다섯 개, 다윗",
     subtitle: "믿음의 영웅 시리즈 #1 · 성경이야기 #6",
@@ -1351,7 +1351,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
            pages = 창작09 노아 글·삽화 ch01~ch12 그대로 · chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준, 장 제목 안내 직전) — ⏮⏭ 으로 장을 넘깁니다. */
     audio: { src: "assets/audio/library/orig-noah-drama.mp3", dur: 2308.45, v: 1,
       chapters: [0.0, 248.7, 496.8, 690.5, 886.0, 1057.1, 1240.2, 1434.8, 1598.8, 1766.7, 1930.2, 2123.6] },
-    cover: "assets/images/library/cover/orig-noah.jpg?v=1",
+    cover: "assets/images/library/cover/orig-noah.jpg?v=2",
     cat: "biblestory",
     title: "무지개 약속과 큰 배, 노아",
     subtitle: "믿음의 영웅 시리즈 #4 · 성경이야기 #9",
