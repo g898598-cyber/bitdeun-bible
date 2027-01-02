@@ -1351,7 +1351,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
            pages = 창작09 노아 글·삽화 ch01~ch12 그대로 · chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준, 장 제목 안내 직전) — ⏮⏭ 으로 장을 넘깁니다. */
     audio: { src: "assets/audio/library/orig-noah-drama.mp3", dur: 2308.45, v: 1,
       chapters: [0.0, 248.7, 496.8, 690.5, 886.0, 1057.1, 1240.2, 1434.8, 1598.8, 1766.7, 1930.2, 2123.6] },
-    cover: "assets/images/library/cover/orig-noah.jpg?v=2",
+    cover: "assets/images/library/cover/orig-noah.jpg?v=3",
     cat: "biblestory",
     title: "무지개 약속과 큰 배, 노아",
     subtitle: "믿음의 영웅 시리즈 #4 · 성경이야기 #9",
