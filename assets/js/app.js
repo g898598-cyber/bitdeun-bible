@@ -3129,8 +3129,8 @@
     mal: { dir: 'assets/audio/malachi/', prefix: 'mal_', max: 4, posKey: 'smd.malPos.v1', label: '말라기', modeLabel: '말라기 낭독 오디오', v: 1 },
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     phm: { dir: 'assets/audio/philemon/', prefix: 'phm_', max: 1, posKey: 'smd.phmPos.v1', label: '빌레몬서', modeLabel: '빌레몬서 낭독 오디오', v: 1 },
-    /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
-    act: { dir: 'assets/audio/acts/', prefix: 'act_', max: 28, posKey: 'smd.actPos.v1', label: '사도행전', modeLabel: '사도행전 낭독 오디오', v: 1 },
+    /* 2027-01-02 · 사도행전 1~28장: 뮤즈 개역한글 낭독(홀수 장 Charon·짝수 장 Aoede) 원음으로 교체 — R2 assets/audio/acts/act_NNN.mp3?v=2 (현수 원음 대체) */
+    act: { dir: 'assets/audio/acts/', prefix: 'act_', max: 28, posKey: 'smd.actPos.v1', label: '사도행전', modeLabel: '사도행전 낭독 오디오', v: 2 },
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
     rom: { dir: 'assets/audio/romans/', prefix: 'rom_', max: 16, posKey: 'smd.romPos.v1', label: '로마서', modeLabel: '로마서 낭독 오디오', v: 1 },
     /* 2026-12-30 · 신약 현수 원음(+0%) — R2 assets/audio/<책>/<접두어>_NNN.mp3?v=1 */
