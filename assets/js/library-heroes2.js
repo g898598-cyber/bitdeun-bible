@@ -531,7 +531,7 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
            pages = v2정본 대화형 각색본(기존 삽화 s1~s4 유지) · chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
     audio: { src: "assets/audio/library/lib-luther-drama.mp3", dur: 1810.7, v: 1,
       chapters: [0.0, 167.3, 320.0, 487.4, 656.2, 826.0, 991.6, 1158.1, 1301.2, 1409.3, 1538.2, 1670.9] },
-    cover: "assets/images/library/cover/lib-luther.jpg?v=3",
+    cover: "assets/images/library/cover/lib-luther.jpg?v=4",
     cat: "biography",
     title: "오직 성경으로",
     subtitle: "마르틴 루터",
