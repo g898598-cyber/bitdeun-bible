@@ -1905,9 +1905,13 @@ body.lib-reading .topbar{background:#FFFFFF}
 .lib-card-p{display:none}
 /* 리더 삽화 — 2026-12-22 #81554·#81566: 아이보리 액자·테두리·캡션 완전 삭제 · 순백 융합
    2026-12-22 #82404: 21권 63컷 전수 순백 비네트 교체 — 사각 경계 0px(multiply·border-radius 0)
+   2027-01-02 대표님 지시 — 삽화가 둥근 네모로 보이던 문제 전 권 일괄 수정:
+     · border-radius 10px → 0 (둥근 사각 액자 흔적 완전 삭제)
+     · 비네트를 상자 안에 꽉 찬 타원(ellipse 50% 50% at 50% 50%)으로 바꿔
+       위·아래·왼·오른 네 변의 한가운데와 네 모서리 끝 모두 알파 0(100% 투명)으로 페이드아웃 → 종이에만 스며듦(사각 경계 0px)
    좌→우→상→하 순번 배치: 좌/우 float 112px + 글 감싸기 · 상/하 컴팩트 가운데 150px */
 .lib-reading .lib-fig{max-width:none;margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible}
-.lib-reading .lib-fig img{display:block;width:100%;height:auto;margin:0;border:0;border-radius:10px;background:transparent;box-shadow:none;object-fit:contain;filter:saturate(1.12) contrast(1.04);mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 48%,rgba(0,0,0,0) 98%);mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,#000 48%,rgba(0,0,0,0) 98%)}
+.lib-reading .lib-fig img{display:block;width:100%;height:auto;margin:0;border:0;border-radius:0;background:transparent;box-shadow:none;object-fit:contain;filter:saturate(1.12) contrast(1.04);mix-blend-mode:multiply;-webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 56%,rgba(0,0,0,.86) 72%,rgba(0,0,0,0) 98%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 56%,rgba(0,0,0,.86) 72%,rgba(0,0,0,0) 98%)}
 /* 2027-01-01 대표님 지시 — 모든 장 삽화를 천로역정처럼 제목 아래 좌상단 비네트로(사진보다 살짝 크게 140px, 종이에 스며드는 사각 경계 0%) */
 .lib-reading .lib-fig--left{float:left;width:140px;margin:3px 13px 8px 0}
 .lib-reading .lib-fig--right{float:right;width:112px;margin:2px 0 6px 12px}
