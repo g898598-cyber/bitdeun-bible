@@ -273,9 +273,9 @@ window.SMD_LIBRARY = (window.SMD_LIBRARY || []).concat([
     /* 2027-01-01 · smd-v2.7.145 — 3장 「배 위의 큰 폭풍」 시점·화자 오류 긴급 교정(잠든 요나가 대답하던 대사 제거·장면 순서 재배열), 1·4·5·8·9·10·12장의 겹침·화자·때 모순 교정. 오디오(orig-jonah-drama.mp3 v1)는 교정 전 대본 기준이라 재녹음 전까지 문장이 일부 어긋납니다. */
     /* 2026-12-31 · smd-v2.7.143 — 창작 시리즈 첫 반영 「물고기 배 속의 투덜이, 요나」(창작05 · 전 12장) 오디오드라마(37분 11초 · R2 assets/audio/library/orig-jonah-drama.mp3?v=1)
            pages = 창작05 글·삽화 ch01~ch12 그대로 · chapters[k] = k+1장이 시작되는 초(Whisper 받아쓰기 기준) — ⏮⏭ 으로 장을 넘깁니다. */
-    /* 2027-01-01 · smd-v2.7.149 — 요나 전면 리뉴얼: 표지 v3 + 12장 삽화 새 화풍 + 교정 본문 기준 전체 오디오 v2(Charon 1인 낭독·밝은 기타 BGM −38.2 dBFS·장면별 SFX, 33분 21초 · R2 assets/audio/library/orig-jonah-drama-v2.mp3?v=2) */
-    audio: { src: "assets/audio/library/orig-jonah-drama-v2.mp3", dur: 2001.16, v: 2,
-      chapters: [0.0, 172.9, 363.4, 524.3, 667.3, 815.9, 1000.2, 1167.5, 1364.2, 1537.7, 1693.5, 1832.9] },
+    /* 2027-01-02 · smd-v2.7.154 — 요나 오디오 v4: 해설·하나님·선장·시므·니나는 v3 배역 음색 그대로, 주인공 요나 대사 70줄만 새 음색(voice_04vvvixinjdb)으로 교체 · v3 믹스 로직 그대로(밝은 기타 BGM −38.2 dBFS·장면별 SFX·폭풍 덕킹) · 33분 06초 · R2 assets/audio/library/orig-jonah-drama-v4.mp3?v=4) */
+    audio: { src: "assets/audio/library/orig-jonah-drama-v4.mp3", dur: 1986.16, v: 4,
+      chapters: [0.0, 171.55, 350.88, 508.44, 648.22, 795.51, 979.59, 1146.37, 1336.42, 1510.52, 1670.35, 1811.13] },
     cover: "assets/images/library/cover/orig-jonah.jpg?v=2",
     cat: "biblestory",
     title: "물고기 배 속의 투덜이, 요나",
